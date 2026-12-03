@@ -1,5 +1,5 @@
 .segmentedControl {
-	background-color: var(--color--background-secondary);
+	background-color: var(--theme--card);
 }
 .control {
 }
@@ -9,15 +9,15 @@
 
 .label {
 	&[data-disabled="true"] .innerLabel {
-		color: var(--color--text-disabled);
+		color: var(--theme--muted-foreground);
 	}
 }
 
 .indicator {
-	background-color: var(--color--button-tertiary-bg);
+	background-color: var(--theme--secondary);
 	box-shadow: var(--box-shadow--xs);
 }
 
 .innerLabel {
-	color: var(--color--text-primary);
+	color: var(--theme--foreground);
 }

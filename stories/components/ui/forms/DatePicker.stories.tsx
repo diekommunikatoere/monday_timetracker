@@ -16,7 +16,7 @@ function SingleDateDemo() {
 				value={value}
 				onChange={setValue}
 				valueFormat="DD.MM.YYYY"
-				leftSection={<Icon name="calendar_today" size={18} color="var(--color--text-placeholder)" />}
+				leftSection={<Icon name="calendar_today" size={18} color="var(--theme--muted-foreground)" />}
 				leftSectionPointerEvents="none"
 				clearable
 				clearButtonProps={{ "aria-label": "Datum löschen" }}

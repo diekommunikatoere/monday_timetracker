@@ -771,7 +771,7 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 					)}
 					<Flex align="center" justify="space-between" gap={0} style={{ width: "100%" }}>
 						<Flex align="center" gap={0}>
-							{isSelected && <Icon name="check" size={16} color="var(--color--primary-500)" weight="bold" />}
+							{isSelected && <Icon name="check" size={16} color="var(--theme--primary)" weight="bold" />}
 							{isGroup && <span style={{ height: ".25em", width: ".25em", display: "inline-block", borderRadius: "50%", backgroundColor: groupColor, margin: "4px" }} />}
 							<span style={{ fontStyle: expanded ? "italic" : "normal", width: "100%", display: "inline-block" }}>{node.label}</span>
 						</Flex>
@@ -836,7 +836,7 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 						<Flex justify="space-between" align="center" style={{ flex: 1 }}>
 							<Text size="sm" fw={500} span>
 								Aufgabe
-								<span aria-hidden="true" style={{ color: "var(--mantine-color-error)", fontWeight: 600 }}>
+								<span aria-hidden="true" style={{ color: "var(--theme--destructive)", fontWeight: 600 }}>
 									{" "}
 									*
 								</span>

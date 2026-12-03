@@ -3,7 +3,7 @@
 
 /**
  * Lightweight runtime bridge to read CSS variables (theme tokens)
- * - Reads values from :root CSS variables (e.g. --color--primary, --spacing-md)
+ * - Reads values from :root CSS variables (e.g. --color--primary, --theme--foreground)
  * - Caches results for performance, with helpers to invalidate/refresh
  *
  * Use when JS needs numeric values (breakpoints, spacing) or needs to read
@@ -15,7 +15,7 @@
  * tokens) from `:root` and exposes them to JS.
  *
  * - Reads values from `:root` CSS variables (e.g. `--color--primary`,
- *   `--spacing-md`), **not** from the monday context. monday context theme data
+ *   `--theme--foreground`), **not** from the monday context. monday context theme data
  *   is consumed separately (see `.kilocode/rules`); this module is purely a
  *   `getComputedStyle` reader.
  * - Caches results in-process for performance, with helpers to invalidate /

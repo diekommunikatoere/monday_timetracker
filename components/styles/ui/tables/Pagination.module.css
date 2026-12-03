@@ -3,28 +3,28 @@
 }
 
 .control {
-	background-color: var(--color--button-tertiary-bg);
-	color: var(--color--text-on-tertiary);
-	transition: background-color var(--transition);
+	background-color: var(--theme--secondary);
+	color: var(--theme--secondary-foreground);
+	transition: var(--transition--fast);
 
 	&:hover:not([data-disabled="true"]):not([data-active="true"]) {
-		background-color: var(--color--button-tertiary-bg-hover);
+		background-color: color-mix(in srgb, var(--theme--secondary) 88%, var(--theme--foreground));
 	}
 
 	&[data-active="true"] {
-		background-color: var(--color--button-primary-bg);
-		color: var(--color--text-on-primary);
+		background-color: var(--theme--primary);
+		color: var(--theme--primary-foreground);
 	}
 
 	&[data-disabled="true"] {
-		background-color: var(--color--background-disabled);
-		border-color: var(--color--border-disabled);
-		color: var(--color--text-disabled);
+		background-color: var(--theme--muted);
+		border-color: var(--theme--border);
+		color: var(--theme--muted-foreground);
 		cursor: not-allowed;
 		opacity: 1;
 	}
 }
 
 .dots {
-	color: var(--color--text-secondary);
+	color: var(--theme--muted-foreground);
 }

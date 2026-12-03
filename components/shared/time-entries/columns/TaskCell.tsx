@@ -40,7 +40,7 @@ export function TaskCell({ entry, onEdit, onDelete, onSaveDraft, style }: TaskCe
 		<Flex align="center" justify="space-between" gap="xs" style={style}>
 			<Flex justify={"start"} align={"center"} columnGap="xs" rowGap="2px" wrap="wrap">
 				{entry.timer_state !== "finalized" && (
-					<Badge size="xs" style={{ backgroundColor: "var(--color--surface-primary)", color: "var(--color--text-primary)" }}>
+					<Badge size="xs" style={{ backgroundColor: "var(--theme--primary-subtle)", color: "var(--theme--foreground)" }}>
 						DRAFT
 					</Badge>
 				)}
@@ -48,7 +48,7 @@ export function TaskCell({ entry, onEdit, onDelete, onSaveDraft, style }: TaskCe
 					{entry.item_name || entry.task_name || "-"}
 				</Text>
 				<EntryEditLockIcon entryId={entry.id} />
-				<Text size="xs" style={{ fontStyle: "italic", color: "var(--color--text-secondary)" }}>
+				<Text size="xs" style={{ fontStyle: "italic", color: "var(--theme--muted-foreground)" }}>
 					{entry.parent_item_name || ""}
 				</Text>
 			</Flex>

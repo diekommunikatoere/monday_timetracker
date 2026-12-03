@@ -12,16 +12,10 @@ import styles from "@/components/styles/ui/buttons/IconGroup.module.css";
 /**
  * Icon-only action button built on Mantine's `ActionIcon`.
  *
- * Translates the semantic `variant` prop into a concrete CSS-module class
- * from `IconGroup.module.css`. **The mapping is intentional and explicit** —
- * `variant` is the design-system enum, while the resolved `buttonVariant`
- * is the internal class key:
- *   - `primary`        → `buttonPrimary`
- *   - `secondary`      → `buttonSecondary`
- *   - `destructive`   → `buttonDestructive`
- *   - `outline`       → `buttonOutline`
- *   - `ghost`         → `buttonGhost`
- *   - `muted`         → `buttonMuted`
+ * Translates the semantic `variant` prop into the matching class from
+ * `IconGroup.module.css` (`primary`, `secondary`, `destructive`, `outline`,
+ * `ghost`). `primary` is the default; every variant resolves to design-system
+ * role tokens, so it is correct in both color schemes.
  *
  * Both the base `iconButton` class and the resolved variant class are applied
  * via the `root` `classNames` slot. `onClick` and all remaining
@@ -29,7 +23,7 @@ import styles from "@/components/styles/ui/buttons/IconGroup.module.css";
  * `aria-label`, etc. pass through unchanged.
  *
  * @param props                - {@link IconButtonProps} for the button.
- * @param props.variant        - Semantic color variant; defaults to `default`.
+ * @param props.variant        - Visual variant; defaults to `primary`.
  * @param props.onClick        - Click handler forwarded to `ActionIcon`.
  * @returns An `ActionIcon` element styled with the design-system icon-button classes.
  */

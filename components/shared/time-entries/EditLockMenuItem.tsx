@@ -149,7 +149,7 @@ export function EntryEditLockIcon({ entryId, size = 14 }: { entryId: string; siz
 	return (
 		<Tooltip label={label} position="top" withArrow multiline maw={260}>
 			<span aria-label={label} style={{ display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
-				<Icon name={iconName} size={size} color="var(--color--icon)" />
+				<Icon name={iconName} size={size} color="var(--theme--muted-foreground)" />
 			</span>
 		</Tooltip>
 	);

@@ -1,51 +1,51 @@
 .timeEntryTable {
-	background-color: var(--color--table-background);
-	--table-border-color: var(--color--table-border);
-	--table-highlight-on-hover-color: var(--color--table-row-background-hover);
-	--table-hover-color: var(--color--table-row-background-hover);
-	--table-striped-color: var(--color--table-row-background-striped);
+	background-color: var(--theme--background);
+	--table-border-color: var(--theme--border);
+	--table-highlight-on-hover-color: var(--theme--accent);
+	--table-hover-color: var(--theme--accent);
+	--table-striped-color: color-mix(in srgb, var(--theme--muted) 50%, transparent);
 
 	:where(tr)[data-hover] {
-		--tr-hover-bg: var(--color--table-row-background-hover);
+		--tr-hover-bg: var(--theme--accent);
 	}
 }
 
 .headerRow {
-	border-bottom: 2px solid var(--color--table-border);
+	border-bottom: 2px solid var(--theme--border);
 }
 
 .headerCell {
-	background-color: var(--color--table-header-background);
+	background-color: var(--theme--muted);
 }
 
 .bodyRow {
-	border-bottom: 1px solid var(--color--table-border);
+	border-bottom: 1px solid var(--theme--border);
 }
 
 .expandedRow {
-	background-color: var(--color--table-row-background-expanded);
+	background-color: var(--theme--selected);
 
 	&:hover {
-		background-color: var(--color--table-row-background-expanded-hover);
+		background-color: color-mix(in srgb, var(--theme--selected) 88%, var(--theme--foreground));
 	}
 }
 
 .rowStriped {
-	background-color: var(--color--table-row-background-striped);
+	background-color: color-mix(in srgb, var(--theme--muted) 50%, transparent);
 }
 
 .selected {
-	background-color: var(--color--table-row-background-selected);
+	background-color: var(--theme--selected);
 
 	&:hover {
-		background-color: var(--color--table-row-background-selected-hover);
+		background-color: color-mix(in srgb, var(--theme--selected) 88%, var(--theme--foreground));
 	}
 }
 
 .highlighted {
-	background-color: var(--color--table-row-background-highlighted);
+	background-color: var(--theme--muted);
 
 	&:hover {
-		background-color: var(--color--table-row-background-highlighted-hover);
+		background-color: var(--theme--accent);
 	}
 }

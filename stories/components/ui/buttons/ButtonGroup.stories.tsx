@@ -25,11 +25,11 @@ export const Horizontal: Story = {
 	},
 	render: (args) => (
 		<ButtonGroup {...args}>
-			<Button variant="default" iconLeft={<Icon name="chevron_left" size={18} />}>
+			<Button variant="outline" iconLeft={<Icon name="chevron_left" size={18} />}>
 				Zurück
 			</Button>
-			<Button variant="default">Heute</Button>
-			<Button variant="default" iconRight={<Icon name="chevron_right" size={18} />}>
+			<Button variant="outline">Heute</Button>
+			<Button variant="outline" iconRight={<Icon name="chevron_right" size={18} />}>
 				Weiter
 			</Button>
 		</ButtonGroup>
@@ -45,7 +45,7 @@ export const TimerControlsExample: Story = {
 			<Button variant="secondary" iconLeft={<Icon name="pause" size={18} />}>
 				Pausieren
 			</Button>
-			<Button variant="tertiary" iconLeft={<Icon name="save" size={18} />}>
+			<Button variant="secondary" iconLeft={<Icon name="save" size={18} />}>
 				Parken
 			</Button>
 		</ButtonGroup>
@@ -59,9 +59,9 @@ export const Vertical: Story = {
 	render: (args) => (
 		<div style={{ maxWidth: "220px" }}>
 			<ButtonGroup {...args}>
-				<Button variant="default">Tag</Button>
-				<Button variant="default">Woche</Button>
-				<Button variant="default">Monat</Button>
+				<Button variant="outline">Tag</Button>
+				<Button variant="outline">Woche</Button>
+				<Button variant="outline">Monat</Button>
 			</ButtonGroup>
 		</div>
 	),

@@ -39,15 +39,15 @@
 
 .event {
 	container-type: size;
-	--event-bg: var(--color--calendar-event-background) !important;
-	--event-hover: var(--color--calendar-event-background-hover) !important;
+	--event-bg: var(--theme--primary-subtle) !important;
+	--event-hover: color-mix(in srgb, var(--theme--primary-subtle) 80%, var(--theme--primary)) !important;
 	--event-radius: var(--border-radius--sm) !important;
 
 	&[data-timer-state="parked"] {
-		outline: 1px dashed var(--color--border-ui);
+		outline: 1px dashed var(--theme--border);
 		outline-offset: -1px;
-		--event-bg: var(--color--calendar-event-draft-background) !important;
-		--event-hover: var(--color--calendar-event-draft-background-hover) !important;
+		--event-bg: var(--theme--warning-subtle) !important;
+		--event-hover: color-mix(in srgb, var(--theme--warning-subtle) 80%, var(--theme--warning)) !important;
 	}
 }
 
@@ -73,10 +73,10 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	max-height: 2em;
-	color: var(--color--calendar-event-text);
+	color: var(--theme--primary-subtle-foreground);
 
 	&[data-timer-state="parked"] {
-		color: var(--color--calendar-event-text-draft);
+		color: var(--theme--warning-subtle-foreground);
 	}
 }
 
@@ -86,7 +86,7 @@
 	line-height: 1;
 	font-style: italic;
 	font-weight: 500;
-	color: var(--color--calendar-event-text-muted);
+	color: color-mix(in srgb, var(--theme--primary-subtle-foreground) 70%, transparent);
 }
 
 .eventComment {
@@ -97,7 +97,7 @@
 /* Hover card */
 
 .cardDropdown {
-	background-color: var(--color--calendar-card-background);
+	background-color: var(--theme--card);
 	border-radius: var(--border-radius--md);
 	padding: 8px;
 	width: 100%;
@@ -126,7 +126,7 @@
 .cardParentItemName {
 	font-size: 0.9em;
 	font-style: italic;
-	color: var(--color--text-secondary);
+	color: var(--theme--muted-foreground);
 }
 
 .cardInfoContainer {

@@ -1,37 +1,37 @@
 .date-picker {
 	/* Base date picker styling */
-	--input-bg: var(--color--input-background);
-	--input-bd: var(--color--input-border);
-	color: var(--color--input-text);
+	--input-bg: var(--theme--background);
+	--input-bd: var(--theme--input);
+	color: var(--theme--foreground);
 
 	&:disabled,
 	&[data-disabled="true"] {
-		--input-disabled-bg: var(--color--input-background-disabled);
-		--input-disabled-bd: var(--color--input-border-disabled);
-		color: var(--color--input-text-disabled);
+		--input-disabled-bg: var(--theme--muted);
+		--input-disabled-bd: var(--theme--border);
+		color: var(--theme--muted-foreground);
 	}
 
 	.mantine-DatePickerInput-datePickerRoot {
-		background-color: var(--theme--surface);
+		background-color: var(--theme--popover);
 		border-radius: var(--border-radius--sm);
 	}
 }
 
 .date-picker--error {
-	border-color: var(--color--error-500);
+	border-color: var(--theme--destructive);
 }
 
 .date-picker--warning {
-	border-color: var(--color--secondary-500);
+	border-color: var(--theme--warning);
 }
 
 .date-picker--success {
-	border-color: var(--color--success-500);
+	border-color: var(--theme--success);
 }
 
 .dropdown {
-	background-color: var(--theme--surface);
-	border: 1px solid var(--theme--input-border);
+	background-color: var(--theme--popover);
+	border: 1px solid var(--theme--border);
 	border-radius: var(--border-radius--sm);
 	box-shadow: var(--mantine-shadow-sm);
 }

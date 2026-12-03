@@ -10,7 +10,7 @@ function ControlledPagination({ total = 12, initialValue = 1 }: { total?: number
 	return (
 		<div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
 			<Pagination total={total} value={page} onChange={setPage} withEdges />
-			<span style={{ fontSize: "var(--font--size-xs)", color: "var(--color--text-secondary)" }}>
+			<span style={{ fontSize: "var(--font--size-xs)", color: "var(--theme--muted-foreground)" }}>
 				Seite {page} von {total}
 			</span>
 		</div>

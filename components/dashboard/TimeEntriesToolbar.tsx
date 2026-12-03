@@ -92,7 +92,7 @@ export default function TimeEntriesToolbar({ filterOptions }: TimeEntriesToolbar
 						placeholder="Aufgabe oder Kommentar suchen…"
 						value={searchInput}
 						onChange={(event) => setSearchInput(event.currentTarget.value)}
-						leftSection={<Icon name="search" size={16} color="var(--color--text-placeholder)" />}
+						leftSection={<Icon name="search" size={16} color="var(--theme--muted-foreground)" />}
 						leftSectionPointerEvents="none"
 						clearable
 						onClear={() => setSearchInput("")}
@@ -135,7 +135,7 @@ export default function TimeEntriesToolbar({ filterOptions }: TimeEntriesToolbar
 							}}
 							valueFormat="DD.MM.YYYY"
 							clearable
-							leftSection={<Icon name="date_range" size={18} color="var(--color--text-placeholder)" />}
+							leftSection={<Icon name="date_range" size={18} color="var(--theme--muted-foreground)" />}
 							leftSectionPointerEvents="none"
 							highlightToday
 							withWeekNumbers

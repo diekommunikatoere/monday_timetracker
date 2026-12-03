@@ -1,14 +1,14 @@
 .tree-select {
 	/* Base tree-select styling */
-	--input-bg: var(--theme--input-background);
-	--input-bd: var(--theme--input-border);
-	color: var(--theme--input-text);
+	--input-bg: var(--theme--background);
+	--input-bd: var(--theme--input);
+	color: var(--theme--foreground);
 
 	&:disabled,
 	&[data-disabled="true"] {
-		--input-disabled-bg: var(--theme--input-background-disabled);
-		--input-disabled-bd: var(--theme--input-border);
-		color: var(--theme--input-text);
+		--input-disabled-bg: var(--theme--muted);
+		--input-disabled-bd: var(--theme--input);
+		color: var(--theme--foreground);
 	}
 }
 
@@ -17,70 +17,70 @@
 	padding-block: 0.25rem;
 
 	&[aria-selected="true"] {
-		background-color: var(--color--background-secondary);
+		background-color: var(--theme--card);
 		font-weight: 600;
 
 		&:hover {
-			background-color: var(--color--background-secondary-hover);
+			background-color: var(--theme--accent);
 		}
 	}
 
 	&[data-combobox-selected] {
-		background-color: var(--color--background-secondary);
+		background-color: var(--theme--card);
 		font-weight: 600;
 	}
 
 	&:hover {
-		background-color: var(--color--background-secondary-hover);
+		background-color: var(--theme--accent);
 	}
 
 	svg {
-		fill: var(--color--primary-500);
+		fill: var(--theme--primary);
 		opacity: 1;
 	}
 
 	span {
-		border-color: var(--color--border-layout);
+		border-color: var(--theme--border);
 	}
 
 	span[role="button"] {
-		background-color: var(--color--button-tertiary-bg);
-		color: var(--color--text-on-tertiary);
+		background-color: var(--theme--secondary);
+		color: var(--theme--secondary-foreground);
 
 		&:hover:not(:disabled):not([data-disabled]) {
-			background-color: var(--color--button-tertiary-bg-hover);
+			background-color: color-mix(in srgb, var(--theme--secondary) 88%, var(--theme--foreground));
 		}
 
 		svg path {
-			fill: var(--color--icon-on-tertiary);
+			fill: var(--theme--secondary-foreground);
 		}
 
 		&:disabled,
 		&[data-disabled] {
-			background-color: var(--color--background-disabled);
-			color: var(--color--text-disabled);
+			background-color: var(--theme--muted);
+			color: var(--theme--muted-foreground);
 
 			svg path {
-				fill: var(--color--text-disabled);
+				fill: var(--theme--muted-foreground);
 			}
 		}
 	}
 }
 
 .selectDropdown {
-	background-color: var(--theme--surface);
-	border: 1px solid var(--color--border-ui);
+	background-color: var(--theme--popover);
+	border: 1px solid var(--theme--border);
 	border-radius: var(--mantine-radius-sm);
 }
 
 .tree-select--error {
-	--input-bd: var(--color--error-500);
+	--input-bd: var(--theme--destructive);
 }
 
 .tree-select--warning {
-	--input-bd: var(--color--secondary-500);
+	--input-bd: var(--theme--warning);
 }
 
 .tree-select--success {
-	--input-bd: var(--color--success-500);
+	--input-bd: var(--theme--success);
 }

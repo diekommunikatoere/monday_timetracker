@@ -46,15 +46,14 @@ export type ButtonGroupProps = MantineButtonGroupProps & {
  *
  * Extends Mantine's `ActionIconProps` with the design-system `variant`
  * enum. Allowed `variant` values and their meaning:
- *   - `"primary"`       — primary brand color.
- *   - `"secondary"`     — secondary brand color.
+ *   - `"primary"`       — brand color (default).
+ *   - `"secondary"`     — subtle neutral surface.
  *   - `"destructive"`   — destructive action color.
- *   - `"outline"`       — outlined button style.
- *   - `"ghost"`         — ghost button style.
- *   - `"muted"`         — muted button style.
+ *   - `"outline"`       — transparent with a border.
+ *   - `"ghost"`         — transparent, surface on hover.
  *
  * @property children     - Icon content; **required**.
- * @property variant      - Semantic color variant; defaults to `default` when omitted.
+ * @property variant      - Visual variant; defaults to `primary` when omitted.
  * @property onClick      - Click handler; receives the event (e.g. for `stopPropagation` when nested inside another clickable element).
  * @property href         - Optional URL; presence hints at anchor usage (see {@link IconLink} for a true link).
  */

@@ -95,7 +95,7 @@ export const Variants: Story = {
 				<span style={{ fontSize: "12px" }}>Fett (700)</span>
 			</div>
 			<div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px" }}>
-				<Icon name="play_arrow" size={28} filled weight="bold" color="var(--color--primary-500)" />
+				<Icon name="play_arrow" size={28} filled weight="bold" color="var(--theme--primary)" />
 				<span style={{ fontSize: "12px" }}>Primärfarbe</span>
 			</div>
 		</div>
@@ -128,7 +128,7 @@ export const CommonAppIcons: Story = {
 						gap: "8px",
 						padding: "12px",
 						borderRadius: "var(--border-radius--sm)",
-						border: "1px solid var(--color--border-layout)",
+						border: "1px solid var(--theme--border)",
 					}}
 				>
 					<Icon name={iconName} size={24} />

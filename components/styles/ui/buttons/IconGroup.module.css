@@ -4,54 +4,55 @@
 
 	&.primary,
 	&[data-variant="filled"],
-	&[data-variant="primary"],
-	&[data-variant="default"] {
-		background-color: var(--theme--button-primary-bg);
-		color: var(--theme--button-primary-text);
+	&[data-variant="primary"] {
+		background-color: var(--theme--primary);
+		color: var(--theme--primary-foreground);
 
 		&:hover:not(:disabled):not([data-disabled]) {
-			background-color: var(--theme--button-primary-bg-hover);
-		}
-	}
-
-	&.outline,
-	&[data-variant="outline"] {
-		background-color: var(--theme--button-outline-bg);
-		color: var(--theme--button-outline-text);
-		border: 1px solid var(--theme--button-outline-border);
-
-		&:hover:not(:disabled):not([data-disabled]) {
-			background-color: var(--theme--button-outline-bg-hover);
+			background-color: color-mix(in srgb, var(--theme--primary) 90%, var(--theme--foreground));
 		}
 	}
 
 	&.secondary,
 	&[data-variant="secondary"] {
-		background-color: var(--theme--button-secondary-bg);
-		color: var(--theme--button-secondary-text);
+		background-color: var(--theme--secondary);
+		color: var(--theme--secondary-foreground);
 
 		&:hover:not(:disabled):not([data-disabled]) {
-			background-color: var(--theme--button-secondary-bg-hover);
+			background-color: color-mix(in srgb, var(--theme--secondary) 88%, var(--theme--foreground));
+		}
+	}
+
+	&.outline,
+	&[data-variant="outline"] {
+		background-color: transparent;
+		color: var(--theme--foreground);
+		border: 1px solid var(--theme--input);
+
+		&:hover:not(:disabled):not([data-disabled]) {
+			background-color: var(--theme--accent);
+			color: var(--theme--accent-foreground);
 		}
 	}
 
 	&.ghost,
 	&[data-variant="ghost"] {
-		background-color: var(--theme--button-ghost-bg);
-		color: var(--theme--button-ghost-text);
+		background-color: transparent;
+		color: var(--theme--foreground);
 
 		&:hover:not(:disabled):not([data-disabled]) {
-			background-color: var(--theme--button-ghost-bg-hover);
+			background-color: var(--theme--accent);
+			color: var(--theme--accent-foreground);
 		}
 	}
 
 	&.destructive,
 	&[data-variant="destructive"] {
-		background-color: var(--theme--button-destructive-bg);
-		color: var(--theme--button-destructive-text);
+		background-color: var(--theme--destructive);
+		color: var(--theme--destructive-foreground);
 
 		&:hover:not(:disabled):not([data-disabled]) {
-			background-color: var(--theme--button-destructive-bg-hover);
+			background-color: color-mix(in srgb, var(--theme--destructive) 90%, var(--theme--foreground));
 		}
 	}
 
@@ -62,7 +63,7 @@
 
 	&:disabled,
 	&[data-disabled] {
-		opacity: 0.5;
+		opacity: var(--opacity--disabled);
 		cursor: not-allowed;
 	}
 }

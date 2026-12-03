@@ -15,7 +15,7 @@ import type { AuswertungRoleBreakdown, AuswertungUserRow } from "@/types/auswert
 /** Dims a duration cell when its value is `0` so real numbers stand out. */
 function DurationCell({ seconds, fw }: { seconds: number; fw?: number }) {
 	return (
-		<Text size="sm" fw={fw} c={seconds === 0 ? "var(--color--text-secondary)" : undefined} style={{ letterSpacing: "-2%" }}>
+		<Text size="sm" fw={fw} c={seconds === 0 ? "var(--theme--muted-foreground)" : undefined} style={{ letterSpacing: "-2%" }}>
 			{formatDuration(seconds)}
 		</Text>
 	);
@@ -194,7 +194,7 @@ export function AuswertungTable({ items, loading, error }: AuswertungTableProps)
 							</Table.Tr>
 							{expandedIds.has(item.userId) && (
 								<Table.Tr>
-									<Table.Td colSpan={visibleColumns.length} style={{ background: "var(--color--background-secondary)" }}>
+									<Table.Td colSpan={visibleColumns.length} style={{ background: "var(--theme--card)" }}>
 										<AuswertungUserDetails user={item} />
 									</Table.Td>
 								</Table.Tr>
@@ -231,11 +231,11 @@ function RoleBreakdownCards({ roles }: { roles: AuswertungRoleBreakdown[] }) {
 	return (
 		<SimpleGrid type="container" cols={{ base: 1, "500px": 2, "620px": 3, "800px": 4 }} spacing={8}>
 			{roles.map((role) => (
-				<Card key={role.roleId ?? "unassigned"} withBorder padding="sm" radius="sm" style={{ flex: 1, minWidth: "150px", flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: "8px", borderColor: "var(--color--border-layout)", backgroundColor: "var(--color--background-primary)" }}>
-					<Text size="xs" c="var(--color--text-secondary)" fw={600} lh={1}>
+				<Card key={role.roleId ?? "unassigned"} withBorder padding="sm" radius="sm" style={{ flex: 1, minWidth: "150px", flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: "8px", borderColor: "var(--theme--border)", backgroundColor: "var(--theme--background)" }}>
+					<Text size="xs" c="var(--theme--muted-foreground)" fw={600} lh={1}>
 						{role.roleName}
 					</Text>
-					<Text c="var(--color--text-primary)" fw={600} size="xs" lh={1}>
+					<Text c="var(--theme--foreground)" fw={600} size="xs" lh={1}>
 						{formatDuration(role.totalSeconds)}
 					</Text>
 				</Card>

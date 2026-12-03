@@ -1,5 +1,5 @@
 .labelRequired {
-	color: var(--color--text-error);
+	color: var(--theme--destructive);
 	margin-left: 4px;
 	font-size: 0.75rem;
 	line-height: 1;

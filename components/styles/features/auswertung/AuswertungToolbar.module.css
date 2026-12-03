@@ -44,7 +44,7 @@
 	text-align: center;
 	padding: 6px 4px;
 	border-radius: var(--border-radius--sm);
-	background-color: var(--color--background-secondary);
+	background-color: var(--theme--card);
 }
 
 @container auswertung-toolbar (min-width: 900px) {

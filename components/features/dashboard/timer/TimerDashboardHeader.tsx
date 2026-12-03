@@ -80,7 +80,7 @@ export function TimerDashboardHeader() {
 						</Tooltip>
 					</Flex>
 					<Flex align="center" gap="sm" className="section-right-inner">
-						<Flex className="total-hours-today" align="center" gap={8} style={{ backgroundColor: "var(--color--background-secondary)", padding: ".5rem 1rem", borderRadius: 4 }} wrap="wrap">
+						<Flex className="total-hours-today" align="center" gap={8} style={{ backgroundColor: "var(--theme--card)", padding: ".5rem 1rem", borderRadius: 4 }} wrap="wrap">
 							{/* Total hours today */}
 							<Text className="text-today" size="sm" fw={600} ta="center">
 								Heute:

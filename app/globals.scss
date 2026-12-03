@@ -10,8 +10,8 @@ body {
 	max-width: 100vw;
 	overflow-x: hidden;
 	font: var(--font--size-md)/var(--font--line-height-md) var(--font--primary);
-	color: var(--color--text-primary);
-	background-color: var(--color--background-primary);
+	color: var(--theme--foreground);
+	background-color: var(--theme--background);
 }
 
 main {
@@ -34,19 +34,19 @@ h6 {
 h1 {
 	font: var(--font--size-xxxl)/var(--font--line-height-xxxl) var(--font--headlines);
 	text-align: center;
-	color: var(--color--text-primary);
+	color: var(--theme--foreground);
 	margin-bottom: 2rem;
 }
 
 h2 {
 	font: var(--font--size-xxl)/var(--font--line-height-xxl) var(--font--headlines);
-	color: var(--color--text-secondary);
+	color: var(--theme--muted-foreground);
 	margin-bottom: 1.5rem;
 }
 
 h3 {
 	font: var(--font--size-xl)/var(--font--line-height-xl) var(--font--headlines);
-	color: var(--color--text-secondary);
+	color: var(--theme--muted-foreground);
 	margin-bottom: 1rem;
 }
 
@@ -72,7 +72,7 @@ p {
 label {
 	display: block;
 	width: 100%;
-	color: var(--color--text-primary);
+	color: var(--theme--foreground);
 	font-size: var(--input-label-size, var(--mantine-font-size-sm));
 	line-height: var(--mantine-line-height);
 }
@@ -97,9 +97,9 @@ label {
 .task-input-container {
 	margin-top: 2rem;
 	padding: 1.5rem;
-	background-color: var(--color--background-primary);
-	border-radius: var(--border-radius--small);
-	border: 1px solid var(--color--border-ui);
+	background-color: var(--theme--background);
+	border-radius: var(--border-radius--sm);
+	border: 1px solid var(--theme--border);
 
 	.task-input-dropdowns {
 		display: flex;
@@ -115,21 +115,21 @@ label {
 		display: block;
 		margin-bottom: 0.5rem;
 		font-weight: 500;
-		color: var(--color--text-primary);
+		color: var(--theme--foreground);
 	}
 
 	input {
 		width: 100%;
 		padding: 0.75rem;
 		font-size: 1rem;
-		border: 1px solid var(--color--border-ui);
-		border-radius: var(--border-radius--small);
-		transition: var(--transition);
+		border: 1px solid var(--theme--border);
+		border-radius: var(--border-radius--sm);
+		transition: var(--transition--fast);
 
 		&:focus {
 			outline: none;
-			border-color: var(--color--primary);
-			box-shadow: 0 0 0 2px rgba(var(--color--primary), 0.25);
+			border-color: var(--theme--ring);
+			box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme--ring) 25%, transparent);
 		}
 	}
 }
@@ -142,15 +142,15 @@ label {
 
 // Time entries styles
 .time-entries-container {
-	background: var(--color--background-primary);
-	border-radius: var(--border-radius--small);
+	background: var(--theme--background);
+	border-radius: var(--border-radius--sm);
 	padding: 2rem;
-	box-shadow: var(--box-shadow--small);
+	box-shadow: var(--box-shadow--sm);
 }
 
 .no-entries {
 	text-align: center;
-	color: var(--color--text-secondary);
+	color: var(--theme--muted-foreground);
 	font-style: italic;
 	padding: 2rem;
 }
@@ -168,22 +168,22 @@ label {
 	td {
 		padding: 1rem;
 		text-align: left;
-		border-bottom: 1px solid var(--color--border-ui);
+		border-bottom: 1px solid var(--theme--border);
 	}
 
 	th {
-		background-color: var(--color--background-secondary);
+		background-color: var(--theme--card);
 		font-weight: 600;
-		color: var(--color--text-primary);
+		color: var(--theme--foreground);
 		position: sticky;
 		top: 0;
 	}
 
 	.entry-row {
-		transition: var(--transition);
+		transition: var(--transition--fast);
 
 		&:hover {
-			background-color: var(--color--secondary-extra-light);
+			background-color: var(--theme--accent);
 		}
 	}
 
@@ -196,13 +196,13 @@ label {
 	}
 
 	.timestamp {
-		color: var(--color--text-secondary);
+		color: var(--theme--muted-foreground);
 		white-space: nowrap;
 	}
 
 	.duration {
 		font-weight: 700;
-		color: var(--color--primary);
+		color: var(--theme--primary);
 	}
 }
 
@@ -284,6 +284,6 @@ label {
 // Focus styles for keyboard navigation
 .btn:focus,
 input:focus {
-	outline: 2px solid var(--color--primary);
+	outline: 2px solid var(--theme--ring);
 	outline-offset: 2px;
 }

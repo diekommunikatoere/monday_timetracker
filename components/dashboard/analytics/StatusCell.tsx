@@ -37,7 +37,7 @@ function relativeLuminance(hex: string): number | null {
 /** White text on dark labels, the DS's primary text token on light ones — fixes the previous hardcoded `c="white"`, unreadable on yellow/light-grey monday labels. */
 function foregroundFor(hex: string): string {
 	const luminance = relativeLuminance(hex);
-	if (luminance === null) return "var(--color--text-primary)";
+	if (luminance === null) return "var(--theme--foreground)";
 	return luminance > 0.55 ? "black" : "white";
 }
 

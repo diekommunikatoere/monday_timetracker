@@ -15,7 +15,7 @@ import { useUserStore } from "@/stores/userStore";
  * {@link IconButton} wrapped in a Mantine `Tooltip`. The icon and localized
  * tooltip/`aria-label` swap depending on the current theme: when light is
  * active it offers "Zu Dark Mode wechseln", otherwise "Zu Light Mode wechseln".
- * The icon color is pinned to `var(--color--primary)` regardless of theme.
+ * The icon color is pinned to `var(--theme--primary)` regardless of theme.
  *
  * @returns A themed {@link IconButton} (with tooltip) that toggles the color scheme.
  */

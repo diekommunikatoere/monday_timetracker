@@ -42,7 +42,7 @@ export interface TimeEntryRowMenuProps<T> {
  * item is shown for `finalized` and `parked` entries only — **not** `paused`
  * (or `running`), since those are still live/segment-governed and a plain
  * field edit isn't safe for them (see {@link TimeEntryRowMenuProps.onEdit}).
- * Styled with CSS vars (`--color--border-ui`, `--color--background-primary`,
+ * Styled with CSS vars (`--theme--border`, `--theme--popover`,
  * `--box-shadow--md`).
  *
  * @typeParam T - Row shape with at least `{ id, user_id, timer_state?, style? }`.
@@ -70,7 +70,7 @@ export function TimeEntryRowMenu<T extends { id: string; user_id: string; timer_
 	}
 
 	return (
-		<Menu opened={opened} onChange={setOpened} width={180} position="bottom-end" withArrow styles={{ arrow: { borderColor: "var(--color--border-ui)" }, dropdown: { backgroundColor: "var(--theme--surface)", borderColor: "var(--color--border-ui)", boxShadow: "var(--box-shadow--md)" } }}>
+		<Menu opened={opened} onChange={setOpened} width={180} position="bottom-end" withArrow styles={{ arrow: { borderColor: "var(--theme--border)" }, dropdown: { backgroundColor: "var(--theme--popover)", borderColor: "var(--theme--border)", boxShadow: "var(--box-shadow--md)" } }}>
 			<Menu.Target>
 				<IconButton variant="secondary" size="sm" aria-label="Aktionen">
 					<Icon name="more_vert" size={18} />

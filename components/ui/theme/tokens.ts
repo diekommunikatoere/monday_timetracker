@@ -3,114 +3,167 @@
 
 import { CSSVariablesResolver } from "@mantine/core";
 
+import { brand, palette, PaletteName, RAMP_STEPS, RampStep } from "./palette";
+
+/** `var()` reference to a ramp step, e.g. `ramp("tertiary", 900)` → `var(--color--tertiary-900)`. */
+const ramp = (name: PaletteName, step: RampStep) => `var(--color--${name}-${step})`;
+
+const WHITE = "var(--color--white)";
+const BLACK = "var(--color--black)";
+
+/** Every ramp step plus the brand constant of each ramp as `--color--<name>-<step>` / `--color--<name>`. */
+const colorPrimitives = Object.fromEntries((Object.keys(palette) as PaletteName[]).flatMap((name) => [...RAMP_STEPS.map((step) => [`--color--${name}-${step}`, palette[name][step]]), [`--color--${name}`, brand[name]]]));
+
 /**
- * Mantine `CSSVariablesResolver` that exposes the entire design-system token
- * palette as CSS custom properties.
+ * Semantic color roles for the light scheme. Role names follow shadcn/ui:
+ * a surface token `X` is always paired with the text color `X-foreground`
+ * that is legible on it.
+ */
+const lightRoles = {
+	"--theme--background": WHITE,
+	"--theme--foreground": ramp("tertiary", 900),
+
+	"--theme--card": ramp("tertiary", 50),
+	"--theme--card-foreground": "var(--theme--foreground)",
+	"--theme--popover": WHITE,
+	"--theme--popover-foreground": "var(--theme--foreground)",
+
+	"--theme--primary": "var(--color--primary)",
+	"--theme--primary-foreground": WHITE,
+	"--theme--secondary": ramp("tertiary", 100),
+	"--theme--secondary-foreground": "var(--theme--foreground)",
+	"--theme--muted": ramp("tertiary", 100),
+	"--theme--muted-foreground": ramp("tertiary", 700),
+	"--theme--accent": ramp("tertiary", 200),
+	"--theme--accent-foreground": "var(--theme--foreground)",
+
+	"--theme--destructive": ramp("error", 600),
+	"--theme--destructive-foreground": WHITE,
+	"--theme--success": ramp("success", 600),
+	"--theme--success-foreground": WHITE,
+	"--theme--warning": "var(--color--secondary)",
+	"--theme--warning-foreground": ramp("tertiary", 950),
+
+	"--theme--primary-subtle": ramp("primary", 100),
+	"--theme--primary-subtle-foreground": ramp("primary", 950),
+	"--theme--destructive-subtle": ramp("error", 100),
+	"--theme--destructive-subtle-foreground": ramp("error", 950),
+	"--theme--success-subtle": ramp("success", 100),
+	"--theme--success-subtle-foreground": ramp("success", 950),
+	"--theme--warning-subtle": ramp("secondary", 100),
+	"--theme--warning-subtle-foreground": ramp("secondary", 950),
+
+	"--theme--selected": ramp("secondary", 100),
+
+	"--theme--border": ramp("tertiary", 200),
+	"--theme--input": ramp("tertiary", 500),
+	"--theme--ring": ramp("primary", 500),
+	"--theme--overlay": "rgb(from var(--color--tertiary-100) r g b / 0.7)",
+	"--theme--link": ramp("primary", 700),
+};
+
+/** Semantic color roles for the dark scheme. Same keys as {@link lightRoles}. */
+const darkRoles: typeof lightRoles = {
+	"--theme--background": BLACK,
+	"--theme--foreground": ramp("tertiary", 100),
+
+	"--theme--card": ramp("tertiary", 900),
+	"--theme--card-foreground": "var(--theme--foreground)",
+	"--theme--popover": ramp("tertiary", 900),
+	"--theme--popover-foreground": "var(--theme--foreground)",
+
+	"--theme--primary": "var(--color--primary)",
+	"--theme--primary-foreground": WHITE,
+	"--theme--secondary": ramp("tertiary", 800),
+	"--theme--secondary-foreground": "var(--theme--foreground)",
+	"--theme--muted": ramp("tertiary", 800),
+	"--theme--muted-foreground": ramp("tertiary", 300),
+	"--theme--accent": ramp("tertiary", 800),
+	"--theme--accent-foreground": "var(--theme--foreground)",
+
+	"--theme--destructive": ramp("error", 500),
+	"--theme--destructive-foreground": WHITE,
+	"--theme--success": ramp("success", 500),
+	"--theme--success-foreground": WHITE,
+	"--theme--warning": "var(--color--secondary)",
+	"--theme--warning-foreground": ramp("tertiary", 950),
+
+	"--theme--primary-subtle": ramp("primary", 800),
+	"--theme--primary-subtle-foreground": ramp("primary", 50),
+	"--theme--destructive-subtle": ramp("error", 800),
+	"--theme--destructive-subtle-foreground": ramp("error", 50),
+	"--theme--success-subtle": ramp("success", 800),
+	"--theme--success-subtle-foreground": ramp("success", 50),
+	"--theme--warning-subtle": ramp("secondary", 800),
+	"--theme--warning-subtle-foreground": ramp("secondary", 50),
+
+	"--theme--selected": ramp("secondary", 900),
+
+	"--theme--border": ramp("tertiary", 600),
+	"--theme--input": ramp("tertiary", 500),
+	"--theme--ring": ramp("primary", 500),
+	"--theme--overlay": "rgb(from var(--color--tertiary-900) r g b / 0.7)",
+	"--theme--link": ramp("primary", 300),
+};
+
+/**
+ * Points Mantine's own semantic color variables at the design-system roles so
+ * any Mantine component (`Text c="dimmed"`, `Alert`, `Menu`, `Popover`, …)
+ * follows the theme without a per-component override. Identical in both
+ * schemes because the roles themselves switch.
+ */
+const mantineBridge = {
+	"--mantine-color-body": "var(--theme--background)",
+	"--mantine-color-text": "var(--theme--foreground)",
+	"--mantine-color-bright": "var(--theme--foreground)",
+	"--mantine-color-dimmed": "var(--theme--muted-foreground)",
+	"--mantine-color-placeholder": "var(--theme--muted-foreground)",
+	"--mantine-color-error": "var(--theme--destructive)",
+	"--mantine-color-anchor": "var(--theme--link)",
+	"--mantine-color-default": "var(--theme--background)",
+	"--mantine-color-default-hover": "var(--theme--accent)",
+	"--mantine-color-default-color": "var(--theme--foreground)",
+	"--mantine-color-default-border": "var(--theme--input)",
+	"--mantine-color-disabled": "var(--theme--muted)",
+	"--mantine-color-disabled-color": "var(--theme--muted-foreground)",
+	"--mantine-color-disabled-border": "var(--theme--border)",
+};
+
+/**
+ * Mantine `CSSVariablesResolver` that exposes the design-system tokens as CSS
+ * custom properties.
  *
- * Wired into the app in `app/layout.tsx` through `MantineProvider`'s
- * `cssVariablesResolver`. The returned object has three sections, mirroring
- * Mantine's resolver contract:
+ * Wired into the app in `app/layout.tsx` (and Storybook) through
+ * `MantineProvider`'s `cssVariablesResolver`. Two layers:
  *
- * - **`variables`** — theme-independent tokens emitted on `:root` for both
- *   schemes. Includes the full color ramps (`--color--primary-*`,
- *   `--color--secondary-*`, `--color--tertiary-*`, `--color--success-*`,
- *   `--color--error-*`, each 50→950), the font stacks (`--font--primary`,
- *   `--font--headlines`, `--font--body`, `--font--mono`), the type scale
- *   (`--font--size-*` paired with `--font--line-height-*` from `xs` to
- *   `xxxl`), font weights (`--font--weight-*`), radii
- *   (`--border-radius--*`), shadows (`--box-shadow--*`) and the global
- *   `--transition`.
+ * - **`--color--*` (primitives)** — theme-independent, emitted on `:root`
+ *   through `variables`. The ramps `primary`, `secondary`, `tertiary`
+ *   (the brand neutral), `success` and `error` run from `50` (lightest) to
+ *   `950` (darkest), each with an un-stepped brand constant
+ *   (`--color--primary`, …), plus `--color--white` / `--color--black`.
+ *   Defined once in `palette.ts`. Components never read these directly.
  *
- * - **`light`** — overrides applied under the light color scheme. Resolves
- *   semantic tokens (selection, highlight, surface, background, button,
- *   border, text, icon families) to ramp steps appropriate for a light
- *   surface; e.g. `--color--background-primary` is `#ffffff` and text uses
- *   the darker `--color--tertiary-*` steps.
+ * - **`--theme--*` (semantic roles)** — shadcn-style roles (`background`,
+ *   `foreground`, `card`, `popover`, `primary`, `secondary`, `muted`,
+ *   `accent`, `destructive`, `success`, `warning`, `*-subtle`, `selected`,
+ *   `border`, `input`, `ring`, `overlay`, `link`; surfaces are paired with
+ *   `-foreground`). Emitted per scheme through `light` and `dark`, so the
+ *   same component CSS is correct in both themes. Hover and active states
+ *   are derived in component CSS with `color-mix()`, not stored as tokens.
  *
- * - **`dark`** — overrides applied under the dark color scheme. Mirrors the
- *   `light` keys but inverts the ramp direction (e.g.
- *   `--color--background-primary` is `#000000`, text uses the lighter
- *   `--color--tertiary-*` steps) so contrast is preserved.
- *
- * Components reference these via `var(--color--...)`, `var(--font--...)`,
- * `var(--border-radius--...)`, `var(--box-shadow--...)` and `var(--transition)`;
- * because the semantic tokens resolve to ramp steps per scheme, the same
- * component markup stays correct in both themes.
+ * Also emitted: the font stacks and scale (`--font--*`), radii
+ * (`--border-radius--*`), shadows (`--box-shadow--*`), transitions
+ * (`--transition--*`), `--opacity--disabled`, and a bridge that points
+ * Mantine's `--mantine-color-*` semantic variables at the roles.
  *
  * @param theme - The active Mantine theme (unused; tokens are fully self-contained).
  * @returns The resolver result with `variables`, `light` and `dark` token maps.
  */
 export const themeTokens: CSSVariablesResolver = (theme) => ({
 	variables: {
-		/* PRIMARY */
-		"--color--primary-50": "#320015",
-		"--color--primary-100": "#550028",
-		"--color--primary-200": "#7A003C",
-		"--color--primary-300": "#A10053",
-		"--color--primary-400": "#C9006D",
-		"--color--primary-500": "#E92786",
-		"--color--primary-600": "#FC579D",
-		"--color--primary-700": "#FF86B7",
-		"--color--primary-800": "#FFAFCE",
-		"--color--primary-900": "#FFD4E4",
-		"--color--primary-950": "#FFF7FA",
-		"--color--primary": "#DB007A",
-
-		/* SECONDARY */
-		"--color--secondary-50": "#1F1200",
-		"--color--secondary-100": "#372400",
-		"--color--secondary-200": "#513700",
-		"--color--secondary-300": "#6C4B00",
-		"--color--secondary-400": "#885F00",
-		"--color--secondary-500": "#A47400",
-		"--color--secondary-600": "#C18B0B",
-		"--color--secondary-700": "#DFA220",
-		"--color--secondary-800": "#FBBB39",
-		"--color--secondary-900": "#FFDB71",
-		"--color--secondary-950": "#FFF9E0",
-		"--color--secondary": "#FFBE3D",
-
-		/* TERTIARY */
-		"--color--tertiary-50": "#161510",
-		"--color--tertiary-100": "#292820",
-		"--color--tertiary-200": "#3E3C31",
-		"--color--tertiary-300": "#535143",
-		"--color--tertiary-400": "#696756",
-		"--color--tertiary-500": "#7F7E6A",
-		"--color--tertiary-600": "#989680",
-		"--color--tertiary-700": "#AFAE9A",
-		"--color--tertiary-800": "#C8C6B7",
-		"--color--tertiary-900": "#E1E0D7",
-		"--color--tertiary-950": "#F8F8F7",
-		"--color--tertiary": "#92907B",
-
-		/* SUCCESS */
-		"--color--success-50": "#001906",
-		"--color--success-100": "#002F11",
-		"--color--success-200": "#00461D",
-		"--color--success-300": "#005E2A",
-		"--color--success-400": "#007739",
-		"--color--success-500": "#009049",
-		"--color--success-600": "#1AAA5E",
-		"--color--success-700": "#4DC27A",
-		"--color--success-800": "#80D89C",
-		"--color--success-900": "#B9EBC7",
-		"--color--success-950": "#F3FBF5",
-		"--color--success": "#19AA5E",
-
-		/* ERROR */
-		"--color--error-50": "#340002",
-		"--color--error-100": "#580006",
-		"--color--error-200": "#7E000E",
-		"--color--error-300": "#A6001B",
-		"--color--error-400": "#CF002F",
-		"--color--error-500": "#EC3049",
-		"--color--error-600": "#FE5D67",
-		"--color--error-700": "#FF8B8D",
-		"--color--error-800": "#FFB2B1",
-		"--color--error-900": "#FFD5D4",
-		"--color--error-950": "#FFF7F7",
-		"--color--error": "#DB0037",
+		...colorPrimitives,
+		"--color--white": "#ffffff",
+		"--color--black": "#000000",
 
 		"--font--primary": '"Gibson", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", sans-serif',
 		"--font--headlines": '"Gibson", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", sans-serif',
@@ -149,383 +202,15 @@ export const themeTokens: CSSVariablesResolver = (theme) => ({
 		"--transition--fast": "all 0.1s ease-in-out",
 		"--transition--medium": "all 0.25s ease-in-out",
 		"--transition--slow": "all 0.5s ease-in-out",
-		"--transition": "var(--transition--medium)",
 
 		"--opacity--disabled": "0.5",
-
-		"--theme--neutral-0": "#000000",
-		"--theme--neutral-50": "var(--color--tertiary-50)",
-		"--theme--neutral-100": "var(--color--tertiary-100)",
-		"--theme--neutral-200": "var(--color--tertiary-200)",
-		"--theme--neutral-300": "var(--color--tertiary-300)",
-		"--theme--neutral-400": "var(--color--tertiary-400)",
-		"--theme--neutral-500": "var(--color--tertiary-500)",
-		"--theme--neutral-600": "var(--color--tertiary-600)",
-		"--theme--neutral-700": "var(--color--tertiary-700)",
-		"--theme--neutral-800": "var(--color--tertiary-800)",
-		"--theme--neutral-900": "var(--color--tertiary-900)",
-		"--theme--neutral-950": "var(--color--tertiary-950)",
-		"--theme--neutral-1000": "#FFFFFF",
-
-		"--theme--accent-50": "var(--color--primary-50)",
-		"--theme--accent-100": "var(--color--primary-100)",
-		"--theme--accent-200": "var(--color--primary-200)",
-		"--theme--accent-300": "var(--color--primary-300)",
-		"--theme--accent-400": "var(--color--primary-400)",
-		"--theme--accent-500": "var(--color--primary-500)",
-		"--theme--accent-600": "var(--color--primary-600)",
-		"--theme--accent-700": "var(--color--primary-700)",
-		"--theme--accent-800": "var(--color--primary-800)",
-		"--theme--accent-900": "var(--color--primary-900)",
-		"--theme--accent-950": "var(--color--primary-950)",
-
-		"--theme--warning-50": "var(--color--secondary-50)",
-		"--theme--warning-100": "var(--color--secondary-100)",
-		"--theme--warning-200": "var(--color--secondary-200)",
-		"--theme--warning-300": "var(--color--secondary-300)",
-		"--theme--warning-400": "var(--color--secondary-400)",
-		"--theme--warning-500": "var(--color--secondary-500)",
-		"--theme--warning-600": "var(--color--secondary-600)",
-		"--theme--warning-700": "var(--color--secondary-700)",
-		"--theme--warning-800": "var(--color--secondary-800)",
-		"--theme--warning-900": "var(--color--secondary-900)",
-		"--theme--warning-950": "var(--color--secondary-950)",
-
-		"--theme--error-50": "var(--color--error-50)",
-		"--theme--error-100": "var(--color--error-100)",
-		"--theme--error-200": "var(--color--error-200)",
-		"--theme--error-300": "var(--color--error-300)",
-		"--theme--error-400": "var(--color--error-400)",
-		"--theme--error-500": "var(--color--error-500)",
-		"--theme--error-600": "var(--color--error-600)",
-		"--theme--error-700": "var(--color--error-700)",
-		"--theme--error-800": "var(--color--error-800)",
-		"--theme--error-900": "var(--color--error-900)",
-		"--theme--error-950": "var(--color--error-950)",
-
-		"--theme--success-50": "var(--color--success-50)",
-		"--theme--success-100": "var(--color--success-100)",
-		"--theme--success-200": "var(--color--success-200)",
-		"--theme--success-300": "var(--color--success-300)",
-		"--theme--success-400": "var(--color--success-400)",
-		"--theme--success-500": "var(--color--success-500)",
-		"--theme--success-600": "var(--color--success-600)",
-		"--theme--success-700": "var(--color--success-700)",
-		"--theme--success-800": "var(--color--success-800)",
-		"--theme--success-900": "var(--color--success-900)",
-		"--theme--success-950": "var(--color--success-950)",
-
-		"--theme--canvas": "var(--theme--neutral-1000)",
-		"--theme--surface": "var(--theme--neutral-950)",
-		"--theme--focus-ring": "var(--theme--accent-500)",
-
-		"--theme--text": "var(--theme--neutral-50)",
-		"--theme--text-muted": "var(--theme--neutral-300)",
-		"--theme--text-inverse": "var(--theme--neutral-950)",
-		"--theme--text-white": "#ffffff",
-
-		"--theme--button-primary-bg": "var(--color--primary)",
-		"--theme--button-primary-bg-hover": "var(--theme--accent-600)",
-		"--theme--button-primary-text": "var(--theme--text-white)",
-		"--theme--button-outline-bg": "transparent",
-		"--theme--button-outline-bg-hover": "var(--theme--neutral-900)",
-		"--theme--button-outline-border": "var(--theme--neutral-500)",
-		"--theme--button-outline-text": "var(--theme--text)",
-		"--theme--button-secondary-bg": "var(--theme--neutral-900)",
-		"--theme--button-secondary-bg-hover": "var(--theme--neutral-700)",
-		"--theme--button-secondary-text": "var(--theme--text)",
-		"--theme--button-ghost-bg": "transparent",
-		"--theme--button-ghost-bg-hover": "var(--theme--neutral-800)",
-		"--theme--button-ghost-text": "var(--theme--text)",
-		"--theme--button-destructive-bg": "var(--theme--error-400)",
-		"--theme--button-destructive-bg-hover": "var(--theme--error-300)",
-		"--theme--button-destructive-text": "var(--theme--text-white)",
-
-		"--theme--input-label": "var(--color--tertiary-900)",
-		"--theme--input-placeholder": "var(--color--tertiary-500)",
-		"--theme--input-text": "var(--theme--text)",
-		"--theme--input-background": "var(--theme--neutral-950)",
-		"--theme--input-background-disabled": "var(--theme--neutral-900)",
-		"--theme--input-border": "var(--color--tertiary-500)",
-		"--theme--input-border-focus": "var(--theme--focus-ring)",
-		"--theme--input-border-error": "var(--theme--error-400)",
-		"--theme--input-border-warning": "var(--theme--warning-600)",
-		"--theme--input-border-success": "var(--theme--success-500)",
 	},
 	light: {
-		"--color--selected-primary": "var(--color--secondary-700)",
-		"--color--selected-primary-hover": "var(--color--secondary-500)",
-		"--color--selected-secondary": "var(--color--primary-900)",
-		"--color--selected-secondary-hover": "var(--color--primary-500)",
-
-		"--color--highlight": "var(--color--tertiary-900)",
-		"--color--highlight-hover": "var(--color--tertiary-800)",
-		"--color--highlight-primary": "var(--color--primary-950)",
-		"--color--highlight-primary-hover": "var(--color--primary-700)",
-		"--color--highlight-secondary": "var(--color--secondary-900)",
-		"--color--highlight-secondary-hover": "var(--color--secondary-700)",
-
-		"--color--surface-primary": "var(--color--primary-900)",
-		"--color--surface-secondary": "var(--color--secondary-950)",
-
-		"--color--background-primary": "#ffffff",
-		"--color--background-primary-hover": "var(--color--tertiary-950)",
-		"--color--background-secondary": "var(--color--tertiary-950)",
-		"--color--background-secondary-hover": "var(--color--tertiary-900)",
-		"--color--background-disabled": "var(--color--tertiary-700)",
-		"--color--background-backdrop": "rgb(from var(--color--tertiary-900) r g b / 0.7)",
-		"--color--background-error": "var(--color--error-500)",
-		"--color--background-success": "var(--color--success-500)",
-
-		"--color--button-default-bg": "rgb(from var(--color--tertiary-950) r g b / 0.5)",
-		"--color--button-default-bg-hover": "var(--color--tertiary-900)",
-		"--color--button-default-border": "var(--color--tertiary-700)",
-		"--color--button-primary-bg": "var(--color--primary-500)",
-		"--color--button-primary-bg-hover": "var(--color--primary-400)",
-		"--color--button-secondary-bg": "var(--color--secondary-500)",
-		"--color--button-secondary-bg-hover": "var(--color--secondary-400)",
-		"--color--button-tertiary-bg": "var(--color--tertiary-700)",
-		"--color--button-tertiary-bg-hover": "var(--color--tertiary-600)",
-		"--color--button-primary-muted-bg": "var(--color--tertiary-900)",
-		"--color--button-primary-muted-bg-hover": "var(--color--tertiary-800)",
-		"--color--button-warning-bg": "var(--color--error-500)",
-		"--color--button-warning-bg-hover": "var(--color--error-400)",
-
-		"--color--border-ui": "var(--color--tertiary-500)",
-		"--color--border-layout": "var(--color--tertiary-800)",
-		"--color--border-active": "var(--color--tertiary-700)",
-		"--color--border-disabled": "var(--color--tertiary-800)",
-		"--color--border-error": "var(--color--error-400)",
-		"--color--border-success": "var(--color--success-400)",
-
-		"--color--text-primary": "var(--color--tertiary-100)",
-		"--color--text-secondary": "var(--color--tertiary-300)",
-		"--color--text-on-inverted": "var(--color--tertiary-900)",
-		"--color--text-on-primary": "#ffffff",
-		"--color--text-on-secondary": "var(--color--secondary-100)",
-		"--color--text-on-tertiary": "var(--color--tertiary-50)",
-		"--color--text-disabled": "var(--color--tertiary-500)",
-		"--color--text-on-primary-muted": "var(--color--primary-400)",
-		"--color--text-on-warning": "#ffffff",
-		"--color--text-on-error": "var(--color--error-950)",
-		"--color--text-on-success": "var(--color--success-950)",
-		"--color--text-placeholder": "var(--color--tertiary-500)",
-		"--color--text-link": "var(--color--primary-300)",
-
-		"--color--icon": "var(--color--tertiary-300)",
-		"--color--icon-on-primary": "#ffffff",
-		"--color--icon-on-secondary": "var(--color--tertiary-100)",
-		"--color--icon-on-tertiary": "var(--color--tertiary-50)",
-
-		"--color--table-background": "var(--color--background-primary)",
-		"--color--table-header-background": "var(--color--tertiary-800)",
-		"--color--table-border": "var(--color--tertiary-600)",
-		"--color--table-row-background-striped": "rgb(from var(--color--tertiary-100) r g b / 0.1)",
-		"--color--table-row-background-hover": "var(--color--tertiary-700)",
-		"--color--table-row-background-selected": "var(--color--secondary-900)",
-		"--color--table-row-background-selected-hover": "var(--color--secondary-800)",
-		"--color--table-row-background-highlighted": "var(--color--tertiary-900)",
-		"--color--table-row-background-highlighted-hover": "var(--color--tertiary-800)",
-		"--color--table-row-background-expanded": "var(--color--secondary-900)",
-		"--color--table-row-background-expanded-hover": "var(--color--secondary-800)",
-
-		"--color--calendar-event-background": "var(--color--primary-900)",
-		"--color--calendar-event-background-hover": "var(--color--primary-800)",
-		"--color--calendar-event-draft-background": "var(--color--secondary-900)",
-		"--color--calendar-event-draft-background-hover": "var(--color--secondary-800)",
-		"--color--calendar-event-text": "var(--color--primary-50)",
-		"--color--calendar-event-text-muted": "var(--color--primary-400)",
-		"--color--calendar-event-text-draft": "var(--color--secondary-100)",
-		"--color--calendar-card-background": "var(--color--background-secondary)",
-		"--color--calendar-card-background-hover": "var(--color--background-secondary-hover)",
-
-		/* Mantine variables */
-		"--mantine-color-body": "var(--theme--background)",
-		"--mantine-color-text": "var(--theme--foreground)",
-		"--mantine-color-bright": "var(--theme--foreground)",
-		"--mantine-color-dimmed": "var(--theme--muted-foreground)",
-		"--mantine-color-placeholder": "var(--theme--muted-foreground)",
-		"--mantine-color-error": "var(--theme--destructive)",
-		"--mantine-color-anchor": "var(--theme--link)",
-		"--mantine-color-default": "var(--theme--background)",
-		"--mantine-color-default-hover": "var(--theme--accent)",
-		"--mantine-color-default-color": "var(--theme--foreground)",
-		"--mantine-color-default-border": "var(--theme--input)",
-		"--mantine-color-disabled": "var(--theme--muted)",
-		"--mantine-color-disabled-color": "var(--theme--muted-foreground)",
-		"--mantine-color-disabled-border": "var(--theme--border)",
-		"--mantine-radius-{xs..lg}": "var(--border-radius--…)",
-		"--mantine-font-family": "var(--font--primary)",
-		"--mantine-font-size-{xs..xl}": "var(--font--size-…)",
+		...lightRoles,
+		...mantineBridge,
 	},
 	dark: {
-		"--theme--neutral-0": "#FFFFFF",
-		"--theme--neutral-50": "var(--color--tertiary-950)",
-		"--theme--neutral-100": "var(--color--tertiary-900)",
-		"--theme--neutral-200": "var(--color--tertiary-800)",
-		"--theme--neutral-300": "var(--color--tertiary-700)",
-		"--theme--neutral-400": "var(--color--tertiary-600)",
-		"--theme--neutral-500": "var(--color--tertiary-500)",
-		"--theme--neutral-600": "var(--color--tertiary-400)",
-		"--theme--neutral-700": "var(--color--tertiary-300)",
-		"--theme--neutral-800": "var(--color--tertiary-200)",
-		"--theme--neutral-900": "var(--color--tertiary-100)",
-		"--theme--neutral-950": "var(--color--tertiary-50)",
-		"--theme--neutral-1000": "#000000",
-
-		"--theme--accent-50": "var(--color--primary-950)",
-		"--theme--accent-100": "var(--color--primary-900)",
-		"--theme--accent-200": "var(--color--primary-800)",
-		"--theme--accent-300": "var(--color--primary-700)",
-		"--theme--accent-400": "var(--color--primary-600)",
-		"--theme--accent-500": "var(--color--primary-500)",
-		"--theme--accent-600": "var(--color--primary-400)",
-		"--theme--accent-700": "var(--color--primary-300)",
-		"--theme--accent-800": "var(--color--primary-200)",
-		"--theme--accent-900": "var(--color--primary-100)",
-		"--theme--accent-950": "var(--color--primary-50)",
-
-		"--theme--warning-50": "var(--color--warning-950)",
-		"--theme--warning-100": "var(--color--warning-900)",
-		"--theme--warning-200": "var(--color--warning-800)",
-		"--theme--warning-300": "var(--color--warning-700)",
-		"--theme--warning-400": "var(--color--warning-600)",
-		"--theme--warning-500": "var(--color--warning-500)",
-		"--theme--warning-600": "var(--color--warning-400)",
-		"--theme--warning-700": "var(--color--warning-300)",
-		"--theme--warning-800": "var(--color--warning-200)",
-		"--theme--warning-900": "var(--color--warning-100)",
-		"--theme--warning-950": "var(--color--warning-50)",
-
-		"--theme--error-50": "var(--color--error-950)",
-		"--theme--error-100": "var(--color--error-900)",
-		"--theme--error-200": "var(--color--error-800)",
-		"--theme--error-300": "var(--color--error-700)",
-		"--theme--error-400": "var(--color--error-600)",
-		"--theme--error-500": "var(--color--error-500)",
-		"--theme--error-600": "var(--color--error-400)",
-		"--theme--error-700": "var(--color--error-300)",
-		"--theme--error-800": "var(--color--error-200)",
-		"--theme--error-900": "var(--color--error-100)",
-		"--theme--error-950": "var(--color--error-50)",
-
-		"--theme--success-50": "var(--color--success-950)",
-		"--theme--success-100": "var(--color--success-900)",
-		"--theme--success-200": "var(--color--success-800)",
-		"--theme--success-300": "var(--color--success-700)",
-		"--theme--success-400": "var(--color--success-600)",
-		"--theme--success-500": "var(--color--success-500)",
-		"--theme--success-600": "var(--color--success-400)",
-		"--theme--success-700": "var(--color--success-300)",
-		"--theme--success-800": "var(--color--success-200)",
-		"--theme--success-900": "var(--color--success-100)",
-		"--theme--success-950": "var(--color--success-50)",
-
-		"--theme--button-primary-text": "var(--theme--neutral-0)",
-		"--theme--button-secondary-bg": "var(--theme--neutral-700)",
-		"--theme--button-secondary-bg-hover": "var(--theme--neutral-500)",
-		"--theme--button-destructive-bg": "var(--theme--error-400)",
-		"--theme--button-destructive-bg-hover": "var(--theme--error-600)",
-		"--theme--button-destructive-text": "var(--theme--neutral-0)",
-
-		"--color--selected-primary": "var(--color--secondary-100)",
-		"--color--selected-primary-hover": "var(--color--secondary-200)",
-		"--color--selected-secondary": "var(--color--primary-100)",
-		"--color--selected-secondary-hover": "var(--color--primary-200)",
-
-		"--color--highlight": "var(--color--tertiary-100)",
-		"--color--highlight-hover": "var(--color--tertiary-200)",
-		"--color--highlight-primary": "var(--color--primary-100)",
-		"--color--highlight-primary-hover": "var(--color--primary-200)",
-		"--color--highlight-secondary": "var(--color--secondary-100)",
-		"--color--highlight-secondary-hover": "var(--color--secondary-200)",
-
-		"--color--surface-primary": "var(--color--primary-100)",
-		"--color--surface-secondary": "var(--color--secondary-50)",
-
-		"--color--background-primary": "#000000",
-		"--color--background-primary-hover": "var(--color--tertiary-100)",
-		"--color--background-secondary": "var(--color--tertiary-100)",
-		"--color--background-secondary-hover": "var(--color--tertiary-200)",
-		"--color--background-disabled": "var(--color--tertiary-200)",
-		"--color--background-backdrop": "rgb(from var(--color--tertiary-100) r g b / 0.7)",
-		"--color--background-error": "var(--color--error-700)",
-		"--color--background-success": "var(--color--success-700)",
-
-		"--color--button-default-bg": "rgb(from var(--color--tertiary-50) r g b / 0.5)",
-		"--color--button-default-bg-hover": "var(--color--tertiary-200)",
-		"--color--button-default-border": "var(--color--tertiary-300)",
-		"--color--button-primary-bg": "var(--color--primary-500)",
-		"--color--button-primary-bg-hover": "var(--color--primary-600)",
-		"--color--button-secondary-bg": "var(--color--secondary-500)",
-		"--color--button-secondary-bg-hover": "var(--color--secondary-600)",
-		"--color--button-tertiary-bg": "var(--color--tertiary-300)",
-		"--color--button-tertiary-bg-hover": "var(--color--tertiary-400)",
-		"--color--button-primary-muted-bg": "var(--color--tertiary-100)",
-		"--color--button-primary-muted-bg-hover": "var(--color--tertiary-200)",
-		"--color--button-warning-bg": "var(--color--error-500)",
-		"--color--button-warning-bg-hover": "var(--color--error-600)",
-
-		"--color--border-ui": "var(--color--tertiary-500)",
-		"--color--border-layout": "var(--color--tertiary-400)",
-		"--color--border-active": "var(--color--tertiary-300)",
-		"--color--border-disabled": "var(--color--tertiary-200)",
-		"--color--border-error": "var(--color--error-600)",
-		"--color--border-success": "var(--color--success-600)",
-
-		"--color--text-primary": "var(--color--tertiary-900)",
-		"--color--text-secondary": "var(--color--tertiary-700)",
-		"--color--text-on-inverted": "var(--color--tertiary-100)",
-		"--color--text-on-primary": "#ffffff",
-		"--color--text-on-secondary": "var(--color--secondary-100)",
-		"--color--text-on-tertiary": "var(--color--tertiary-900)",
-		"--color--text-disabled": "var(--color--tertiary-400)",
-		"--color--text-on-primary-muted": "var(--color--primary-600)",
-		"--color--text-on-warning": "#ffffff",
-		"--color--text-on-error": "var(--color--error-100)",
-		"--color--text-on-success": "var(--color--success-200)",
-		"--color--text-placeholder": "var(--color--tertiary-600)",
-		"--color--text-link": "var(--color--primary-700)",
-
-		"--color--icon": "var(--color--tertiary-800)",
-		"--color--icon-on-primary": "#ffffff",
-		"--color--icon-on-secondary": "var(--color--tertiary-100)",
-		"--color--icon-on-tertiary": "var(--color--tertiary-950)",
-
-		"--color--input-background": "#000000",
-		"--color--input-border": "var(--color--tertiary-500)",
-		"--color--input-border-focus": "var(--color--primary-500)",
-		"--color--input-label": "var(--color--tertiary-900)",
-		"--color--input-placeholder": "var(--color--tertiary-500)",
-		"--color--input-background-disabled": "var(--color--tertiary-200)",
-		"--color--input-border-disabled": "var(--color--tertiary-200)",
-		"--color--input-text": "var(--color--text-primary)",
-		"--color--input-text-disabled": "var(--color--text-disabled)",
-
-		"--color--table-background": "var(--color--background-primary)",
-		"--color--table-header-background": "var(--color--tertiary-100)",
-		"--color--table-border": "var(--color--tertiary-400)",
-		"--color--table-row-background-striped": "rgb(from var(--color--tertiary-900) r g b / 0.1)",
-		"--color--table-row-background-hover": "var(--color--tertiary-200)",
-		"--color--table-row-background-selected": "var(--color--secondary-100)",
-		"--color--table-row-background-selected-hover": "var(--color--secondary-200)",
-		"--color--table-row-background-highlighted": "var(--color--tertiary-100)",
-		"--color--table-row-background-highlighted-hover": "var(--color--tertiary-200)",
-		"--color--table-row-background-expanded": "var(--color--secondary-100)",
-		"--color--table-row-background-expanded-hover": "var(--color--secondary-200)",
-
-		"--color--calendar-event-background": "var(--color--primary-200)",
-		"--color--calendar-event-background-hover": "var(--color--primary-300)",
-		"--color--calendar-event-draft-background": "var(--color--secondary-200)",
-		"--color--calendar-event-draft-background-hover": "var(--color--secondary-300)",
-		"--color--calendar-event-text": "var(--color--primary-950)",
-		"--color--calendar-event-text-muted": "var(--color--primary-900)",
-		"--color--calendar-event-text-draft": "var(--color--secondary-900)",
-		"--color--calendar-card-background": "var(--color--background-secondary)",
-		"--color--calendar-card-background-hover": "var(--color--background-secondary-hover)",
-
-		/* Mantine variables */
-		"--mantine-color-placeholder": "var(--color--text-placeholder)",
-		"--input-bg": "var(--color--background-primary)",
+		...darkRoles,
+		...mantineBridge,
 	},
 });

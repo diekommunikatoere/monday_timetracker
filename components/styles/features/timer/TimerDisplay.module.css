@@ -10,14 +10,14 @@
 	font: var(--font--size-xl)/100% var(--font--mono);
 	font-weight: var(--font--weight-bold);
 	text-align: center;
-	color: var(--color--text-disabled);
-	transition: var(--transition);
+	color: var(--theme--muted-foreground);
+	transition: var(--transition--fast);
 	padding: 8px;
-	background-color: var(--color--background-secondary);
+	background-color: var(--theme--card);
 	border-radius: var(--border-radius--md);
 
 	&.isActive {
-		color: var(--color--text-primary);
+		color: var(--theme--foreground);
 	}
 
 	&.isPaused {

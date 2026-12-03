@@ -37,8 +37,8 @@ import type { TimerControlsProps } from "@/types/timer.types";
 export function TimerControls({ status, hasSession, hasComment, isSaving, onPlayPause, onSave }: TimerControlsProps) {
 	const isRunning = status === "running";
 
-	const activeColor = "var(--color--icon-on-primary)";
-	const disabledColor = "var(--color--text-disabled)";
+	const activeColor = "var(--theme--primary-foreground)";
+	const disabledColor = "var(--theme--muted-foreground)";
 
 	// Determine which icon to show for play/pause button
 	const PlayPauseIcon = isRunning ? <Icon name="pause" size={21} /> : <Icon name="play_arrow" size={21} />;

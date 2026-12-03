@@ -238,7 +238,7 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 					}}
 					disabled={readOnly}
 					valueFormat="DD.MM.YYYY"
-					leftSection={<Icon name="calendar_today" size={18} color="var(--color--text-placeholder)" />}
+					leftSection={<Icon name="calendar_today" size={18} color="var(--theme--muted-foreground)" />}
 					leftSectionPointerEvents="none"
 					style={{ flex: 1 }}
 					highlightToday

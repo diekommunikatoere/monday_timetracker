@@ -184,8 +184,8 @@ export function ItemManualEntryModal({ show, onClose, itemId, boardId, itemName,
 				<Flex direction="column" gap="md">
 					{error && <Text c="red">{error}</Text>}
 
-					<Flex direction="column" gap="xs" p="xs" style={{ backgroundColor: "var(--color--background-secondary)", border: "1px solid var(--color--border-ui)", borderRadius: "4px" }}>
-						<Text size="xs" c="var(--color--text-secondary)" fw={700} tt="uppercase">
+					<Flex direction="column" gap="xs" p="xs" style={{ backgroundColor: "var(--theme--card)", border: "1px solid var(--theme--border)", borderRadius: "4px" }}>
+						<Text size="xs" c="var(--theme--muted-foreground)" fw={700} tt="uppercase">
 							Aufgabe
 						</Text>
 						<Text size="sm" fw={600}>
@@ -248,7 +248,7 @@ export function ItemManualEntryModal({ show, onClose, itemId, boardId, itemName,
 					/>
 
 					<Group justify="flex-end" mt="md">
-						<Button variant="default" onClick={onClose}>
+						<Button variant="outline" onClick={onClose}>
 							Abbrechen
 						</Button>
 						<Button onClick={handleSave} loading={isSaving}>

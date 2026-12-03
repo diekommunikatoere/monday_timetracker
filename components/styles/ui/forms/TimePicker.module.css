@@ -3,13 +3,13 @@
 }
 
 .time-picker--error {
-	border-color: var(--color--error-500);
+	border-color: var(--theme--destructive);
 }
 
 .time-picker--warning {
-	border-color: var(--color--secondary-500);
+	border-color: var(--theme--warning);
 }
 
 .time-picker--success {
-	border-color: var(--color--success-500);
+	border-color: var(--theme--success);
 }

@@ -1,8 +1,8 @@
 .inputTime {
 	input {
 		&[data-disabled="true"] {
-			color: var(--color--text-disabled);
-			--input-disabled-bg: var(--color--input-background-disabled);
+			color: var(--theme--muted-foreground);
+			--input-disabled-bg: var(--theme--muted);
 			opacity: 1;
 		}
 	}
@@ -11,8 +11,8 @@
 .inputDuration {
 	input {
 		&[data-disabled="true"] {
-			color: var(--color--text-disabled);
-			--input-disabled-bg: var(--color--input-background-disabled);
+			color: var(--theme--muted-foreground);
+			--input-disabled-bg: var(--theme--muted);
 			opacity: 1;
 		}
 	}

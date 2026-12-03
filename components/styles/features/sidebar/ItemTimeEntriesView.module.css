@@ -5,7 +5,7 @@
 	overflow: hidden;
 
 	&[data-active="true"] {
-		border: 1px solid var(--color--border-active);
+		border: 1px solid var(--theme--input);
 		margin-bottom: 4px;
 	}
 }
@@ -14,14 +14,14 @@
 	padding-left: 8px;
 
 	&:hover {
-		background-color: var(--color--background-primary-hover);
+		background-color: var(--theme--accent);
 	}
 
 	&[data-active="true"] {
-		background-color: var(--color--background-secondary);
+		background-color: var(--theme--card);
 
 		&:hover {
-			background-color: var(--color--background-secondary-hover);
+			background-color: var(--theme--accent);
 		}
 	}
 }

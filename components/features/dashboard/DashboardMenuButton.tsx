@@ -40,7 +40,7 @@ export function DashboardMenuButton() {
 	return (
 		<Menu shadow="md" width={200} position="bottom-start" transitionProps={{ transition: "pop-top-left", duration: 200 }}>
 			<Menu.Target>
-				<IconButton size="lg" variant="subtle">
+				<IconButton size="lg" variant="ghost">
 					<Icon name="menu" size={24} />
 				</IconButton>
 			</Menu.Target>
@@ -56,13 +56,13 @@ export function DashboardMenuButton() {
 
 					<Menu.Sub.Dropdown>
 						<Menu.RadioGroup value={appTheme} onChange={(value) => setTheme(value as "light" | "dark")}>
-							<Menu.RadioItem value="light" checkIcon={<Icon name="check" size={16} color="var(--color--primary-500)" />}>
+							<Menu.RadioItem value="light" checkIcon={<Icon name="check" size={16} color="var(--theme--primary)" />}>
 								<Flex align="center" gap={8}>
 									<Icon name="light_mode" size={16} />
 									Hell
 								</Flex>
 							</Menu.RadioItem>
-							<Menu.RadioItem value="dark" checkIcon={<Icon name="check" size={16} color="var(--color--primary-500)" />}>
+							<Menu.RadioItem value="dark" checkIcon={<Icon name="check" size={16} color="var(--theme--primary)" />}>
 								<Flex align="center" gap={8}>
 									<Icon name="dark_mode" size={16} />
 									Dunkel

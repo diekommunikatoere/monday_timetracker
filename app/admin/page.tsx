@@ -138,12 +138,12 @@ function SortableBoardRow({ board, onRemove }: { board: DisplayBoardRow; onRemov
 				<span className={`board-sync-badge ${board.sync_enabled ? "enabled" : "disabled"}`}>{board.sync_enabled ? "Sync aktiv" : "Sync inaktiv"}</span>
 				<Tooltip label="Board-Einstellungen">
 					<IconButton variant="secondary" component={Link} href={`/admin/boards/${board.board_id}`}>
-						<Icon name="settings" size={20} color="var(--color--text-primary)" />
+						<Icon name="settings" size={20} color="var(--theme--foreground)" />
 					</IconButton>
 				</Tooltip>
 				<Tooltip label="Board entfernen">
 					<IconButton variant="destructive" onClick={() => onRemove(board.board_id)}>
-						<Icon name="delete" size={20} color="var(--color--text-on-primary)" />
+						<Icon name="delete" size={20} color="var(--theme--primary-foreground)" />
 					</IconButton>
 				</Tooltip>
 			</div>
@@ -1559,7 +1559,7 @@ function AdminPageContent() {
 							{pickerSelectedIds.size} ausgewählt
 						</Text>
 						<Group>
-							<Button variant="default" onClick={() => setPickerOpen(false)}>
+							<Button variant="outline" onClick={() => setPickerOpen(false)}>
 								Abbrechen
 							</Button>
 							<Button onClick={handleAddSelectedBoards} disabled={pickerSelectedIds.size === 0}>
@@ -1584,7 +1584,7 @@ function AdminPageContent() {
 					<Switch label="Aktiv" checked={roleForm.is_active} onChange={(e) => setRoleForm({ ...roleForm, is_active: e.currentTarget.checked })} />
 
 					<Group justify="flex-end" mt="md">
-						<Button variant="default" onClick={() => setRoleModalOpen(false)}>
+						<Button variant="outline" onClick={() => setRoleModalOpen(false)}>
 							Abbrechen
 						</Button>
 						<Button onClick={handleSaveRole} loading={savingRole}>
@@ -1704,7 +1704,7 @@ function AdminPageContent() {
 					)}
 
 					<Group justify="flex-end" mt="md">
-						<Button variant="default" onClick={() => setBudgetBoardModalOpen(false)}>
+						<Button variant="outline" onClick={() => setBudgetBoardModalOpen(false)}>
 							Abbrechen
 						</Button>
 						<Button onClick={handleSaveBudgetBoard} loading={savingBudgetBoard}>
@@ -1742,7 +1742,7 @@ function AdminPageContent() {
 					)}
 
 					<Group justify="flex-end" mt="md">
-						<Button variant="default" onClick={() => setJobBoardModalOpen(false)}>
+						<Button variant="outline" onClick={() => setJobBoardModalOpen(false)}>
 							Abbrechen
 						</Button>
 						<Button onClick={handleSaveJobBoard} loading={savingJobBoard}>
@@ -1791,7 +1791,7 @@ function AdminPageContent() {
 					)}
 
 					<Group justify="flex-end" mt="md">
-						<Button variant="default" onClick={() => setThirdPartyBoardModalOpen(false)}>
+						<Button variant="outline" onClick={() => setThirdPartyBoardModalOpen(false)}>
 							Abbrechen
 						</Button>
 						<Button onClick={handleSaveThirdPartyBoard} loading={savingThirdPartyBoard}>

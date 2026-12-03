@@ -105,7 +105,7 @@ export default function AbrechnungToolbar({ boardOptions, statusOptions, linkedS
 						placeholder="Budget-Item oder Projekt suchen…"
 						value={searchInput}
 						onChange={(event) => setSearchInput(event.currentTarget.value)}
-						leftSection={<Icon name="search" size={16} color="var(--color--text-placeholder)" />}
+						leftSection={<Icon name="search" size={16} color="var(--theme--muted-foreground)" />}
 						leftSectionPointerEvents="none"
 						clearable
 						onClear={() => setSearchInput("")}
@@ -123,7 +123,7 @@ export default function AbrechnungToolbar({ boardOptions, statusOptions, linkedS
 							</IconButton>
 						</Tooltip>
 						{hasActiveFilters && (
-							<Button variant="default" onClick={handleReset} className={classes.resetButton}>
+							<Button variant="outline" onClick={handleReset} className={classes.resetButton}>
 								Filter zurücksetzen
 							</Button>
 						)}
@@ -142,7 +142,7 @@ export default function AbrechnungToolbar({ boardOptions, statusOptions, linkedS
 							onChange={setDateRangeInput}
 							valueFormat="DD.MM.YYYY"
 							clearable
-							leftSection={<Icon name="date_range" size={18} color="var(--color--text-placeholder)" />}
+							leftSection={<Icon name="date_range" size={18} color="var(--theme--muted-foreground)" />}
 							leftSectionPointerEvents="none"
 							highlightToday
 							withWeekNumbers

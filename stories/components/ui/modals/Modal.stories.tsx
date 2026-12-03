@@ -35,7 +35,7 @@ function InteractiveModalDemo({ initiallyOpen = false }: { initiallyOpen?: boole
 				</Modal.Body>
 				<Modal.Footer>
 					<div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", width: "100%" }}>
-						<Button variant="default" onClick={() => setOpen(false)}>
+						<Button variant="outline" onClick={() => setOpen(false)}>
 							Abbrechen
 						</Button>
 						<Button variant="primary" onClick={() => setOpen(false)}>
@@ -53,7 +53,7 @@ function ConfirmationModalDemo({ initiallyOpen = false }: { initiallyOpen?: bool
 
 	return (
 		<div>
-			<Button variant="warning" onClick={() => setOpen(true)}>
+			<Button variant="destructive" onClick={() => setOpen(true)}>
 				Löschen bestätigen
 			</Button>
 			<Modal show={open} onClose={() => setOpen(false)} size="sm">
@@ -63,10 +63,10 @@ function ConfirmationModalDemo({ initiallyOpen = false }: { initiallyOpen?: bool
 				</Modal.Body>
 				<Modal.Footer>
 					<div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", width: "100%" }}>
-						<Button variant="default" onClick={() => setOpen(false)}>
+						<Button variant="outline" onClick={() => setOpen(false)}>
 							Abbrechen
 						</Button>
-						<Button variant="warning" onClick={() => setOpen(false)}>
+						<Button variant="destructive" onClick={() => setOpen(false)}>
 							Löschen
 						</Button>
 					</div>
@@ -106,12 +106,12 @@ type Story = StoryObj<typeof Modal>;
 
 function ModalPreview(props: Pick<ModalProps, "show" | "size" | "centered" | "fullScreen" | "radius" | "padding" | "xOffset" | "yOffset">) {
 	return (
-		<div style={{ height: "300px", overflow: "hidden", transform: "translateZ(0)", borderRadius: "8px", border: "1px dashed var(--color--border-layout)" }}>
+		<div style={{ height: "300px", overflow: "hidden", transform: "translateZ(0)", borderRadius: "8px", border: "1px dashed var(--theme--border)" }}>
 			<Modal {...props} withinPortal={false} trapFocus={false} lockScroll={false} returnFocus={false} closeOnEscape={false} closeOnClickOutside={false}>
 				<Modal.Header>Zeiteintrag bearbeiten</Modal.Header>
 				<Modal.Body>Inhalt des Dialogs</Modal.Body>
 				<Modal.Footer>
-					<Button variant="default">Abbrechen</Button>
+					<Button variant="outline">Abbrechen</Button>
 					<Button variant="primary">Speichern</Button>
 				</Modal.Footer>
 			</Modal>

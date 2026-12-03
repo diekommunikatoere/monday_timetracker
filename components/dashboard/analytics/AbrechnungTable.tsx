@@ -97,7 +97,7 @@ export function AbrechnungTable({ items, loading, error, showBoardColumn = false
 							</IconButton>
 							<Text fw={500} size="sm" style={{ display: "inline-flex", gap: "8px", alignItems: "center" }} title={row.name}>
 								{row.name}{" "}
-								<Badge component="span" variant="light" color="var(--color--text-secondary)" fw={600} size="sm" style={{ lineHeight: "1em", verticalAlign: "middle" }} title="Verknüpfte Agentur-Projekte">
+								<Badge component="span" variant="light" color="var(--theme--muted-foreground)" fw={600} size="sm" style={{ lineHeight: "1em", verticalAlign: "middle" }} title="Verknüpfte Agentur-Projekte">
 									{row.linkedItems.length + row.thirdPartyItems.length}
 								</Badge>
 							</Text>
@@ -131,7 +131,7 @@ export function AbrechnungTable({ items, loading, error, showBoardColumn = false
 				minWidth: 180,
 				hidden: !showBoardColumn,
 				cell: ({ row }) => (
-					<Text size="sm" c="var(--color--text-secondary)">
+					<Text size="sm" c="var(--theme--muted-foreground)">
 						{row.boardName}
 					</Text>
 				),
@@ -187,7 +187,7 @@ export function AbrechnungTable({ items, loading, error, showBoardColumn = false
 				minWidth: 80,
 				cell: ({ row }) => {
 					return row.utilizationPercent === null ? (
-						<Text size="sm" c="var(--color--text-secondary)">
+						<Text size="sm" c="var(--theme--muted-foreground)">
 							Budget fehlt
 						</Text>
 					) : (
@@ -286,7 +286,7 @@ export function AbrechnungTable({ items, loading, error, showBoardColumn = false
 							</Table.Tr>
 							{expandedIds.has(item.id) && (
 								<Table.Tr>
-									<Table.Td colSpan={visibleColumns.length} style={{ background: "var(--color--background-secondary)" }}>
+									<Table.Td colSpan={visibleColumns.length} style={{ background: "var(--theme--card)" }}>
 										<AbrechnungItemDetails item={item} />
 									</Table.Td>
 								</Table.Tr>
@@ -310,15 +310,15 @@ function RoleBreakdownCards({ roles }: { roles: AbrechnungRoleBreakdown[] }) {
 	return (
 		<SimpleGrid type="container" cols={{ base: 1, "500px": 2, "620px": 3, "800px": 4 }} spacing={8}>
 			{roles.map((role) => (
-				<Card key={role.roleId} withBorder padding="sm" radius="sm" style={{ flex: 1, minWidth: "150px", flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: "8px", borderColor: "var(--color--border-layout)", backgroundColor: "var(--color--background-primary)" }}>
-					<Text size="xs" c={"var(--color--text-secondary)"} fw={600} lh={1}>
+				<Card key={role.roleId} withBorder padding="sm" radius="sm" style={{ flex: 1, minWidth: "150px", flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: "8px", borderColor: "var(--theme--border)", backgroundColor: "var(--theme--background)" }}>
+					<Text size="xs" c={"var(--theme--muted-foreground)"} fw={600} lh={1}>
 						{role.roleName}
 					</Text>
 					<Stack gap={2} align="flex-end">
-						<Text c={"var(--color--text-primary)"} fw={600} size="xs" lh={1}>
+						<Text c={"var(--theme--foreground)"} fw={600} size="xs" lh={1}>
 							{formatDuration(role.totalSeconds)}
 						</Text>
-						<Text c={"var(--color--text-secondary)"} size="xs" lh={1}>
+						<Text c={"var(--theme--muted-foreground)"} size="xs" lh={1}>
 							{formatEuro(role.totalCost)}
 						</Text>
 					</Stack>
@@ -340,14 +340,14 @@ function AbrechnungItemDetails({ item }: { item: AbrechnungBudgetItem }) {
 						</Text>
 						<RoleBreakdownCards roles={item.byRole} />
 					</Box>
-					<hr style={{ borderColor: "var(--color--border-layout)", margin: "8px 0" }} />
+					<hr style={{ borderColor: "var(--theme--border)", margin: "8px 0" }} />
 				</>
 			)}
 
 			<Box>
 				<Text size="sm" fw={600} mb={8} style={{ display: "inline-flex", gap: "8px", alignItems: "center" }}>
 					Agentur-Projekte
-					<Badge component="span" variant="light" color="var(--color--text-secondary)" fw={600} size="sm" style={{ lineHeight: "1em", verticalAlign: "middle" }} title="Verknüpfte Agentur-Projekte">
+					<Badge component="span" variant="light" color="var(--theme--muted-foreground)" fw={600} size="sm" style={{ lineHeight: "1em", verticalAlign: "middle" }} title="Verknüpfte Agentur-Projekte">
 						{item.linkedItems.length}
 					</Badge>
 				</Text>
@@ -366,7 +366,7 @@ function AbrechnungItemDetails({ item }: { item: AbrechnungBudgetItem }) {
 				<Box>
 					<Text size="sm" fw={600} mb={8} style={{ display: "inline-flex", gap: "8px", alignItems: "center" }}>
 						Fremdleistungen
-						<Badge component="span" variant="light" color="var(--color--text-secondary)" fw={600} size="sm" style={{ lineHeight: "1em", verticalAlign: "middle" }} title="Fremdleistungen">
+						<Badge component="span" variant="light" color="var(--theme--muted-foreground)" fw={600} size="sm" style={{ lineHeight: "1em", verticalAlign: "middle" }} title="Fremdleistungen">
 							{item.thirdPartyItems.length}
 						</Badge>
 					</Text>
@@ -434,7 +434,7 @@ function LinkedItemsTable({ linkedItems }: { linkedItems: AbrechnungLinkedItem[]
 								<Table.Td>
 									<Flex gap="xs" align="center" justify="space-between" style={{ width: "100%" }}>
 										<Group gap="xs" wrap="nowrap">
-											<IconButton variant="subtle" size="sm" disabled={!hasBreakdown} onClick={() => toggleLinkedExpand(linked.id)} aria-label={isExpanded ? "Details ausblenden" : "Details anzeigen"}>
+											<IconButton variant="ghost" size="sm" disabled={!hasBreakdown} onClick={() => toggleLinkedExpand(linked.id)} aria-label={isExpanded ? "Details ausblenden" : "Details anzeigen"}>
 												<Icon name={isExpanded ? "expand_more" : "chevron_right"} size={16} />
 											</IconButton>
 											<Text fw={500} size="xs">
@@ -470,7 +470,7 @@ function LinkedItemsTable({ linkedItems }: { linkedItems: AbrechnungLinkedItem[]
 							</Table.Tr>
 							{isExpanded && hasBreakdown && (
 								<Table.Tr>
-									<Table.Td colSpan={5} style={{ background: "var(--color--background-secondary)" }}>
+									<Table.Td colSpan={5} style={{ background: "var(--theme--card)" }}>
 										<Box p="xs">
 											<RoleBreakdownCards roles={linked.byRole} />
 										</Box>

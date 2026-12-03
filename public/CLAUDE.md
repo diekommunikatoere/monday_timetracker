@@ -8,15 +8,14 @@ Static assets served directly by Next.js: component stylesheets, self-hosted fon
 
 ## CSS tokens (not in `public/`)
 
-All design tokens are defined in [components/ui/theme/tokens.ts](../components/ui/theme/tokens.ts) as a Mantine `CSSVariablesResolver`, injected via `MantineProvider` in `app/layout.tsx`. Two CSS files are loaded directly from `public/` in `app/layout.tsx`: `fonts.css` and `mondayThemeMapping.css` (the platform token bridge described below).
+All design tokens are defined in [components/ui/theme/tokens.ts](../components/ui/theme/tokens.ts) as a Mantine `CSSVariablesResolver`, injected via `MantineProvider` in `app/layout.tsx`. `fonts.css` is loaded directly from `public/` in `app/layout.tsx`.
 
 Token groups:
 
-- Raw palette scales: `--color--primary-50` … `--color--primary-950`, same for `secondary`, `tertiary`, `success`, `error`
-- Semantic (light/dark per-theme): `--color--background-*`, `--color--text-*`, `--color--border-*`, `--color--icon-*`, `--color--button-*`, `--color--surface-*`, `--color--highlight-*`, `--color--selected-*`
+- Primitives (theme-independent, from `palette.ts`): `--color--primary-50` … `--color--primary-950` (`50` lightest), same for `secondary`, `tertiary` (the brand neutral), `success`, `error`; un-stepped brand constants `--color--primary` etc.; `--color--white` / `--color--black`. Components don't read these directly.
+- Semantic roles (light/dark per-theme, shadcn-style): `--theme--background`/`foreground`, `card`, `popover`, `primary`, `secondary`, `muted`, `accent`, `destructive`, `success`, `warning` (each surface paired with `-foreground`), `*-subtle` (+ `-foreground`), `selected`, `border`, `input`, `ring`, `overlay`, `link`
 - Typography: `--font--primary`, `--font--body`, `--font--mono`; size and line-height are **separate** tokens: `--font--size-md` + `--font--line-height-md`
-- Spacing/shape: `--border-radius--sm/md/lg/xl`, `--box-shadow--xs/sm/md/lg`
-- `--transition`
+- Shape/motion: `--border-radius--sm/md/lg/xl`, `--box-shadow--xs/sm/md/lg`, `--transition--fast/medium/slow`, `--opacity--disabled`
 
 ### monday.com platform tokens (`--primary-text-color`, `--ui-border-color`, etc.)
 

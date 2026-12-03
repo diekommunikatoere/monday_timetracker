@@ -7,7 +7,7 @@
 	width: auto;
 	transform: translateX(-50%);
 	animation: slideUp 0.3s ease-out;
-	box-shadow: var(--box-shadow--large);
+	box-shadow: var(--box-shadow--lg);
 	border-radius: var(--border-radius--md);
 }
 

@@ -44,7 +44,7 @@ export function DatePicker<Type extends DatePickerType = "default">({ error, val
 		if (isToday) {
 			return {
 				style: {
-					borderColor: "var(--color--border-ui)",
+					borderColor: "var(--theme--border)",
 				},
 			};
 		}

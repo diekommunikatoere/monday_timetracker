@@ -4,7 +4,7 @@ export default function LoadingState({ text }: { text?: string }) {
 	const renderChildren = () => {
 		return (
 			<Flex direction="column" align="center" justify="center" gap="md">
-				<Loader color="var(--color--primary-500)" />
+				<Loader color="var(--theme--primary)" />
 				{text || "Wird geladen..."}
 			</Flex>
 		);

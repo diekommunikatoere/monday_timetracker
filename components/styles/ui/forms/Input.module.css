@@ -1,58 +1,58 @@
 .input {
 	input {
 		/* Base input styling */
-		--input-bg: var(--color--input-background);
-		--input-bd: var(--color--input-border);
-		color: var(--color--input-text);
+		--input-bg: var(--theme--background);
+		--input-bd: var(--theme--input);
+		color: var(--theme--foreground);
 
 		&::placeholder {
-			color: var(--color--input-placeholder);
+			color: var(--theme--muted-foreground);
 		}
 
 		&:disabled,
 		&[data-disabled="true"] {
-			--input-disabled-bg: var(--color--input-background-disabled);
-			--input-disabled-bd: var(--color--input-border-disabled);
-			color: var(--color--input-text-disabled);
+			--input-disabled-bg: var(--theme--muted);
+			--input-disabled-bd: var(--theme--border);
+			color: var(--theme--muted-foreground);
 		}
 	}
 }
 
 .inputError {
-	--input-bd: var(--color--error-500);
+	--input-bd: var(--theme--destructive);
 }
 
 .inputWarning {
-	--input-bd: var(--color--secondary-500);
+	--input-bd: var(--theme--warning);
 }
 
 .inputSuccess {
-	--input-bd: var(--color--success-500);
+	--input-bd: var(--theme--success);
 }
 
 .textarea {
 	/* Base textarea styling */
 	/* Base input styling */
-	--input-bg: var(--color--input-background);
-	--input-bd: var(--color--input-border);
-	color: var(--color--input-text);
+	--input-bg: var(--theme--background);
+	--input-bd: var(--theme--input);
+	color: var(--theme--foreground);
 
 	&:disabled,
 	&[data-disabled="true"] {
-		--input-disabled-bg: var(--color--input-background-disabled);
-		--input-disabled-bd: var(--color--input-border-disabled);
-		color: var(--color--input-text-disabled);
+		--input-disabled-bg: var(--theme--muted);
+		--input-disabled-bd: var(--theme--border);
+		color: var(--theme--muted-foreground);
 	}
 }
 
 .textarea--error {
-	border-color: var(--color--error-500);
+	border-color: var(--theme--destructive);
 }
 
 .textarea--warning {
-	border-color: var(--color--secondary-500);
+	border-color: var(--theme--warning);
 }
 
 .textarea--success {
-	border-color: var(--color--success-500);
+	border-color: var(--theme--success);
 }

@@ -103,7 +103,7 @@ export default function ItemViewPage() {
 		<Flex direction="column" style={{ height: "100vh", overflow: "hidden" }}>
 			<ItemSidebarHeader onManualEntryClick={() => setShowManualModal(true)} />
 
-			<Divider color="var(--color--border-layout)" mb={"sm"} mx={"sm"} />
+			<Divider color="var(--theme--border)" mb={"sm"} mx={"sm"} />
 
 			<Flex justify="space-between" align="center" px="16px">
 				<Text fw={700} size="lg">

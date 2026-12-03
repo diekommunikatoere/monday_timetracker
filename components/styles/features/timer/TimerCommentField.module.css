@@ -15,25 +15,25 @@
 	min-width: clamp(min(200px, 100vw), 25vw, 450px);
 
 	input {
-		--input-bg: var(--color--input-background);
-		--input-bd: var(--color--input-border);
-		color: var(--color--input-text);
+		--input-bg: var(--theme--background);
+		--input-bd: var(--theme--input);
+		color: var(--theme--foreground);
 
 		&::placeholder {
-			color: var(--color--input-placeholder);
+			color: var(--theme--muted-foreground);
 		}
 
 		&:disabled,
 		&[data-disabled="true"] {
-			--input-disabled-bg: var(--color--input-background-disabled);
-			--input-disabled-bd: var(--color--input-border-disabled);
-			color: var(--color--input-text-disabled);
+			--input-disabled-bg: var(--theme--muted);
+			--input-disabled-bd: var(--theme--border);
+			color: var(--theme--muted-foreground);
 		}
 	}
 }
 
 .input {
 	&:focus-within {
-		border-color: var(--color--primary);
+		border-color: var(--theme--primary);
 	}
 }

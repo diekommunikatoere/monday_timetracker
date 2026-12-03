@@ -8,7 +8,7 @@
 .sectionTitle {
 	font-size: 18px;
 	font-weight: 600;
-	color: var(--color--text-primary);
+	color: var(--theme--foreground);
 	margin: 0;
 }
 
@@ -28,6 +28,6 @@
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
-	color: var(--color--text-secondary);
+	color: var(--theme--muted-foreground);
 	font-size: 14px;
 }

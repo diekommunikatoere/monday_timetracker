@@ -133,7 +133,7 @@ App-Router entry pages render into different monday widget contexts: `app/dashbo
 
 ## Styling
 
-Mantine + custom SCSS. Global: `app/globals.scss`. monday theme mapping and a handful of legacy plain CSS files live under `public/css/`; the bulk of component styling is CSS Modules centralized under `components/styles/` (mirroring the `components/` tree, e.g. `components/styles/dashboard/calendar/TimeEntriesCalendar.module.css`) — not co-located with the component file. The app mirrors monday's light/dark/black theme via the context, but a user's explicit theme choice (persisted in the DB) takes precedence over the platform theme — don't reintroduce auto-syncing the platform theme into `userStore` (it caused reversion loops).
+Mantine + custom SCSS. Global: `app/globals.scss`. fonts and a handful of legacy plain CSS files live under `public/css/`; the bulk of component styling is CSS Modules centralized under `components/styles/` (mirroring the `components/` tree, e.g. `components/styles/dashboard/calendar/TimeEntriesCalendar.module.css`) — not co-located with the component file. The app mirrors monday's light/dark/black theme via the context, but a user's explicit theme choice (persisted in the DB) takes precedence over the platform theme — don't reintroduce auto-syncing the platform theme into `userStore` (it caused reversion loops).
 
 ## Environment variables
 

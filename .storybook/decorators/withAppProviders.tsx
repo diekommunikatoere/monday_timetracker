@@ -1,5 +1,5 @@
 // .storybook/decorators/withAppProviders.tsx
-// Global Storybook decorator providing Mantine theme, tokens, notifications, and monday theme classes.
+// Global Storybook decorator providing Mantine theme, tokens and notifications.
 
 import { MantineProvider } from "@mantine/core";
 import { Notifications } from "@mantine/notifications";
@@ -25,23 +25,17 @@ function AppProvidersShell({ initialTheme, children }: { initialTheme: AppTheme;
 
 	useEffect(() => {
 		if (typeof document === "undefined") return;
-		const root = document.documentElement;
-		root.classList.remove("light-app-theme", "dark-app-theme", "black-app-theme");
-		root.classList.add(appTheme === "dark" ? "dark-app-theme" : "light-app-theme");
 		document.body.style.backgroundColor = appTheme === "dark" ? "#000000" : "#ffffff";
 	}, [appTheme]);
-
-	const mondayThemeClass = appTheme === "dark" ? "dark-app-theme" : "light-app-theme";
 
 	return (
 		<MantineProvider theme={theme} cssVariablesResolver={themeTokens} forceColorScheme={appTheme}>
 			<Notifications />
 			<div
-				className={mondayThemeClass}
 				style={{
 					padding: "16px",
-					color: "var(--color--text-primary)",
-					backgroundColor: "var(--color--background-primary)",
+					color: "var(--theme--foreground)",
+					backgroundColor: "var(--theme--background)",
 					fontFamily: "var(--font--primary)",
 				}}
 			>

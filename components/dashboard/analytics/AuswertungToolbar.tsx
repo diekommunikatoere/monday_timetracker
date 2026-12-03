@@ -62,7 +62,7 @@ export default function AuswertungToolbar() {
 		if (isToday) {
 			return {
 				style: {
-					borderColor: "var(--color--border-ui)",
+					borderColor: "var(--theme--border)",
 				},
 			};
 		}
@@ -78,7 +78,7 @@ export default function AuswertungToolbar() {
 						placeholder="Mitarbeiter suchen…"
 						value={searchInput}
 						onChange={(event) => setSearchInput(event.currentTarget.value)}
-						leftSection={<Icon name="search" size={16} color="var(--color--text-placeholder)" />}
+						leftSection={<Icon name="search" size={16} color="var(--theme--muted-foreground)" />}
 						leftSectionPointerEvents="none"
 						clearable
 						onClear={() => setSearchInput("")}
@@ -102,7 +102,7 @@ export default function AuswertungToolbar() {
 								<Icon name="date_range" size={21} />
 							</IconButton>
 						</Popover.Target>
-						<Popover.Dropdown styles={{ dropdown: { backgroundColor: "var(--color--background-secondary)" } }}>
+						<Popover.Dropdown styles={{ dropdown: { backgroundColor: "var(--theme--card)" } }}>
 							<MantineCalendar
 								value={null}
 								onChange={(value) => {
