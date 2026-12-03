@@ -19,5 +19,5 @@
 		// while the 12 pre-existing violations get worked through.
 		"react-hooks/exhaustive-deps": "warn"
 	},
-	"ignorePatterns": ["types/database/database.ts"]
+	"ignorePatterns": ["types/database/database.ts", "storybook-static/**"]
 }

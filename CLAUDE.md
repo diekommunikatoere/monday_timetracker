@@ -20,9 +20,10 @@ npm run lint         # oxlint
 npm run fmt          # oxfmt (npm run fmt:check for CI-style check-only)
 npm run expose      # mapps tunnel:create -p 8301  (monday Apps CLI tunnel for live widget testing)
 npm run db:migrate  # supabase db push  (apply migrations to the linked Supabase project)
+npm run storybook   # storybook dev -p 6006  (local UI workshop; build-storybook for static compile check)
 ```
 
-Linting/formatting migrated from ESLint/Prettier to oxc (`oxlint` + `oxfmt`, config in `.oxlintrc.json` / `.oxfmtrc.json`); see `.git-blame-ignore-revs` for the repo-wide reformat commit. There is still **no test runner** — `npm run build` remains the de-facto correctness gate for types and route errors. Migrations live in `supabase/migrations/` and are applied with the Supabase CLI (`supabase db push` / `supabase db reset` locally, `supabase migration new <name>` to create).
+Linting/formatting migrated from ESLint/Prettier to oxc (`oxlint` + `oxfmt`, config in `.oxlintrc.json` / `.oxfmtrc.json`); see `.git-blame-ignore-revs` for the repo-wide reformat commit. Storybook (`@storybook/nextjs-vite`) covers visual/a11y stories under `stories/components/ui/` (excluded from `next build` via `tsconfig.json`); Vitest (`@storybook/addon-vitest` + unit tests) is planned as a follow-up, so `npm run build` + `npm run build-storybook` remain the compile gates for now. Migrations live in `supabase/migrations/` and are applied with the Supabase CLI (`supabase db push` / `supabase db reset` locally, `supabase migration new <name>` to create).
 
 > Note: `SETUP.md` and `.github/copilot-instructions.md` describe a local Docker-Compose + local-Supabase workflow and npm scripts (`db:reset`, `redis:gui`, `services:start`, etc.) that **no longer exist** in `package.json`. Treat those docs as historical. `.env.local` points at a **remote** Supabase project and a `REDIS_URL`; there is no `docker-compose.yml`.
 
