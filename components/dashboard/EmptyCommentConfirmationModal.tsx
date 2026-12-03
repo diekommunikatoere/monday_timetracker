@@ -59,7 +59,7 @@ export default function EmptyCommentConfirmationModal({ show, onClose, onConfirm
 					<Text size="sm">Du hast keinen Kommentar für diesen Entwurf eingegeben. Möchtest du den Timer trotzdem als Entwurf speichern?</Text>
 
 					<Group justify="flex-end" gap="sm">
-						<Button variant="default" onClick={onClose} disabled={isSaving}>
+						<Button variant="outline" onClick={onClose} disabled={isSaving}>
 							Abbrechen
 						</Button>
 						<Button

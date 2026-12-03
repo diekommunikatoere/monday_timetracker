@@ -1,5 +1,5 @@
 // components/ui/buttons/IconButton.tsx
-// Square icon-only action button mapping colorVariant to CSS module classes.
+// Square icon-only action button mapping variant to CSS module classes.
 
 "use client";
 
@@ -12,15 +12,16 @@ import styles from "@/components/styles/ui/buttons/IconGroup.module.css";
 /**
  * Icon-only action button built on Mantine's `ActionIcon`.
  *
- * Translates the semantic `colorVariant` prop into a concrete CSS-module class
+ * Translates the semantic `variant` prop into a concrete CSS-module class
  * from `IconGroup.module.css`. **The mapping is intentional and explicit** —
- * `colorVariant` is the design-system enum, while the resolved `buttonVariant`
+ * `variant` is the design-system enum, while the resolved `buttonVariant`
  * is the internal class key:
  *   - `primary`        → `buttonPrimary`
  *   - `secondary`      → `buttonSecondary`
- *   - `tertiary`       → `buttonTertiary`
- *   - `primary-muted`  → `buttonPrimaryMuted`
- *   - `default` (or any unmatched value) → `default`
+ *   - `destructive`   → `buttonDestructive`
+ *   - `outline`       → `buttonOutline`
+ *   - `ghost`         → `buttonGhost`
+ *   - `muted`         → `buttonMuted`
  *
  * Both the base `iconButton` class and the resolved variant class are applied
  * via the `root` `classNames` slot. `onClick` and all remaining
@@ -28,33 +29,15 @@ import styles from "@/components/styles/ui/buttons/IconGroup.module.css";
  * `aria-label`, etc. pass through unchanged.
  *
  * @param props                - {@link IconButtonProps} for the button.
- * @param props.colorVariant   - Semantic color variant; defaults to `default`.
+ * @param props.variant        - Semantic color variant; defaults to `default`.
  * @param props.onClick        - Click handler forwarded to `ActionIcon`.
- * @param props.href           - Optional link target; when set the underlying element is rendered as an anchor.
  * @returns An `ActionIcon` element styled with the design-system icon-button classes.
  */
-export function IconButton({ children, colorVariant, onClick, href, ...props }: IconButtonProps) {
-	let buttonVariant: "buttonPrimary" | "buttonSecondary" | "buttonTertiary" | "buttonPrimaryMuted" | "default";
-
-	switch (colorVariant) {
-		case "primary":
-			buttonVariant = "buttonPrimary";
-			break;
-		case "secondary":
-			buttonVariant = "buttonSecondary";
-			break;
-		case "tertiary":
-			buttonVariant = "buttonTertiary";
-			break;
-		case "primary-muted":
-			buttonVariant = "buttonPrimaryMuted";
-			break;
-		default:
-			buttonVariant = "default";
-	}
+export function IconButton({ children, variant = "primary", onClick, component, href, ...props }: IconButtonProps) {
+	const buttonClass = [styles.iconButton, styles[variant], props.className].filter(Boolean).join(" ");
 
 	return (
-		<ActionIcon classNames={{ root: `${styles.iconButton} ${styles[buttonVariant]}${props.className ? ` ${props.className}` : ""}` }} onClick={onClick} {...props}>
+		<ActionIcon classNames={{ root: `${buttonClass}` }} onClick={onClick} component={component} href={href} {...props}>
 			{children}
 		</ActionIcon>
 	);

@@ -328,12 +328,12 @@ export default function EditTimeEntryModal({ show, onClose, entry, onSaved }: Ed
 
 					<Group justify="flex-end" mt="md">
 						{isReadOnly ? (
-							<Button variant="default" onClick={onClose}>
+							<Button variant="outline" onClick={onClose}>
 								Schließen
 							</Button>
 						) : (
 							<>
-								<Button variant="default" onClick={onClose}>
+								<Button variant="outline" onClick={onClose}>
 									Abbrechen
 								</Button>
 								<Button onClick={handleSave} disabled={!selectedTask?.itemId || !selectedTask?.boardId || !selectedRoleId || isSaving} loading={isSaving}>

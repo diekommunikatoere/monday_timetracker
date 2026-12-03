@@ -92,7 +92,7 @@ export function AbrechnungTable({ items, loading, error, showBoardColumn = false
 				cell: ({ row }) => (
 					<Flex gap="xs" align="center" justify="space-between" style={{ width: "100%" }}>
 						<Group gap="xs" wrap="nowrap">
-							<IconButton variant="subtle" size="sm" onClick={() => toggleExpand(row.id)} aria-label={expandedIds.has(row.id) ? "Details ausblenden" : "Details anzeigen"} disabled={row.linkedItems.length === 0}>
+							<IconButton variant="secondary" size="sm" onClick={() => toggleExpand(row.id)} aria-label={expandedIds.has(row.id) ? "Details ausblenden" : "Details anzeigen"} disabled={row.linkedItems.length === 0}>
 								<Icon name={expandedIds.has(row.id) ? "expand_more" : "chevron_right"} size={18} />
 							</IconButton>
 							<Text fw={500} size="sm" style={{ display: "inline-flex", gap: "8px", alignItems: "center" }} title={row.name}>
@@ -105,13 +105,13 @@ export function AbrechnungTable({ items, loading, error, showBoardColumn = false
 						<Group gap={4} wrap="nowrap">
 							{enableItemRefresh && (
 								<Tooltip label="Budget-Item aktualisieren" position="top" withArrow>
-									<IconButton variant="subtle" size="md" loading={refreshingItemIds.has(`${row.boardId}:${row.id}`)} onClick={() => refreshBudgetItem(row.boardId, row.id)} aria-label="Budget-Item aktualisieren">
+									<IconButton variant="secondary" size="md" loading={refreshingItemIds.has(`${row.boardId}:${row.id}`)} onClick={() => refreshBudgetItem(row.boardId, row.id)} aria-label="Budget-Item aktualisieren">
 										<Icon name="refresh" size={16} />
 									</IconButton>
 								</Tooltip>
 							)}
 							<Tooltip label="Monday-Item öffnen" position="top" withArrow>
-								<IconButton colorVariant="tertiary" size="md" loading={refreshingItemIds.has(`${row.boardId}:${row.id}`)} onClick={() => window.open(row.itemUrl, "_blank")} aria-label="Monday-Item öffnen">
+								<IconButton variant="secondary" size="md" loading={refreshingItemIds.has(`${row.boardId}:${row.id}`)} onClick={() => window.open(row.itemUrl, "_blank")} aria-label="Monday-Item öffnen">
 									<Icon name="open_in_new" size={16} />
 								</IconButton>
 							</Tooltip>
@@ -443,7 +443,7 @@ function LinkedItemsTable({ linkedItems }: { linkedItems: AbrechnungLinkedItem[]
 										</Group>
 
 										<Tooltip label="Monday-Item öffnen" position="top" withArrow>
-											<IconButton colorVariant="tertiary" size="md" onClick={() => window.open(linked.itemUrl, "_blank")} aria-label="Monday-Item öffnen">
+											<IconButton variant="secondary" size="md" onClick={() => window.open(linked.itemUrl, "_blank")} aria-label="Monday-Item öffnen">
 												<Icon name="open_in_new" size={16} />
 											</IconButton>
 										</Tooltip>
@@ -528,7 +528,7 @@ function ThirdPartyItemsTable({ thirdPartyItems }: { thirdPartyItems: Abrechnung
 								</Text>
 
 								<Tooltip label="Monday-Item öffnen" position="top" withArrow>
-									<IconButton colorVariant="tertiary" size="md" onClick={() => window.open(thirdParty.itemUrl, "_blank")} aria-label="Monday-Item öffnen">
+									<IconButton variant="secondary" size="md" onClick={() => window.open(thirdParty.itemUrl, "_blank")} aria-label="Monday-Item öffnen">
 										<Icon name="open_in_new" size={16} />
 									</IconButton>
 								</Tooltip>

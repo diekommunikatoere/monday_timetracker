@@ -38,7 +38,7 @@ export function TimerComment({ value, onChange, disabled, hasSession, isSaving, 
 	const renderSaveButton = () => {
 		return (
 			<Tooltip label="Als Entwurf speichern" position="bottom" withArrow>
-				<IconButton variant="filled" colorVariant="primary" onClick={onSaveAsDraft} disabled={!hasSession || isSaving} loading={isSaving}>
+				<IconButton onClick={onSaveAsDraft} disabled={!hasSession || isSaving} loading={isSaving}>
 					<Icon name="save_clock" size={18} />
 				</IconButton>
 			</Tooltip>

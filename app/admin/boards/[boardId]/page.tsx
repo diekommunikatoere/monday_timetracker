@@ -1010,10 +1010,10 @@ export default function BoardConfigPage() {
 											</Table.Td>
 											<Table.Td>
 												<Group gap="xs">
-													<IconButton variant="light" onClick={() => handleOpenColumnModal(column)}>
+													<IconButton variant="secondary" onClick={() => handleOpenColumnModal(column)}>
 														<Icon name="edit" size={21} />
 													</IconButton>
-													<IconButton variant="light" color="red" onClick={() => handleDeleteColumn(column)}>
+													<IconButton variant="secondary" color="red" onClick={() => handleDeleteColumn(column)}>
 														<Icon name="delete" size={21} />
 													</IconButton>
 												</Group>
@@ -1145,10 +1145,10 @@ export default function BoardConfigPage() {
 											</Table.Td>
 											<Table.Td>
 												<Group gap="xs">
-													<IconButton variant="light" onClick={() => handleOpenOverrideModal(override)}>
+													<IconButton variant="secondary" onClick={() => handleOpenOverrideModal(override)}>
 														<Icon name="edit" size={21} />
 													</IconButton>
-													<IconButton variant="light" color="red" onClick={() => handleDeleteOverride(override)}>
+													<IconButton variant="secondary" color="red" onClick={() => handleDeleteOverride(override)}>
 														<Icon name="delete" size={21} />
 													</IconButton>
 												</Group>
@@ -1311,9 +1311,7 @@ export default function BoardConfigPage() {
 					<Switch label="Sync aktivieren" description="Sync für diese Spalten-Zuordnung umschalten" checked={columnForm.sync_enabled} onChange={(e) => setColumnForm({ ...columnForm, sync_enabled: e.currentTarget.checked })} />
 
 					<Group justify="flex-end" mt="md">
-						<Button variant="default" onClick={() => setColumnModalOpen(false)}>
-							Abbrechen
-						</Button>
+						<Button onClick={() => setColumnModalOpen(false)}>Abbrechen</Button>
 						<Button onClick={handleSaveColumn} loading={savingColumn}>
 							{editingColumn ? "Zuordnung aktualisieren" : "Zuordnung hinzufügen"}
 						</Button>
@@ -1360,9 +1358,7 @@ export default function BoardConfigPage() {
 					<Switch label="Aktiv" description="Legt fest, ob diese Überschreibung angewendet wird" checked={overrideForm.is_enabled} onChange={(e) => setOverrideForm({ ...overrideForm, is_enabled: e.currentTarget.checked })} />
 
 					<Group justify="flex-end" mt="md">
-						<Button variant="default" onClick={() => setOverrideModalOpen(false)}>
-							Abbrechen
-						</Button>
+						<Button onClick={() => setOverrideModalOpen(false)}>Abbrechen</Button>
 						<Button onClick={handleSaveOverride} loading={savingOverride}>
 							{editingOverride ? "Überschreibung aktualisieren" : "Überschreibung hinzufügen"}
 						</Button>

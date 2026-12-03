@@ -242,12 +242,12 @@ export default function EditDraftEntryModal({ show, onClose, entry, onSaved }: E
 
 					<Group justify="flex-end" mt="md">
 						{isReadOnly ? (
-							<Button variant="default" onClick={onClose}>
+							<Button variant="outline" onClick={onClose}>
 								Schließen
 							</Button>
 						) : (
 							<>
-								<Button variant="default" onClick={onClose}>
+								<Button variant="outline" onClick={onClose}>
 									Abbrechen
 								</Button>
 								<Button onClick={handleSave} disabled={isSaving} loading={isSaving}>

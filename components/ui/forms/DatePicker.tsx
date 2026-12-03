@@ -52,5 +52,5 @@ export function DatePicker<Type extends DatePickerType = "default">({ error, val
 		return {};
 	};
 
-	return <MantineDatePickerInput classNames={{ input: datePickerClass }} error={typeof error === "string" ? error : error ? "Ungültiges Datum" : null} clearButtonProps={mergedClearButtonProps} getDayProps={getDayProps} {...props} />;
+	return <MantineDatePickerInput classNames={{ input: datePickerClass }} popoverProps={{ classNames: { dropdown: styles.dropdown } }} error={typeof error === "string" ? error : error ? "Ungültiges Datum" : null} clearButtonProps={mergedClearButtonProps} getDayProps={getDayProps} {...props} />;
 }

@@ -1,14 +1,14 @@
 .tree-select {
 	/* Base tree-select styling */
-	--input-bg: var(--color--input-background);
-	--input-bd: var(--color--input-border);
-	color: var(--color--input-text);
+	--input-bg: var(--theme--input-background);
+	--input-bd: var(--theme--input-border);
+	color: var(--theme--input-text);
 
 	&:disabled,
 	&[data-disabled="true"] {
-		--input-disabled-bg: var(--color--input-background-disabled);
-		--input-disabled-bd: var(--color--input-border-disabled);
-		color: var(--color--input-text-disabled);
+		--input-disabled-bg: var(--theme--input-background-disabled);
+		--input-disabled-bd: var(--theme--input-border);
+		color: var(--theme--input-text);
 	}
 }
 
@@ -65,6 +65,12 @@
 			}
 		}
 	}
+}
+
+.selectDropdown {
+	background-color: var(--theme--surface);
+	border: 1px solid var(--color--border-ui);
+	border-radius: var(--mantine-radius-sm);
 }
 
 .tree-select--error {

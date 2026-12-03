@@ -26,6 +26,7 @@ export type ButtonProps = MantineButtonProps & {
 	onClick?: () => void;
 	loading?: boolean;
 	disabled?: boolean;
+	variant?: "primary" | "secondary" | "destructive" | "outline" | "ghost";
 };
 
 /**
@@ -43,24 +44,26 @@ export type ButtonGroupProps = MantineButtonGroupProps & {
 /**
  * Props for the {@link IconButton} component.
  *
- * Extends Mantine's `ActionIconProps` with the design-system `colorVariant`
- * enum. Allowed `colorVariant` values and their meaning:
+ * Extends Mantine's `ActionIconProps` with the design-system `variant`
+ * enum. Allowed `variant` values and their meaning:
  *   - `"primary"`       — primary brand color.
  *   - `"secondary"`     — secondary brand color.
- *   - `"tertiary"`      — neutral/tertiary color.
- *   - `"primary-muted"` — muted primary surface (used e.g. by {@link ThemeToggle}).
- *   - `"default"`       — unstyled/default variant (also the fallback).
+ *   - `"destructive"`   — destructive action color.
+ *   - `"outline"`       — outlined button style.
+ *   - `"ghost"`         — ghost button style.
+ *   - `"muted"`         — muted button style.
  *
  * @property children     - Icon content; **required**.
- * @property colorVariant - Semantic color variant; defaults to `default` when omitted.
+ * @property variant      - Semantic color variant; defaults to `default` when omitted.
  * @property onClick      - Click handler; receives the event (e.g. for `stopPropagation` when nested inside another clickable element).
  * @property href         - Optional URL; presence hints at anchor usage (see {@link IconLink} for a true link).
  */
 export type IconButtonProps = MantineActionIconProps & {
 	children: React.ReactNode;
-	colorVariant?: "primary" | "secondary" | "tertiary" | "primary-muted" | "default";
+	variant?: "primary" | "secondary" | "destructive" | "outline" | "ghost";
 	onClick?: React.MouseEventHandler<HTMLButtonElement>;
 	onMouseDown?: React.MouseEventHandler<HTMLButtonElement>;
+	component?: React.FunctionComponent<any>;
 	href?: string;
 };
 
@@ -68,7 +71,7 @@ export type IconButtonProps = MantineActionIconProps & {
  * Props for the {@link IconLink} component.
  *
  * Like {@link IconButtonProps} but `href` is **required** because the element
- * is always rendered as an anchor (`component="a"`). `colorVariant` is not
+ * is always rendered as an anchor (`component="a"`). `variant` is not
  * supported here — links rely solely on the `icon-link` styles.
  *
  * @property children - Icon content; **required**.

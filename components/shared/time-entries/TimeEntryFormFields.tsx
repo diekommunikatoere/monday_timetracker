@@ -117,8 +117,8 @@ export interface TimeEntryFormFieldsProps {
 function LockButton({ active, onToggle, tooltip, ariaLabel, disabled }: { active: boolean; onToggle: () => void; tooltip: string; ariaLabel: string; disabled?: boolean }) {
 	return (
 		<Tooltip label={tooltip} position="top" withArrow>
-			<IconButton variant="filled" colorVariant={active ? "primary" : "tertiary"} onClick={onToggle} disabled={disabled} aria-label={ariaLabel}>
-				<Icon name={active ? "lock" : "lock_open"} size={18} color={active ? "var(--color--text-on-primary)" : "var(--color--text-secondary)"} />
+			<IconButton variant={active ? "primary" : "secondary"} onClick={onToggle} disabled={disabled} aria-label={ariaLabel}>
+				<Icon name={active ? "lock" : "lock_open"} size={18} />
 			</IconButton>
 		</Tooltip>
 	);
@@ -185,8 +185,8 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 					leftSection={
 						onStartTimeNowClick ? (
 							<Tooltip label="Jetzt" position="top" withArrow>
-								<IconButton variant="filled" colorVariant="tertiary" onClick={onStartTimeNowClick} aria-label="Startzeit auf jetzt setzen" disabled={startInputDisabled || readOnly}>
-									<Icon name="schedule" size={18} color="var(--color--text-secondary)" />
+								<IconButton variant="secondary" onClick={onStartTimeNowClick} aria-label="Startzeit auf jetzt setzen" disabled={startInputDisabled || readOnly}>
+									<Icon name="schedule" size={18} />
 								</IconButton>
 							</Tooltip>
 						) : undefined
@@ -205,8 +205,8 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 					leftSection={
 						onEndTimeNowClick ? (
 							<Tooltip label="Jetzt" position="top" withArrow>
-								<IconButton variant="filled" colorVariant="tertiary" onClick={onEndTimeNowClick} aria-label="Endzeit auf jetzt setzen" disabled={endInputDisabled || readOnly}>
-									<Icon name="schedule" size={18} color="var(--color--text-secondary)" />
+								<IconButton variant="secondary" onClick={onEndTimeNowClick} aria-label="Endzeit auf jetzt setzen" disabled={endInputDisabled || readOnly}>
+									<Icon name="schedule" size={18} />
 								</IconButton>
 							</Tooltip>
 						) : undefined
@@ -253,7 +253,7 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 							<Button
 								key={`add-${a.label}-${idx}`}
 								size="sm"
-								variant={a.variant || "default"}
+								variant="outline"
 								disabled={durationLocked || readOnly}
 								style={{
 									flex: 1,
@@ -270,7 +270,7 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 							<Button
 								key={`sub-${a.label}-${idx}`}
 								size="sm"
-								variant={a.variant || "default"}
+								variant="outline"
 								disabled={durationLocked || readOnly}
 								style={{
 									flex: 1,

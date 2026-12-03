@@ -1,3 +1,5 @@
 .modal {
 	/* Modal root styling */
+	--mantine-color-body: var(--theme--surface);
+	--paper-border-color: var(--theme--border);
 }

@@ -113,12 +113,12 @@ export default function AbrechnungToolbar({ boardOptions, statusOptions, linkedS
 					/>
 					<div className={classes.buttonGroup}>
 						<Tooltip label={showFilters ? "Filter ausblenden" : "Filter einblenden"} position="top" withArrow>
-							<IconButton size="lg" colorVariant={showFilters ? undefined : "tertiary"} onClick={handleToggleFilters} aria-label={showFilters ? "Filter ausblenden" : "Filter einblenden"} className={classes.filterToggleButton}>
+							<IconButton size="lg" variant={showFilters ? undefined : "secondary"} onClick={handleToggleFilters} aria-label={showFilters ? "Filter ausblenden" : "Filter einblenden"} className={classes.filterToggleButton}>
 								<Icon name={showFilters ? "filter_alt_off" : "filter_alt"} />
 							</IconButton>
 						</Tooltip>
 						<Tooltip label="Daten aktualisieren" position="top" withArrow>
-							<IconButton size="lg" colorVariant="tertiary" onClick={handleRefresh} disabled={isRefreshing} aria-label="Daten aktualisieren">
+							<IconButton size="lg" variant="secondary" onClick={handleRefresh} disabled={isRefreshing} aria-label="Daten aktualisieren">
 								{isRefreshing ? <Loader size={16} /> : <Icon name="refresh" />}
 							</IconButton>
 						</Tooltip>

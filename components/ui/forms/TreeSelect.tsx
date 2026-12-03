@@ -34,5 +34,5 @@ import styles from "@/components/styles/ui/forms/TreeSelect.module.css";
 export const TreeSelect: React.FC<TreeSelectProps> = ({ error, validationState, className = "", clearButtonProps, ...props }) => {
 	const treeSelectClass = [styles["tree-select"], validationState ? styles[`tree-select--${validationState}`] : "", className].filter(Boolean).join(" ");
 
-	return <MantineTreeSelect classNames={{ input: treeSelectClass, option: styles.selectOption }} error={typeof error === "string" ? error : error ? "Ungültige Auswahl" : null} clearButtonProps={{ ...defaultClearButtonProps, ...clearButtonProps }} {...props} />;
+	return <MantineTreeSelect classNames={{ input: treeSelectClass, option: styles.selectOption, dropdown: styles.selectDropdown }} error={typeof error === "string" ? error : error ? "Ungültige Auswahl" : null} clearButtonProps={{ ...defaultClearButtonProps, ...clearButtonProps }} {...props} />;
 };

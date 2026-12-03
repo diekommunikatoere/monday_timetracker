@@ -100,17 +100,17 @@ export default function TimeEntriesToolbar({ filterOptions }: TimeEntriesToolbar
 					/>
 					<div className={classes.buttonGroup}>
 						<Tooltip label="Heutige Zeiteinträge" position="top" withArrow>
-							<IconButton size="lg" colorVariant="tertiary" onClick={handleSetDateToToday} aria-label="Heutige Zeiteinträge" className={classes.todayButton} disabled={isToday}>
+							<IconButton size="lg" variant="secondary" onClick={handleSetDateToToday} aria-label="Heutige Zeiteinträge" className={classes.todayButton} disabled={isToday}>
 								<Icon name="today" size={21} />
 							</IconButton>
 						</Tooltip>
 						<Tooltip label={showFilters ? "Filter ausblenden" : "Filter einblenden"} position="top" withArrow>
-							<IconButton size="lg" colorVariant={showFilters ? undefined : "tertiary"} onClick={handleToggleFilters} aria-label={showFilters ? "Filter ausblenden" : "Filter einblenden"} className={classes.filterToggleButton}>
+							<IconButton size="lg" variant={showFilters ? undefined : "secondary"} onClick={handleToggleFilters} aria-label={showFilters ? "Filter ausblenden" : "Filter einblenden"} className={classes.filterToggleButton}>
 								<Icon name={showFilters ? "filter_alt_off" : "filter_alt"} />
 							</IconButton>
 						</Tooltip>
 						{hasActiveFilters && (
-							<Button variant="default" onClick={handleReset} className={classes.resetButton}>
+							<Button variant="outline" onClick={handleReset} className={classes.resetButton}>
 								Filter zurücksetzen
 							</Button>
 						)}

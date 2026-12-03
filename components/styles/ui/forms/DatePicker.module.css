@@ -10,6 +10,11 @@
 		--input-disabled-bd: var(--color--input-border-disabled);
 		color: var(--color--input-text-disabled);
 	}
+
+	.mantine-DatePickerInput-datePickerRoot {
+		background-color: var(--theme--surface);
+		border-radius: var(--border-radius--sm);
+	}
 }
 
 .date-picker--error {
@@ -22,4 +27,11 @@
 
 .date-picker--success {
 	border-color: var(--color--success-500);
+}
+
+.dropdown {
+	background-color: var(--theme--surface);
+	border: 1px solid var(--theme--input-border);
+	border-radius: var(--border-radius--sm);
+	box-shadow: var(--mantine-shadow-sm);
 }

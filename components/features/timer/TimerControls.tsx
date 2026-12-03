@@ -46,12 +46,12 @@ export function TimerControls({ status, hasSession, hasComment, isSaving, onPlay
 	return (
 		<Flex direction="row" align="center" justify="center" gap="4px">
 			<Tooltip label={isRunning ? "Timer pausieren" : "Timer starten"} position="top" withArrow>
-				<IconButton variant="filled" colorVariant="primary" size="lg" onClick={onPlayPause} disabled={isSaving} loading={isSaving}>
+				<IconButton size="lg" onClick={onPlayPause} disabled={isSaving} loading={isSaving}>
 					{PlayPauseIcon}
 				</IconButton>
 			</Tooltip>
 			<Tooltip label="Speichern" position="top" withArrow>
-				<IconButton variant="filled" colorVariant="primary" size="lg" onClick={onSave} disabled={!hasSession || isSaving} loading={isSaving}>
+				<IconButton size="lg" onClick={onSave} disabled={!hasSession || isSaving} loading={isSaving}>
 					<Icon name="save" size={21} />
 				</IconButton>
 			</Tooltip>

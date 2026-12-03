@@ -87,18 +87,18 @@ export default function AuswertungToolbar() {
 				</div>
 				<div className={classes.weekNav}>
 					<Switch size="sm" label="Inaktive Benutzer einbeziehen" checked={filters.includeInactive} onChange={(event) => setFilter({ includeInactive: event.currentTarget.checked })} />
-					<IconButton size="lg" colorVariant="tertiary" onClick={() => stepWeek(-1)} aria-label="Vorherige Woche">
+					<IconButton size="lg" variant="secondary" onClick={() => stepWeek(-1)} aria-label="Vorherige Woche">
 						<Icon name="chevron_left" />
 					</IconButton>
 					<Text fw={600} size="sm" className={classes.weekLabel}>
 						{weekStart ? formatWeekLabel(weekStart) : ""}
 					</Text>
-					<IconButton size="lg" colorVariant="tertiary" onClick={() => stepWeek(1)} aria-label="Nächste Woche">
+					<IconButton size="lg" variant="secondary" onClick={() => stepWeek(1)} aria-label="Nächste Woche">
 						<Icon name="chevron_right" />
 					</IconButton>
 					<Popover opened={datePickerOpened} onChange={setDatePickerOpened} position="bottom" withArrow shadow="md">
 						<Popover.Target>
-							<IconButton size="lg" colorVariant="tertiary" onClick={() => setDatePickerOpened((opened) => !opened)} aria-label="Datum wählen">
+							<IconButton size="lg" variant="secondary" onClick={() => setDatePickerOpened((opened) => !opened)} aria-label="Datum wählen">
 								<Icon name="date_range" size={21} />
 							</IconButton>
 						</Popover.Target>
@@ -115,7 +115,7 @@ export default function AuswertungToolbar() {
 							/>
 						</Popover.Dropdown>
 					</Popover>
-					<IconButton size="lg" colorVariant="primary" onClick={goToCurrentWeek} disabled={isCurrentWeek}>
+					<IconButton size="lg" onClick={goToCurrentWeek} disabled={isCurrentWeek}>
 						<Icon name="today" size={21} />
 					</IconButton>
 				</div>

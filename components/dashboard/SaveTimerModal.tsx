@@ -353,7 +353,7 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 
 					{isReadOnly ? (
 						<Group justify="flex-end" mt="md">
-							<Button variant="default" onClick={onClose}>
+							<Button variant="outline" onClick={onClose}>
 								Schließen
 							</Button>
 						</Group>
@@ -361,7 +361,7 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 						<Flex justify="space-between" align="center" gap="sm" wrap="wrap" mt="md">
 							<Switch label="Als Entwurf speichern" checked={asDraft} onChange={(event) => setAsDraft(event.currentTarget.checked)} />
 							<Group justify="flex-end">
-								<Button variant="default" onClick={onClose}>
+								<Button variant="outline" onClick={onClose}>
 									Abbrechen
 								</Button>
 								<Button onClick={handleSave} disabled={(!asDraft && (!selectedTask?.itemId || !selectedTask?.boardId || !selectedRoleId)) || isSaving} loading={isSaving}>

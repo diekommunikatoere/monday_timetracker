@@ -28,8 +28,8 @@ import styles from "@/components/styles/ui/buttons/Button.module.css";
  * @param props.className - Extra classes appended after the base/modifier classes.
  * @returns A Mantine `Button` element with design-system classes applied.
  */
-export function Button({ iconLeft, iconRight, children, onClick, loading, disabled, variant, className = "", ...props }: ButtonProps) {
-	const buttonClass = [styles.button, styles[`button--${variant || "primary"}`], className].filter(Boolean).join(" ");
+export function Button({ iconLeft, iconRight, children, onClick, loading, disabled, variant = "primary", className = "", ...props }: ButtonProps) {
+	const buttonClass = [styles.button, styles[`button--${variant}`], className].filter(Boolean).join(" ");
 
 	return (
 		<MantineButton classNames={{ root: buttonClass }} variant={variant} loading={loading} disabled={disabled} leftSection={iconLeft} rightSection={iconRight} onClick={onClick} {...props}>

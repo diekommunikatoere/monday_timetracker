@@ -5,6 +5,7 @@ import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } 
 import { CSS } from "@dnd-kit/utilities";
 import { Accordion, Tabs, TextInput, NumberInput, Switch, Modal, Loader, Badge, Tooltip, ColorInput, Textarea, Group, Stack, Text, Flex, Checkbox, ScrollArea, Select, SegmentedControl, Table } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState, useCallback } from "react";
 
@@ -136,12 +137,12 @@ function SortableBoardRow({ board, onRemove }: { board: DisplayBoardRow; onRemov
 				)}
 				<span className={`board-sync-badge ${board.sync_enabled ? "enabled" : "disabled"}`}>{board.sync_enabled ? "Sync aktiv" : "Sync inaktiv"}</span>
 				<Tooltip label="Board-Einstellungen">
-					<IconLink variant="filled" color="var(--color--background-secondary)" href={`/admin/boards/${board.board_id}`}>
+					<IconButton variant="secondary" component={Link} href={`/admin/boards/${board.board_id}`}>
 						<Icon name="settings" size={20} color="var(--color--text-primary)" />
-					</IconLink>
+					</IconButton>
 				</Tooltip>
 				<Tooltip label="Board entfernen">
-					<IconButton variant="filled" color="var(--color--primary)" onClick={() => onRemove(board.board_id)}>
+					<IconButton variant="destructive" onClick={() => onRemove(board.board_id)}>
 						<Icon name="delete" size={20} color="var(--color--text-on-primary)" />
 					</IconButton>
 				</Tooltip>
@@ -1270,10 +1271,10 @@ function AdminPageContent() {
 														<Table.Td>{board.workspace_name}</Table.Td>
 														<Table.Td>
 															<Group gap="xs">
-																<IconButton variant="light" onClick={() => handleOpenBudgetBoardModal(board)}>
+																<IconButton variant="secondary" onClick={() => handleOpenBudgetBoardModal(board)}>
 																	<Icon name="edit" size={21} />
 																</IconButton>
-																<IconButton variant="light" color="red" onClick={() => handleRemoveBudgetBoard(board)}>
+																<IconButton variant="destructive" onClick={() => handleRemoveBudgetBoard(board)}>
 																	<Icon name="delete" size={21} />
 																</IconButton>
 															</Group>
@@ -1315,10 +1316,10 @@ function AdminPageContent() {
 														<Table.Td>{board.workspace_name}</Table.Td>
 														<Table.Td>
 															<Group gap="xs">
-																<IconButton variant="light" onClick={() => handleOpenBudgetBoardModal(board)}>
+																<IconButton variant="secondary" onClick={() => handleOpenBudgetBoardModal(board)}>
 																	<Icon name="edit" size={21} />
 																</IconButton>
-																<IconButton variant="light" color="red" onClick={() => handleRemoveBudgetBoard(board)}>
+																<IconButton variant="destructive" onClick={() => handleRemoveBudgetBoard(board)}>
 																	<Icon name="delete" size={21} />
 																</IconButton>
 															</Group>
@@ -1376,10 +1377,10 @@ function AdminPageContent() {
 											</Table.Td>
 											<Table.Td>
 												<Group gap="xs">
-													<IconButton variant="light" onClick={() => handleOpenJobBoardModal(board)}>
+													<IconButton variant="secondary" onClick={() => handleOpenJobBoardModal(board)}>
 														<Icon name="edit" size={21} />
 													</IconButton>
-													<IconButton variant="light" color="red" onClick={() => handleRemoveJobBoard(board)}>
+													<IconButton variant="destructive" onClick={() => handleRemoveJobBoard(board)}>
 														<Icon name="delete" size={21} />
 													</IconButton>
 												</Group>
@@ -1434,10 +1435,10 @@ function AdminPageContent() {
 											</Table.Td>
 											<Table.Td>
 												<Group gap="xs">
-													<IconButton variant="light" onClick={() => handleOpenThirdPartyBoardModal(board)}>
+													<IconButton variant="secondary" onClick={() => handleOpenThirdPartyBoardModal(board)}>
 														<Icon name="edit" size={21} />
 													</IconButton>
-													<IconButton variant="light" color="red" onClick={() => handleRemoveThirdPartyBoard(board)}>
+													<IconButton variant="destructive" onClick={() => handleRemoveThirdPartyBoard(board)}>
 														<Icon name="delete" size={21} />
 													</IconButton>
 												</Group>
@@ -1496,7 +1497,7 @@ function AdminPageContent() {
 										</div>
 										<div className="role-card-actions">
 											<Tooltip label="Rolle bearbeiten">
-												<IconButton colorVariant="primary-muted" onClick={() => handleOpenRoleModal(role)}>
+												<IconButton variant="secondary" onClick={() => handleOpenRoleModal(role)}>
 													<Icon name="edit" size={21} />
 												</IconButton>
 											</Tooltip>

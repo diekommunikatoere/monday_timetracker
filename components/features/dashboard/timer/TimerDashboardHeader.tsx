@@ -104,7 +104,7 @@ export function TimerDashboardHeader() {
 					{pathname === timeEntriesPath && (
 						<Tooltip label="Aktualisieren" position="top" withArrow>
 							<IconButton
-								colorVariant="tertiary"
+								variant="secondary"
 								aria-label="Aktualisieren"
 								loading={refreshing}
 								disabled={!userId}

@@ -4,7 +4,6 @@ import "@mantine/core/styles.css";
 import "@mantine/dates/styles.css";
 import "@mantine/schedule/styles.css";
 import "@mantine/notifications/styles.css";
-import "@/public/css/mondayThemeMapping.css";
 import "@/public/css/fonts.css";
 import "./globals.scss";
 import { ColorSchemeScript, MantineProvider } from "@mantine/core";

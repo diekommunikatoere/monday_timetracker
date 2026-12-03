@@ -1,117 +1,68 @@
 .iconButton {
-	border-radius: var(--border-radius-small);
+	border-radius: var(--border-radius--sm);
 	border-width: 0;
 
-	&[data-variant="filled"] {
-		background-color: var(--color--button-primary-bg);
-		color: var(--color--icon-on-primary);
+	&.primary,
+	&[data-variant="filled"],
+	&[data-variant="primary"],
+	&[data-variant="default"] {
+		background-color: var(--theme--button-primary-bg);
+		color: var(--theme--button-primary-text);
 
 		&:hover:not(:disabled):not([data-disabled]) {
-			background-color: var(--color--button-primary-bg-hover);
-			color: var(--color--icon-on-primary);
-		}
-
-		&:disabled,
-		&[data-disabled] {
-			background-color: var(--color--background-disabled);
-			color: var(--color--text-disabled);
+			background-color: var(--theme--button-primary-bg-hover);
 		}
 	}
 
-	&[data-variant="light"] {
-	}
+	&.outline,
 	&[data-variant="outline"] {
-	}
-	&[data-variant="subtle"] {
-		color: var(--color--text-primary);
+		background-color: var(--theme--button-outline-bg);
+		color: var(--theme--button-outline-text);
+		border: 1px solid var(--theme--button-outline-border);
 
 		&:hover:not(:disabled):not([data-disabled]) {
-			background-color: var(--color--background-primary-hover);
-			color: var(--color--text-primary);
+			background-color: var(--theme--button-outline-bg-hover);
 		}
 	}
-	&[data-variant="transparent"] {
+
+	&.secondary,
+	&[data-variant="secondary"] {
+		background-color: var(--theme--button-secondary-bg);
+		color: var(--theme--button-secondary-text);
+
+		&:hover:not(:disabled):not([data-disabled]) {
+			background-color: var(--theme--button-secondary-bg-hover);
+		}
 	}
-	&[data-variant="white"] {
+
+	&.ghost,
+	&[data-variant="ghost"] {
+		background-color: var(--theme--button-ghost-bg);
+		color: var(--theme--button-ghost-text);
+
+		&:hover:not(:disabled):not([data-disabled]) {
+			background-color: var(--theme--button-ghost-bg-hover);
+		}
+	}
+
+	&.destructive,
+	&[data-variant="destructive"] {
+		background-color: var(--theme--button-destructive-bg);
+		color: var(--theme--button-destructive-text);
+
+		&:hover:not(:disabled):not([data-disabled]) {
+			background-color: var(--theme--button-destructive-bg-hover);
+		}
 	}
 
 	&[data-loading] {
-		opacity: 0.7;
+		opacity: 0.9;
 		cursor: not-allowed;
 	}
 
 	&:disabled,
 	&[data-disabled] {
+		opacity: 0.5;
 		cursor: not-allowed;
-		background-color: var(--color--background-disabled);
-		color: var(--color--text-disabled);
-	}
-}
-
-.buttonPrimary,
-.buttonPrimary[data-variant="filled"] {
-	background-color: var(--color--button-primary-bg);
-	color: var(--color--icon-on-primary);
-
-	&:hover:not(:disabled):not([data-disabled]) {
-		background-color: var(--color--button-primary-bg-hover);
-		color: var(--color--icon-on-primary);
-	}
-
-	&:disabled,
-	&[data-disabled] {
-		background-color: var(--color--background-disabled);
-		color: var(--color--text-disabled);
-	}
-}
-
-.buttonSecondary,
-.buttonSecondary[data-variant="filled"] {
-	background-color: var(--color--button-secondary-bg);
-	color: var(--color--icon-on-secondary);
-
-	&:hover:not(:disabled):not([data-disabled]) {
-		background-color: var(--color--button-secondary-bg-hover);
-		color: var(--color--icon-on-secondary);
-	}
-
-	&:disabled,
-	&[data-disabled] {
-		background-color: var(--color--background-disabled);
-		color: var(--color--text-disabled);
-	}
-}
-
-.buttonTertiary,
-.buttonTertiary[data-variant="filled"] {
-	background-color: var(--color--button-tertiary-bg);
-	color: var(--color--icon-on-tertiary);
-
-	&:hover:not(:disabled):not([data-disabled]) {
-		background-color: var(--color--button-tertiary-bg-hover);
-		color: var(--color--icon-on-tertiary);
-	}
-
-	&:disabled,
-	&[data-disabled] {
-		background-color: var(--color--background-disabled);
-		color: var(--color--text-disabled);
-	}
-}
-
-.buttonPrimaryMuted,
-.buttonPrimaryMuted[data-variant="filled"] {
-	background-color: var(--color--button-primary-muted-bg);
-	color: var(--color--text-on-primary-muted);
-
-	&:hover:not(:disabled):not([data-disabled]) {
-		background-color: var(--color--button-primary-muted-bg-hover);
-		color: var(--color--text-on-primary-muted);
-	}
-
-	&:disabled,
-	&[data-disabled] {
-		background-color: var(--color--background-disabled);
-		color: var(--color--text-disabled);
 	}
 }

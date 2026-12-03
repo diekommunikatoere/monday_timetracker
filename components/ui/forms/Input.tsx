@@ -48,7 +48,7 @@ export const Input: React.FC<InputProps> = ({ error, validationState, className 
 			rightSection={
 				showClearButton ? (
 					<Tooltip label={clearButtonLabel} position="top" withArrow openDelay={400}>
-						<IconButton onClick={onClear} colorVariant="tertiary" aria-label={clearButtonLabel} size="sm">
+						<IconButton onClick={onClear} variant="secondary" aria-label={clearButtonLabel} size="sm">
 							<Icon name="close" size={18} />
 						</IconButton>
 					</Tooltip>

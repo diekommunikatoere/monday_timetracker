@@ -34,5 +34,5 @@ import styles from "@/components/styles/ui/forms/Select.module.css";
 export const Select: React.FC<SelectProps> = ({ error, validationState, className = "", clearButtonProps, ...props }) => {
 	const selectClass = [styles.select, validationState ? styles[`select--${validationState}`] : "", className].filter(Boolean).join(" ");
 
-	return <MantineSelect classNames={{ input: selectClass, option: styles.selectOption }} error={typeof error === "string" ? error : error ? "Ungültige Auswahl" : null} clearButtonProps={{ ...defaultClearButtonProps, ...clearButtonProps }} {...props} />;
+	return <MantineSelect classNames={{ input: selectClass, option: styles.selectOption, dropdown: styles.selectDropdown }} error={typeof error === "string" ? error : error ? "Ungültige Auswahl" : null} clearButtonProps={{ ...defaultClearButtonProps, ...clearButtonProps }} {...props} />;
 };

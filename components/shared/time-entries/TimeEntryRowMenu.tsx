@@ -70,9 +70,9 @@ export function TimeEntryRowMenu<T extends { id: string; user_id: string; timer_
 	}
 
 	return (
-		<Menu opened={opened} onChange={setOpened} width={180} position="bottom-end" withArrow styles={{ arrow: { borderColor: "var(--color--border-ui)" }, dropdown: { backgroundColor: "var(--color--background-primary)", borderColor: "var(--color--border-ui)", boxShadow: "var(--box-shadow--md)" } }}>
+		<Menu opened={opened} onChange={setOpened} width={180} position="bottom-end" withArrow styles={{ arrow: { borderColor: "var(--color--border-ui)" }, dropdown: { backgroundColor: "var(--theme--surface)", borderColor: "var(--color--border-ui)", boxShadow: "var(--box-shadow--md)" } }}>
 			<Menu.Target>
-				<IconButton variant="filled" colorVariant="tertiary" size="sm" aria-label="Aktionen" style={style}>
+				<IconButton variant="secondary" size="sm" aria-label="Aktionen">
 					<Icon name="more_vert" size={18} />
 				</IconButton>
 			</Menu.Target>

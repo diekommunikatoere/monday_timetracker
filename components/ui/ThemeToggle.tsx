@@ -25,7 +25,7 @@ export function ThemeToggle() {
 
 	return (
 		<Tooltip label={appTheme === "light" ? "Zu Dark Mode wechseln" : "Zu Light Mode wechseln"} position="top" withArrow>
-			<IconButton onClick={() => toggleTheme(appTheme === "light" ? "dark" : "light")} variant="filled" colorVariant="primary-muted" size="lg" aria-label={appTheme === "light" ? "Zu Dark Mode wechseln" : "Zu Light Mode wechseln"}>
+			<IconButton onClick={() => toggleTheme(appTheme === "light" ? "dark" : "light")} variant="secondary" size="lg" aria-label={appTheme === "light" ? "Zu Dark Mode wechseln" : "Zu Light Mode wechseln"}>
 				<Icon name={appTheme === "light" ? "light_mode" : "dark_mode"} size={18} />
 			</IconButton>
 		</Tooltip>

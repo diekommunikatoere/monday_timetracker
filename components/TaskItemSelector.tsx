@@ -765,8 +765,8 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 			return (
 				<Flex align="center" gap="4px" style={{ width: "100%" }}>
 					{hasChildren && (
-						<IconButton variant="filled" colorVariant="tertiary" size="xs" onClick={() => {}} aria-label="Nicht auswählbar">
-							<Icon name={expanded ? "collapse_all" : "expand_all"} size={12} color="var(--color--text-secondary)" />
+						<IconButton variant="secondary" size="xs" onClick={() => {}} aria-label="Nicht auswählbar">
+							<Icon name={expanded ? "collapse_all" : "expand_all"} size={12} />
 						</IconButton>
 					)}
 					<Flex align="center" justify="space-between" gap={0} style={{ width: "100%" }}>
@@ -778,8 +778,7 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 						{selectableJobValues.has(node.value) && (
 							<Tooltip label={isSelected ? "Auswahl aufheben" : "Gesamten Job buchen"} position="left">
 								<IconButton
-									variant="filled"
-									colorVariant="tertiary"
+									variant="secondary"
 									size="sm"
 									onClick={(event) => {
 										// Stop the click from bubbling to the row's own Combobox.Option handler,
@@ -843,7 +842,7 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 								</span>
 							</Text>
 							<Tooltip label="Aufgabenliste aktualisieren" position="left">
-								<IconButton colorVariant="tertiary" size="sm" onMouseDown={(e) => e.preventDefault()} onClick={handleRefreshTasks} disabled={disabled || isRefreshing || isFetchingTasks || !selectedBoard} aria-label="Aufgaben aktualisieren">
+								<IconButton variant="secondary" size="sm" onMouseDown={(e) => e.preventDefault()} onClick={handleRefreshTasks} disabled={disabled || isRefreshing || isFetchingTasks || !selectedBoard} aria-label="Aufgaben aktualisieren">
 									{isRefreshing ? <Loader size={14} /> : <Icon name="refresh" size={14} />}
 								</IconButton>
 							</Tooltip>
@@ -878,8 +877,7 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 							<Loader size={14} />
 						) : searchValue && !selectedTask ? (
 							<IconButton
-								variant="filled"
-								colorVariant="tertiary"
+								variant="secondary"
 								size="xs"
 								onMouseDown={(e) => e.preventDefault()}
 								onClick={() => {
@@ -888,7 +886,7 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 								}}
 								aria-label="Suche löschen"
 							>
-								<Icon name="close" size={12} color="var(--color--text-secondary)" />
+								<Icon name="close" size={12} />
 							</IconButton>
 						) : undefined
 					}
