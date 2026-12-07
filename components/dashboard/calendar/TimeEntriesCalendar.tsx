@@ -411,7 +411,7 @@ export function TimeEntriesCalendar() {
 					}}
 					weekViewProps={{
 						className: styles.weekView,
-						classNames: { weekViewScrollArea: styles.viewScrollArea, header: styles.viewHeader },
+						classNames: { weekViewScrollArea: styles.viewScrollArea, header: styles.viewHeader, weekViewHeader: styles.weekViewHeader, weekViewSlotLabels: styles.weekViewSlotLabels },
 						intervalMinutes: 15,
 						startScrollTime: "07:00:00",
 						withAllDaySlots: false,

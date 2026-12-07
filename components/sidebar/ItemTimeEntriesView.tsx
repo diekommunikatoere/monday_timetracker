@@ -158,11 +158,11 @@ export function ItemTimeEntriesView({ timeEntries, itemId, boardId, onEdit }: It
 			{/* Aggregations by Role */}
 			<SimpleGrid p="sm" type="container" cols={{ base: 1, "500px": 2, "620px": 3, "800px": 4 }} spacing="sm">
 				{Object.values(durationByRole).map((role) => (
-					<Card key={role.roleId} withBorder padding="md" radius="md" style={{ flex: 1, minWidth: "150px", flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderColor: "var(--theme--border)" }}>
+					<Card key={role.roleId} withBorder padding="md" radius="md" style={{ flex: 1, minWidth: "150px", flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: "var(--theme--card)", borderColor: "var(--theme--border)" }}>
 						<Text size="xs" c={"var(--theme--muted-foreground)"} tt="uppercase" fw={700} lh={1}>
 							{role.roleName}
 						</Text>
-						<Text c={"var(--theme--foreground)"} fw={700} size="sm" lh={1}>
+						<Text c={"var(--theme--card-foreground)"} fw={700} size="sm" lh={1}>
 							{formatDuration(role.duration)}
 						</Text>
 					</Card>
@@ -195,7 +195,7 @@ export function ItemTimeEntriesView({ timeEntries, itemId, boardId, onEdit }: It
 					<Accordion multiple value={open || []} onChange={(values) => setOpen(values.length > 0 ? values : null)} disableChevronRotation classNames={styles} p="sm">
 						{groupedEntries.map((group) => (
 							<Accordion.Item key={group.userId} value={group.userId}>
-								<Accordion.Control chevron={open && open.includes(group.userId) ? <Icon name={"collapse_all"} size={21} color="var(--theme--muted-foreground)" /> : <Icon name={"expand_all"} size={21} color="var(--theme--muted-foreground)" />}>
+								<Accordion.Control chevron={open && open.includes(group.userId) ? <Icon name={"collapse_all"} size={21} /> : <Icon name={"expand_all"} size={21} />}>
 									<Group justify="space-between" pr="md">
 										<Flex direction="row" align="center" gap="sm">
 											<Avatar src={group.userPhotoUrl} alt={group.userName} radius="xl" size="sm">

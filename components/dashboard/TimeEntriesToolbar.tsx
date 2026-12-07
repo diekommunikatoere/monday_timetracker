@@ -88,16 +88,7 @@ export default function TimeEntriesToolbar({ filterOptions }: TimeEntriesToolbar
 		<div className={classes.container}>
 			<div className={classes.toolbar}>
 				<div className={classes.searchGroup}>
-					<Input
-						placeholder="Aufgabe oder Kommentar suchen…"
-						value={searchInput}
-						onChange={(event) => setSearchInput(event.currentTarget.value)}
-						leftSection={<Icon name="search" size={16} color="var(--theme--muted-foreground)" />}
-						leftSectionPointerEvents="none"
-						clearable
-						onClear={() => setSearchInput("")}
-						clearButtonLabel="Suche löschen"
-					/>
+					<Input placeholder="Aufgabe oder Kommentar suchen…" value={searchInput} onChange={(event) => setSearchInput(event.currentTarget.value)} leftSection={<Icon name="search" size={16} />} leftSectionPointerEvents="none" clearable onClear={() => setSearchInput("")} clearButtonLabel="Suche löschen" />
 					<div className={classes.buttonGroup}>
 						<Tooltip label="Heutige Zeiteinträge" position="top" withArrow>
 							<IconButton size="lg" variant="secondary" onClick={handleSetDateToToday} aria-label="Heutige Zeiteinträge" className={classes.todayButton} disabled={isToday}>
@@ -135,7 +126,7 @@ export default function TimeEntriesToolbar({ filterOptions }: TimeEntriesToolbar
 							}}
 							valueFormat="DD.MM.YYYY"
 							clearable
-							leftSection={<Icon name="date_range" size={18} color="var(--theme--muted-foreground)" />}
+							leftSection={<Icon name="date_range" size={18} />}
 							leftSectionPointerEvents="none"
 							highlightToday
 							withWeekNumbers

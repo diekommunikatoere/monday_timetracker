@@ -1013,7 +1013,7 @@ export default function BoardConfigPage() {
 													<IconButton variant="secondary" onClick={() => handleOpenColumnModal(column)}>
 														<Icon name="edit" size={21} />
 													</IconButton>
-													<IconButton variant="secondary" color="red" onClick={() => handleDeleteColumn(column)}>
+													<IconButton variant="destructive" onClick={() => handleDeleteColumn(column)}>
 														<Icon name="delete" size={21} />
 													</IconButton>
 												</Group>
@@ -1148,7 +1148,7 @@ export default function BoardConfigPage() {
 													<IconButton variant="secondary" onClick={() => handleOpenOverrideModal(override)}>
 														<Icon name="edit" size={21} />
 													</IconButton>
-													<IconButton variant="secondary" color="red" onClick={() => handleDeleteOverride(override)}>
+													<IconButton variant="destructive" onClick={() => handleDeleteOverride(override)}>
 														<Icon name="delete" size={21} />
 													</IconButton>
 												</Group>

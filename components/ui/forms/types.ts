@@ -16,9 +16,10 @@ import React from "react";
  *   - `true`      → a generic German fallback (`"Ungültige Eingabe"`, `"Ungültige Zeit"`, …);
  *   - `false`/`undefined` → no error shown.
  *
- * `validationState` is the design-system flag that toggles the `--<state>`
- * modifier class (e.g. `input--error`) for border/feedback styling, independent
- * of the message. Allowed values: `"error"`, `"warning"`, `"success"`.
+ * `validationState` is the design-system flag that selects a state class from
+ * the control's CSS module (e.g. `inputError` in `Input.module.css`,
+ * `select--error` in `Select.module.css`) for border/feedback styling,
+ * independent of the message. Allowed values: `"error"`, `"warning"`, `"success"`.
  */
 
 /**

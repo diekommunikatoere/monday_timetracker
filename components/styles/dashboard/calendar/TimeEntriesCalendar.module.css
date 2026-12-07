@@ -18,12 +18,25 @@
 	min-height: 0;
 }
 
+.viewRoot {
+	border-radius: 0;
+}
+
 .weekView,
 .dayView {
 	display: flex;
 	flex-direction: column;
 	flex: 1;
 	min-height: 0;
+	--week-view-border-color: var(--theme--border);
+	--day-view-border-color: var(--theme--border);
+	--week-view-radius: 0;
+	--day-view-radius: 0;
+}
+
+.weekViewHeader,
+.weekViewSlotLabels {
+	background-color: var(--theme--surface);
 }
 
 .viewHeader {
@@ -40,14 +53,14 @@
 .event {
 	container-type: size;
 	--event-bg: var(--theme--primary-subtle) !important;
-	--event-hover: color-mix(in srgb, var(--theme--primary-subtle) 80%, var(--theme--primary)) !important;
+	--event-hover: light-dark(var(--color--primary-200), var(--color--primary-700)) !important;
 	--event-radius: var(--border-radius--sm) !important;
 
 	&[data-timer-state="parked"] {
 		outline: 1px dashed var(--theme--border);
 		outline-offset: -1px;
 		--event-bg: var(--theme--warning-subtle) !important;
-		--event-hover: color-mix(in srgb, var(--theme--warning-subtle) 80%, var(--theme--warning)) !important;
+		--event-hover: light-dark(var(--color--secondary-200), var(--color--secondary-700)) !important;
 	}
 }
 
@@ -97,7 +110,7 @@
 /* Hover card */
 
 .cardDropdown {
-	background-color: var(--theme--card);
+	background-color: var(--theme--popover);
 	border-radius: var(--border-radius--md);
 	padding: 8px;
 	width: 100%;

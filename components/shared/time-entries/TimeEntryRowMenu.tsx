@@ -10,6 +10,8 @@ import { TimeEntry } from "@/types/time-entry";
 import { EditLockMenuItem } from "../hooks/useEntryEditLock";
 import { useTimeEntryPermissions } from "../hooks/useTimeEntryPermissions";
 
+import styles from "@/components/styles/ui/menu/Menu.module.css";
+
 /**
  * Props for {@link TimeEntryRowMenu}.
  *
@@ -70,7 +72,7 @@ export function TimeEntryRowMenu<T extends { id: string; user_id: string; timer_
 	}
 
 	return (
-		<Menu opened={opened} onChange={setOpened} width={180} position="bottom-end" withArrow styles={{ arrow: { borderColor: "var(--theme--border)" }, dropdown: { backgroundColor: "var(--theme--popover)", borderColor: "var(--theme--border)", boxShadow: "var(--box-shadow--md)" } }}>
+		<Menu opened={opened} onChange={setOpened} width={180} position="bottom-end" offset={4} withArrow styles={{ arrow: { borderColor: "var(--theme--border)" }, dropdown: { backgroundColor: "var(--theme--popover)", borderColor: "var(--theme--border)", boxShadow: "var(--box-shadow--md)" } }}>
 			<Menu.Target>
 				<IconButton variant="secondary" size="sm" aria-label="Aktionen">
 					<Icon name="more_vert" size={18} />
@@ -105,8 +107,8 @@ export function TimeEntryRowMenu<T extends { id: string; user_id: string; timer_
 				) : null}
 				{onDelete && canDelete ? (
 					<Menu.Item
+						classNames={{ item: `${styles.item} ${styles.destructive}` }}
 						leftSection={<Icon name="delete" size={18} />}
-						color="red"
 						onClick={() => {
 							setOpened(false);
 							onDelete(entry);

@@ -88,7 +88,7 @@ export function CalendarEventContextMenu({ entry, position, onClose, onEdit, onS
 				{canDelete ? (
 					<Menu.Item
 						leftSection={<Icon name="delete" size={18} />}
-						color="red"
+						color="var(--theme--destructive)"
 						onClick={() => {
 							onDelete(entry);
 							onClose();

@@ -1,3 +1,15 @@
 .icon-link {
-	/* Base icon-link styling */
+	border-radius: var(--border-radius--sm);
+	border-width: 0;
+
+	&.primary,
+	&[data-variant="filled"],
+	&[data-variant="primary"] {
+		background-color: var(--theme--primary);
+		color: var(--theme--primary-foreground);
+
+		&:hover:not(:disabled):not([data-disabled]) {
+			background-color: color-mix(in srgb, var(--theme--primary) 75%, var(--theme--foreground));
+		}
+	}
 }

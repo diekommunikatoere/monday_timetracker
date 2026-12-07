@@ -44,4 +44,8 @@ ModalRoot.Header = ModalHeader;
 ModalRoot.Body = ModalBody;
 ModalRoot.Footer = ModalFooter;
 
+/**
+ * Public modal component: {@link ModalRoot} with the `Modal.Header`, `Modal.Body`
+ * and `Modal.Footer` compound sub-components attached.
+ */
 export const Modal = ModalRoot;

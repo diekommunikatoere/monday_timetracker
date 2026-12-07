@@ -38,7 +38,7 @@ export function TimerDisplay({ elapsedTime, status, onReset, disabled }: TimerDi
 	return (
 		<Flex className={styles.timerDisplay} direction="row" align="center" justify="center" gap={8}>
 			<Tooltip label="Timer zurücksetzen" position="top" withArrow>
-				<IconButton className={`timer--reset btn-reset ${styles.timerResetButton}`} onClick={onReset} variant="secondary" size="lg" aria-label="Timer zurücksetzen" disabled={disabled}>
+				<IconButton className={`timer--reset btn-reset ${styles.timerResetButton}`} onClick={onReset} size="lg" aria-label="Timer zurücksetzen" disabled={disabled}>
 					<Icon name="restart_alt" size={24} />
 				</IconButton>
 			</Tooltip>

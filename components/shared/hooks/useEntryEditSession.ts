@@ -5,6 +5,12 @@ import { useEffect } from "react";
 
 import { useEditPresenceStore } from "@/stores/editPresenceStore";
 
+/**
+ * Return value of {@link useEntryEditSession}.
+ *
+ * @property takenOverBy   - Display name of whoever took over the claim while this modal was open, or `null`.
+ * @property connectionLost - `true` when the modal owns a claim but the presence channel or browser is offline.
+ */
 export interface UseEntryEditSessionResult {
 	/** Display name of the user/view that took over the claim while this modal was open, or `null`. */
 	takenOverBy: string | null;

@@ -12,9 +12,12 @@ import styles from "@/components/styles/ui/buttons/Button.module.css";
 /**
  * Design-system button built on Mantine's `Button`.
  *
- * Appends a `button--<variant>` modifier class (defaulting to `button--primary`
- * when no `variant` is supplied) so the project's CSS module can theme the
- * control. `iconLeft`/`iconRight` are forwarded to Mantine's `leftSection`/
+ * Applies the base `button` class, the matching variant class (`primary` by
+ * default; `secondary`, `outline`, `ghost` and `destructive` also exist) and any
+ * caller `className` to the root slot. `variant` is also passed to Mantine, which
+ * exposes it as `data-variant`; `Button.module.css` themes each variant from the
+ * `--theme--*` roles and matches either the class or the attribute.
+ * `iconLeft`/`iconRight` are forwarded to Mantine's `leftSection`/
  * `rightSection` slots, and `loading`/`disabled` map straight through. All
  * remaining {@link ButtonProps} are spread onto the underlying element, so
  * callers can still pass any native/Mantine prop.
@@ -29,7 +32,7 @@ import styles from "@/components/styles/ui/buttons/Button.module.css";
  * @returns A Mantine `Button` element with design-system classes applied.
  */
 export function Button({ iconLeft, iconRight, children, onClick, loading, disabled, variant = "primary", className = "", ...props }: ButtonProps) {
-	const buttonClass = [styles.button, styles[`button--${variant}`], className].filter(Boolean).join(" ");
+	const buttonClass = [styles.button, styles[variant], className].filter(Boolean).join(" ");
 
 	return (
 		<MantineButton classNames={{ root: buttonClass }} variant={variant} loading={loading} disabled={disabled} leftSection={iconLeft} rightSection={iconRight} onClick={onClick} {...props}>

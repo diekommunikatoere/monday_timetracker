@@ -238,7 +238,7 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 					}}
 					disabled={readOnly}
 					valueFormat="DD.MM.YYYY"
-					leftSection={<Icon name="calendar_today" size={18} color="var(--theme--muted-foreground)" />}
+					leftSection={<Icon name="calendar_today" size={18} />}
 					leftSectionPointerEvents="none"
 					style={{ flex: 1 }}
 					highlightToday
@@ -257,7 +257,7 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 								disabled={durationLocked || readOnly}
 								style={{
 									flex: 1,
-									borderRadius: idx === 0 ? "5px 0 0 5px" : idx === (quickAdjustments.add?.length || 1) - 1 ? "0 5px 5px 0" : "0",
+									borderRadius: idx === 0 ? "var(--border-radius--sm) 0 0 var(--border-radius--sm)" : idx === (quickAdjustments.add?.length || 1) - 1 ? "0 var(--border-radius--sm) var(--border-radius--sm) 0" : "0",
 								}}
 								onClick={() => quickAdjustments.onAdjust(a.minutes)}
 							>
@@ -274,7 +274,7 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 								disabled={durationLocked || readOnly}
 								style={{
 									flex: 1,
-									borderRadius: idx === 0 ? "5px 0 0 5px" : "0 5px 5px 0",
+									borderRadius: idx === 0 ? "var(--border-radius--sm) 0 0 var(--border-radius--sm)" : "0 var(--border-radius--sm) var(--border-radius--sm) 0",
 								}}
 								onClick={() => quickAdjustments.onAdjust(a.minutes)}
 							>

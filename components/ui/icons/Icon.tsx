@@ -31,7 +31,7 @@ import "@/components/styles/ui/icons/Icon.module.css";
  * @param props.color   - CSS color; defaults to `"currentColor"`.
  * @param props.weight  - `"default"` (`wght` 400) or `"bold"` (`wght` 700); defaults to `"default"`.
  * @param props.filled  - When true, sets the `FILL` axis to `1` for the solid variant; defaults to `false`.
- * @param props.opsz    - Optical-size axis value, as a string; defaults to `24`.
+ * @param props.opsz    - Optical-size axis value, as a number; defaults to `24`.
  * @returns A `<span>` whose text content resolves to the glyph via font ligature.
  */
 

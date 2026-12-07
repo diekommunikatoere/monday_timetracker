@@ -3,13 +3,13 @@
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Accordion, Tabs, TextInput, NumberInput, Switch, Modal, Loader, Badge, Tooltip, ColorInput, Textarea, Group, Stack, Text, Flex, Checkbox, ScrollArea, Select, SegmentedControl, Table } from "@mantine/core";
+import { Accordion, Tabs, TextInput, NumberInput, Switch, Modal, Loader, Badge, Tooltip, ColorInput, Textarea, Group, Stack, Text, Flex, Checkbox, ScrollArea, Table } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState, useCallback } from "react";
 
-import { Button, IconButton, IconLink, LoadingState, ErrorState, Icon, Input } from "@/components";
+import { Button, IconButton, IconLink, LoadingState, ErrorState, Icon, Input, Select, SegmentedControl } from "@/components";
 import { PermissionsTab } from "@/components/admin/PermissionsTab";
 import { SentinelTab } from "@/components/admin/SentinelTab";
 import { UsersTab } from "@/components/admin/UsersTab";
@@ -138,12 +138,12 @@ function SortableBoardRow({ board, onRemove }: { board: DisplayBoardRow; onRemov
 				<span className={`board-sync-badge ${board.sync_enabled ? "enabled" : "disabled"}`}>{board.sync_enabled ? "Sync aktiv" : "Sync inaktiv"}</span>
 				<Tooltip label="Board-Einstellungen">
 					<IconButton variant="secondary" component={Link} href={`/admin/boards/${board.board_id}`}>
-						<Icon name="settings" size={20} color="var(--theme--foreground)" />
+						<Icon name="settings" size={20} />
 					</IconButton>
 				</Tooltip>
 				<Tooltip label="Board entfernen">
 					<IconButton variant="destructive" onClick={() => onRemove(board.board_id)}>
-						<Icon name="delete" size={20} color="var(--theme--primary-foreground)" />
+						<Icon name="delete" size={20} />
 					</IconButton>
 				</Tooltip>
 			</div>
@@ -1193,7 +1193,7 @@ function AdminPageContent() {
 								<h2>Boards verwalten</h2>
 								<p className="admin-section-description">Boards für die Zeiterfassung freigeben und ihre Reihenfolge in der Board-Auswahl festlegen.</p>
 							</div>
-							<Button leftSection={<Icon name="add" size={21} color="white" />} onClick={handleOpenPicker}>
+							<Button leftSection={<Icon name="add" size={21} />} onClick={handleOpenPicker}>
 								Board hinzufügen
 							</Button>
 						</div>
@@ -1228,7 +1228,7 @@ function AdminPageContent() {
 								<h2>Budget-Boards</h2>
 								<p className="admin-section-description">Boards mit Budget-Items (z. B. „Retainer") für die Abrechnungs-Ansicht konfigurieren. Jedes Jahr wird ein archiviertes Board neu hinzugefügt, sobald Budget-Items ans Archiv-Board verschoben werden.</p>
 							</div>
-							<Button leftSection={<Icon name="add" size={21} color="white" />} onClick={() => handleOpenBudgetBoardModal()}>
+							<Button leftSection={<Icon name="add" size={21} />} onClick={() => handleOpenBudgetBoardModal()}>
 								Board hinzufügen
 							</Button>
 						</div>
@@ -1341,7 +1341,7 @@ function AdminPageContent() {
 								<h2>Job-Boards</h2>
 								<p className="admin-section-description">Status-Spalte der Boards, auf denen die verknüpften Agentur-Projekte liegen.</p>
 							</div>
-							<Button leftSection={<Icon name="add" size={21} color="white" />} onClick={() => handleOpenJobBoardModal()}>
+							<Button leftSection={<Icon name="add" size={21} />} onClick={() => handleOpenJobBoardModal()}>
 								Board hinzufügen
 							</Button>
 						</div>
@@ -1399,7 +1399,7 @@ function AdminPageContent() {
 								<h2>Fremdkosten-Boards</h2>
 								<p className="admin-section-description">Status- und Kostenspalte der Boards, auf denen die verknüpften Fremdleistungen liegen.</p>
 							</div>
-							<Button leftSection={<Icon name="add" size={21} color="white" />} onClick={() => handleOpenThirdPartyBoardModal()}>
+							<Button leftSection={<Icon name="add" size={21} />} onClick={() => handleOpenThirdPartyBoardModal()}>
 								Board hinzufügen
 							</Button>
 						</div>
@@ -1459,7 +1459,7 @@ function AdminPageContent() {
 								<h2>Rollen</h2>
 								<p className="admin-section-description">Rollen und ihre Standard-Stundensätze für die Zeiterfassung definieren.</p>
 							</div>
-							<Button leftSection={<Icon name="add" size={21} color="white" />} onClick={() => handleOpenRoleModal()}>
+							<Button leftSection={<Icon name="add" size={21} />} onClick={() => handleOpenRoleModal()}>
 								Rolle hinzufügen
 							</Button>
 						</div>

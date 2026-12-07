@@ -15,15 +15,16 @@ import styles from "@/components/styles/ui/forms/Input.module.css";
 /**
  * Single-line text field built on Mantine's `TextInput`.
  *
- * Composes a `input` base class plus an optional `input--<validationState>`
- * modifier and the caller's `className`. Converts the design-system `error`
+ * Composes the `input` base class plus an optional state class from
+ * `Input.module.css` (`inputError`, `inputWarning` or `inputSuccess`, chosen by
+ * `validationState`) and the caller's `className`. Converts the design-system `error`
  * prop into Mantine's error slot: strings pass through verbatim, `true` falls
  * back to `"Ungültige Eingabe"`, and falsy values clear it.
  *
  * Plain `TextInput` has no native clear-button concept (unlike `Select`/
  * `DatePicker`, which are Combobox-based), so `clearable` is a design-system
  * addition: when set and `value` is non-empty, it renders the same
- * tertiary `IconButton` + close icon into `rightSection`, wrapped in a
+ * `IconButton` + close icon into `rightSection`, wrapped in a
  * `Tooltip`. Falls back to the caller's own `rightSection` otherwise.
  *
  * @param props                 - {@link InputProps} for the field.

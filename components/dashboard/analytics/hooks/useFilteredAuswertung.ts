@@ -14,6 +14,13 @@ interface SearchableUserRow {
 	name: string;
 }
 
+/**
+ * Return value of {@link useFilteredAuswertung}.
+ *
+ * @property rows             - Per-user rows narrowed by the search and sorted by name (a fresh array).
+ * @property hasActiveFilters - Whether the search filter is set.
+ * @property matchCount       - Number of rows after filtering.
+ */
 export interface UseFilteredAuswertungResult {
 	/**
 	 * The store's `rows`, narrowed by the toolbar's search, and sorted alphabetically

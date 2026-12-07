@@ -11,7 +11,7 @@ Scope: the `components/` directory — the React/UI layer. For app-wide architec
 - **`shared/`** — surface-agnostic building blocks reused by dashboard *and* sidebar: the presentational `time-entries/` table + `columns/` cells + `TimeEntryTableConfigs` factories, form fields, the row menu, plus `hooks/` (`useTimeEntryForm`, `useTimeEntries`, `useModal`, `useTimeEntryPermissions`, `useRoles`) and `utils/` (`formatters`, `validators`, `themeBridge`).
 - **`dashboard/`**, **`sidebar/`** — components for the two main monday widget surfaces. They compose `shared/` + `ui/` pieces (e.g. both feed column configs into the same `shared` `TimeEntryTable`). `dashboard/calendar/` and `dashboard/analytics/` hold the calendar view and the Abrechnung/Auswertung dashboards respectively — see root `CLAUDE.md`'s App surfaces.
 - **`features/timer/`** — the live timer feature: `TimerProvider` → `TimerContext` → `useTimer` hook → `TimerContainer`/`TimerControls`/`TimerDisplay`/`TimerComment`.
-- Top-level: `Logo`, `ManualTimeEntryButton`, `TaskItemSelector` (large monday item/subitem picker), `StoreProvider` (rehydrates persisted Zustand stores client-side), `ToastProvider`. **`components/Icon.tsx` is dead** — a leftover duplicate of `ui/icons/Icon.tsx` with the old SVG-registry implementation commented out inside it; the `@/components` barrel exports `Icon` from `ui/icons/Icon.tsx`, not this file.
+- Top-level: `Logo`, `ManualTimeEntryButton`, `TaskItemSelector` (large monday item/subitem picker), `StoreProvider` (rehydrates persisted Zustand stores client-side), `ToastProvider`.
 
 ## ⚠️ Active vs. dead code
 

@@ -48,6 +48,7 @@ export interface TaskSelection {
  *
  * @property onSelectionChange - Fired on every board/task change with the full {@link TaskSelection}.
  * @property onResetRef        - If provided, called once with a `reset()` function the parent can invoke to clear all selections.
+ * @property disabled          - Disables both dropdowns and the task refresh button; defaults to `false`.
  * @property initialValues     - Optional preselected board/task; reconciled against loaded data (or rendered from the supplied names as a fallback).
  */
 interface TaskItemSelectorProps {

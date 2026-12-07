@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import { ColumnDef } from "@/components/ui/tables/types";
 import { TimeEntry } from "@/types/time-entry";
 
-import styles from "@/components/styles/features/time-entries/TimeEntryTable.module.css";
+import styles from "@/components/styles/ui/tables/Table.module.css";
 
 /**
  * Props for {@link TimeEntryTable}.

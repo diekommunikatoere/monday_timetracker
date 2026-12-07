@@ -1,5 +1,6 @@
 .segmentedControl {
-	background-color: var(--theme--card);
+	background-color: var(--theme--surface);
+	border: 1px solid var(--theme--border);
 }
 .control {
 }
@@ -8,13 +9,17 @@
 }
 
 .label {
+	&:not([data-active="true"]) {
+		cursor: pointer;
+	}
+
 	&[data-disabled="true"] .innerLabel {
 		color: var(--theme--muted-foreground);
 	}
 }
 
 .indicator {
-	background-color: var(--theme--secondary);
+	background-color: var(--theme--accent);
 	box-shadow: var(--box-shadow--xs);
 }
 

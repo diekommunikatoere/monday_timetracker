@@ -2,27 +2,27 @@
 "use client";
 
 /**
- * Lightweight runtime bridge to read CSS variables (theme tokens)
- * - Reads values from :root CSS variables (e.g. --color--primary, --theme--foreground)
- * - Caches results for performance, with helpers to invalidate/refresh
- *
- * Use when JS needs numeric values (breakpoints, spacing) or needs to read
- * theme colors for runtime logic (canvas tinting, third-party libs).
- */
-
-/**
  * Lightweight runtime bridge that reads CSS variables (design-system theme
  * tokens) from `:root` and exposes them to JS.
  *
  * - Reads values from `:root` CSS variables (e.g. `--color--primary`,
- *   `--theme--foreground`), **not** from the monday context. monday context theme data
- *   is consumed separately (see `.kilocode/rules`); this module is purely a
+ *   `--theme--foreground`), **not** from the monday context. The platform theme
+ *   is handled separately through `userStore`; this module is purely a
  *   `getComputedStyle` reader.
  * - Caches results in-process for performance, with helpers to invalidate /
  *   refresh a single token or the whole cache.
+ * - `--theme--*` roles switch with the color scheme, so call {@link refreshCache}
+ *   after a theme change before reading them again.
  *
- * Use when JS needs numeric values (breakpoints, spacing) or needs to read
- * theme colors for runtime logic (canvas tinting, third-party libs).
+ * Use when JS needs numeric values or needs to read theme colors for runtime
+ * logic (canvas tinting, third-party libs). The theme resolver in
+ * `ui/theme/tokens.ts` currently emits no `--spacing-*` or `--breakpoint-*`
+ * tokens, so {@link getSpacing} and {@link getBreakpoint} always return their
+ * `fallback` until such tokens are added.
+ */
+
+/**
+ * Reads one CSS custom property from `:root`, uncached.
  *
  * @param varName - Fully-qualified CSS custom property, including the leading
  *                  `--` (e.g. `"--color--primary"`).

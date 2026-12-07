@@ -31,7 +31,7 @@ function pickActiveTimer(timers: ActiveTimer[]): ActiveTimer | null {
 /**
  * `useTimer` — unified hook that owns **all** timer logic for the feature.
  *
- * 2-table model (see docs/timer-redesign.md): a live timer **is** a non-finalized
+ * 2-table model (`time_entry` + `timer_segment`, migrations 023-032): a live timer **is** a non-finalized
  * `time_entry`, identified by `entryId` (there is no `timer_session`/`sessionId`).
  * Each transition is a single atomic RPC behind a thin route. This hook:
  *  - Loads the user's active timer on mount via `GET /api/timer`

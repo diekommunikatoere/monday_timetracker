@@ -38,18 +38,15 @@
 		}
 	}
 
-	&[data-combobox-selected] {
-		background-color: var(--theme--card);
-		font-weight: 600;
-	}
-
 	&:hover {
 		background-color: var(--theme--accent);
 	}
 
-	&:focus {
+	&:focus,
+	&[data-combobox-selected] {
 		background-color: var(--theme--accent);
 		outline: 2px solid var(--theme--ring);
+		outline-offset: -2px;
 	}
 
 	svg {

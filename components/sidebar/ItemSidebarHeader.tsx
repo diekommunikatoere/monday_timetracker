@@ -40,7 +40,7 @@ export function ItemSidebarHeader({ onManualEntryClick }: ItemSidebarHeaderProps
 				<Tooltip label={`v${APP_VERSION}`} position="bottom">
 					<Logo size={{ height: 21 }} style={logoStyle} loading="eager" />
 				</Tooltip>
-				<Button leftSection={<Icon name="add" size={21} color="var(--theme--primary-foreground)" weight="bold" />} onClick={onManualEntryClick}>
+				<Button leftSection={<Icon name="add" size={21} weight="bold" />} onClick={onManualEntryClick}>
 					Zeit eintragen
 				</Button>
 			</Flex>

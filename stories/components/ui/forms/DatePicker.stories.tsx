@@ -10,18 +10,7 @@ function SingleDateDemo() {
 
 	return (
 		<div style={{ maxWidth: "320px" }}>
-			<DatePicker
-				label="Datum"
-				placeholder="Datum auswählen"
-				value={value}
-				onChange={setValue}
-				valueFormat="DD.MM.YYYY"
-				leftSection={<Icon name="calendar_today" size={18} color="var(--theme--muted-foreground)" />}
-				leftSectionPointerEvents="none"
-				clearable
-				clearButtonProps={{ "aria-label": "Datum löschen" }}
-				highlightToday
-			/>
+			<DatePicker label="Datum" placeholder="Datum auswählen" value={value} onChange={setValue} valueFormat="DD.MM.YYYY" leftSection={<Icon name="calendar_today" size={18} />} leftSectionPointerEvents="none" clearable clearButtonProps={{ "aria-label": "Datum löschen" }} highlightToday />
 		</div>
 	);
 }

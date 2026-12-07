@@ -11,8 +11,8 @@ function ControlledTimeInputDemo() {
 
 	return (
 		<div style={{ display: "flex", gap: "16px", maxWidth: "380px" }}>
-			<TimeInput label="Startzeit" value={start} onChange={(event) => setStart(event.currentTarget.value)} leftSection={<Icon name="schedule" size={18} color="var(--theme--muted-foreground)" />} style={{ flex: 1 }} />
-			<TimeInput label="Endzeit" value={end} onChange={(event) => setEnd(event.currentTarget.value)} leftSection={<Icon name="schedule" size={18} color="var(--theme--muted-foreground)" />} style={{ flex: 1 }} />
+			<TimeInput label="Startzeit" value={start} onChange={(event) => setStart(event.currentTarget.value)} leftSection={<Icon name="schedule" size={18} />} style={{ flex: 1 }} />
+			<TimeInput label="Endzeit" value={end} onChange={(event) => setEnd(event.currentTarget.value)} leftSection={<Icon name="schedule" size={18} />} style={{ flex: 1 }} />
 		</div>
 	);
 }

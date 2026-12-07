@@ -68,7 +68,7 @@ export default function EmptyCommentConfirmationModal({ show, onClose, onConfirm
 							loading={isSaving}
 							leftSection={
 								<Flex align="center">
-									<Icon name="keyboard_return" size={18} color="white" weight="bold" />
+									<Icon name="keyboard_return" size={18} />
 								</Flex>
 							}
 						>

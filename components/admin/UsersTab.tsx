@@ -9,6 +9,19 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon, Input } from "@/components";
 import { useMondayStore } from "@/stores/mondayStore";
 
+/**
+ * A `user_profiles` row of the caller's monday account, as returned by
+ * `GET /api/admin/users` (ordered by `name`) and rendered by {@link UsersTab}.
+ *
+ * @property id             - Internal `user_profiles.id` (what `time_entry.user_id` references), **not** the monday id.
+ * @property monday_user_id - monday user id.
+ * @property name           - monday display name, or `null` if never resolved.
+ * @property email          - monday email, or `null`.
+ * @property photo_urls     - monday avatar URLs at several sizes (`thumb_small` is used in the table).
+ * @property is_admin       - monday admin flag as last synced on app boot; `null` when unknown.
+ * @property is_active      - Reporting/assignment flag toggled by the "Aktiv" switch; not access control.
+ * @property updated_at     - ISO 8601 timestamp string of the last profile update.
+ */
 export interface AdminUserProfile {
 	id: string;
 	monday_user_id: string;

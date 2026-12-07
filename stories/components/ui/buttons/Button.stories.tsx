@@ -29,12 +29,11 @@ export const Primary: Story = {};
 export const AllVariants: Story = {
 	render: () => (
 		<div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center" }}>
-			<Button variant="primary">Primär</Button>
-			<Button variant="secondary">Sekundär</Button>
-			<Button variant="outline">Tertiär</Button>
-			<Button variant="secondary">Gedämpft</Button>
-			<Button variant="destructive">Löschen</Button>
-			<Button variant="ghost">Abbrechen</Button>
+			<Button variant="primary">Primary</Button>
+			<Button variant="secondary">Secondary</Button>
+			<Button variant="outline">Outline</Button>
+			<Button variant="destructive">Destructive</Button>
+			<Button variant="ghost">Ghost</Button>
 		</div>
 	),
 };
@@ -59,25 +58,22 @@ export const LoadingAndDisabled: Story = {
 	render: () => (
 		<div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center" }}>
 			<Button variant="primary" loading>
-				Wird gespeichert...
+				Saving...
 			</Button>
 			<Button variant="primary" disabled>
-				Deaktiviert
+				Primary
 			</Button>
 			<Button variant="secondary" disabled>
-				Deaktiviert
+				Secondary
 			</Button>
 			<Button variant="outline" disabled>
-				Deaktiviert
-			</Button>
-			<Button variant="secondary" disabled>
-				Deaktiviert
+				Outline
 			</Button>
 			<Button variant="destructive" disabled>
-				Deaktiviert
+				Destructive
 			</Button>
 			<Button variant="ghost" disabled>
-				Deaktiviert
+				Ghost
 			</Button>
 		</div>
 	),

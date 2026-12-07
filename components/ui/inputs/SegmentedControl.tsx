@@ -15,5 +15,5 @@ import styles from "@/components/styles/ui/inputs/SegmentedControl.module.css";
  * @returns A styled Mantine `SegmentedControl`.
  */
 export const SegmentedControl: React.FC<SegmentedControlProps> = ({ ...props }) => {
-	return <MantineSegmentedControl classNames={{ root: styles.segmentedControl, control: styles.control, input: styles.input, label: styles.label, indicator: styles.indicator, innerLabel: styles.innerLabel }} {...props} />;
+	return <MantineSegmentedControl classNames={{ root: styles.segmentedControl, control: styles.control, input: styles.input, label: styles.label, indicator: styles.indicator, innerLabel: styles.innerLabel }} radius="md" {...props} />;
 };

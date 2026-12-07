@@ -8,8 +8,16 @@ import { Button, Icon } from "@/components";
 
 import { useEntryEditLock, type EntryEditLockInfo } from "../hooks/useEntryEditLock";
 
+import styles from "@/components/styles/ui/menu/Menu.module.css";
+
 import type { IconProps } from "@/components/ui/icons/types";
 
+/**
+ * Builds the German explanation shown in the lock popover for a given lock state.
+ *
+ * @param lock - Lock info from {@link useEntryEditLock}. `holderName` falls back to `"Jemand"` and `since` to `"--:--"` when `null`.
+ * @returns The description for `busy`, `idle` and `self`; an empty string for `free`.
+ */
 export function formatLockDescription(lock: EntryEditLockInfo): string {
 	const name = lock.holderName || "Jemand";
 	const since = lock.since || "--:--";
@@ -25,6 +33,14 @@ export function formatLockDescription(lock: EntryEditLockInfo): string {
 	}
 }
 
+/**
+ * Props for {@link EditLockMenuItem}.
+ *
+ * @property entryId      - `time_entry.id` whose soft edit lock is observed.
+ * @property defaultLabel - Label shown when the entry is `free` (and while `busy`).
+ * @property defaultIcon  - Icon name shown when the entry is `free` or locked by `self`.
+ * @property onTrigger    - Called when the item is activated; not called while `busy`.
+ */
 export interface EditLockMenuItemProps {
 	entryId: string;
 	defaultLabel: string;
@@ -56,7 +72,7 @@ export function EditLockMenuItem({ entryId, defaultLabel, defaultIcon, onTrigger
 
 	if (lock.state === "free") {
 		return (
-			<Menu.Item leftSection={<Icon name={defaultIcon} size={18} />} onClick={onTrigger}>
+			<Menu.Item className={styles.item} leftSection={<Icon name={defaultIcon} size={18} />} onClick={onTrigger}>
 				{defaultLabel}
 			</Menu.Item>
 		);
@@ -149,7 +165,7 @@ export function EntryEditLockIcon({ entryId, size = 14 }: { entryId: string; siz
 	return (
 		<Tooltip label={label} position="top" withArrow multiline maw={260}>
 			<span aria-label={label} style={{ display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
-				<Icon name={iconName} size={size} color="var(--theme--muted-foreground)" />
+				<Icon name={iconName} size={size} />
 			</span>
 		</Tooltip>
 	);

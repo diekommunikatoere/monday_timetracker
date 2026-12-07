@@ -2,11 +2,11 @@
 	background-color: var(--theme--background);
 	--table-border-color: var(--theme--border);
 	--table-highlight-on-hover-color: var(--theme--accent);
-	--table-hover-color: var(--theme--accent);
+	--table-hover-color: light-dark(var(--color--tertiary-200), var(--color--tertiary-700));
 	--table-striped-color: color-mix(in srgb, var(--theme--muted) 50%, transparent);
 
 	:where(tr)[data-hover] {
-		--tr-hover-bg: var(--theme--accent);
+		--tr-hover-bg: var(--table-hover-color);
 	}
 }
 
@@ -26,18 +26,26 @@
 	background-color: var(--theme--muted);
 
 	&:hover {
-		background-color: var(--theme--accent);
+		background-color: var(--table-hover-color);
 	}
 }
 
 .rowStriped {
-	background-color: color-mix(in srgb, var(--theme--muted) 50%, transparent);
+	background-color: var(--table-striped-color);
 }
 
 .selected {
 	background-color: var(--theme--selected);
 
 	&:hover {
-		background-color: color-mix(in srgb, var(--theme--selected) 88%, var(--theme--foreground));
+		background-color: light-dark(var(--color--secondary-300), var(--color--secondary-600));
+	}
+}
+
+.highlighted {
+	background-color: light-dark(var(--color--secondary-50), var(--color--secondary-900));
+
+	&:hover {
+		background-color: light-dark(var(--color--secondary-100), var(--color--secondary-800));
 	}
 }

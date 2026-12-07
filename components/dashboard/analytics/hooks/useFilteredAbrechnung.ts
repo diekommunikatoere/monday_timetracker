@@ -29,6 +29,17 @@ export interface AbrechnungBoardOption {
 	name: string;
 }
 
+/**
+ * Return value of {@link useFilteredAbrechnung}: the visible table rows plus the
+ * option lists and counters the Abrechnung toolbar needs.
+ *
+ * @property rows                - Flattened, filtered and sorted budget-item rows (fresh objects, never store references).
+ * @property boardOptions        - Budget boards for the Budget-Board `Select`; derived from the unfiltered `activeBoards`.
+ * @property statusOptions       - Budget-item statuses for the "Budget-Status" `Select`.
+ * @property linkedStatusOptions - Linked-item (job-board) statuses for the "Projekt-Status" `Select`.
+ * @property hasActiveFilters    - Whether any toolbar filter is set.
+ * @property matchCount          - Number of rows after filtering.
+ */
 export interface UseFilteredAbrechnungResult {
 	/**
 	 * `activeBoards` flattened to one row per budget item (see {@link AbrechnungTableRow}),

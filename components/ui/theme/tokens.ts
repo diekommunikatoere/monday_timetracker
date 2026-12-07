@@ -23,7 +23,8 @@ const lightRoles = {
 	"--theme--background": WHITE,
 	"--theme--foreground": ramp("tertiary", 900),
 
-	"--theme--card": ramp("tertiary", 50),
+	"--theme--surface": ramp("tertiary", 50),
+	"--theme--card": ramp("tertiary", 100),
 	"--theme--card-foreground": "var(--theme--foreground)",
 	"--theme--popover": WHITE,
 	"--theme--popover-foreground": "var(--theme--foreground)",
@@ -53,7 +54,7 @@ const lightRoles = {
 	"--theme--warning-subtle": ramp("secondary", 100),
 	"--theme--warning-subtle-foreground": ramp("secondary", 950),
 
-	"--theme--selected": ramp("secondary", 100),
+	"--theme--selected": ramp("secondary", 200),
 
 	"--theme--border": ramp("tertiary", 200),
 	"--theme--input": ramp("tertiary", 500),
@@ -67,6 +68,7 @@ const darkRoles: typeof lightRoles = {
 	"--theme--background": BLACK,
 	"--theme--foreground": ramp("tertiary", 100),
 
+	"--theme--surface": ramp("tertiary", 950),
 	"--theme--card": ramp("tertiary", 900),
 	"--theme--card-foreground": "var(--theme--foreground)",
 	"--theme--popover": ramp("tertiary", 900),
@@ -74,18 +76,18 @@ const darkRoles: typeof lightRoles = {
 
 	"--theme--primary": "var(--color--primary)",
 	"--theme--primary-foreground": WHITE,
-	"--theme--secondary": ramp("tertiary", 800),
+	"--theme--secondary": ramp("tertiary", 700),
 	"--theme--secondary-foreground": "var(--theme--foreground)",
 	"--theme--muted": ramp("tertiary", 800),
 	"--theme--muted-foreground": ramp("tertiary", 300),
 	"--theme--accent": ramp("tertiary", 800),
 	"--theme--accent-foreground": "var(--theme--foreground)",
 
-	"--theme--destructive": ramp("error", 500),
+	"--theme--destructive": ramp("error", 600),
 	"--theme--destructive-foreground": WHITE,
 	"--theme--success": ramp("success", 500),
 	"--theme--success-foreground": WHITE,
-	"--theme--warning": "var(--color--secondary)",
+	"--theme--warning": ramp("secondary", 500),
 	"--theme--warning-foreground": ramp("tertiary", 950),
 
 	"--theme--primary-subtle": ramp("primary", 800),
@@ -97,7 +99,7 @@ const darkRoles: typeof lightRoles = {
 	"--theme--warning-subtle": ramp("secondary", 800),
 	"--theme--warning-subtle-foreground": ramp("secondary", 50),
 
-	"--theme--selected": ramp("secondary", 900),
+	"--theme--selected": ramp("secondary", 800),
 
 	"--theme--border": ramp("tertiary", 600),
 	"--theme--input": ramp("tertiary", 500),

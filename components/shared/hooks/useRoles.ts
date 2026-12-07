@@ -32,9 +32,10 @@ export interface UseRolesOptions {
 
 /**
  * Shared fetch for the selectable billing `role`s, used by every role `Select`
- * across the app (dashboard `TaskItemSelector`, sidebar `ItemManualEntryModal`).
+ * across the app (`SaveTimerModal`, `EditTimeEntryModal`, `EditDraftEntryModal`,
+ * `ManualTimeEntryModal`, sidebar `ItemManualEntryModal`).
  *
- * Centralizing this hook is the fix for a real bug: the two call sites used to
+ * Centralizing this hook is the fix for a real bug: two call sites used to
  * run independent `useQuery(["roles"])` calls with different `queryFn`s — one
  * filtered inactive roles and sorted, the other did neither — so the sidebar
  * dropdown was unsorted and included inactive roles while the dashboard wasn't.

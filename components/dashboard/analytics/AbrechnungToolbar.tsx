@@ -134,19 +134,7 @@ export default function AbrechnungToolbar({ boardOptions, statusOptions, linkedS
 						<Select placeholder="Budget-Board" data={boardOptions.map((b) => ({ value: b.id, label: b.name }))} value={filters.boardId} onChange={(value) => setFilter({ boardId: value })} clearable />
 						<Select placeholder="Budget-Status" data={statusOptions.map((s) => ({ value: s.id, label: s.name }))} value={filters.status} onChange={(value) => setFilter({ status: value })} clearable />
 						<Select placeholder="Projekt-Status" data={linkedStatusOptions.map((s) => ({ value: s.id, label: s.name }))} value={filters.linkedStatus} onChange={(value) => setFilter({ linkedStatus: value })} clearable />
-						<DatePicker
-							type="range"
-							allowSingleDateInRange
-							placeholder="Zeitraum wählen"
-							value={dateRangeInput}
-							onChange={setDateRangeInput}
-							valueFormat="DD.MM.YYYY"
-							clearable
-							leftSection={<Icon name="date_range" size={18} color="var(--theme--muted-foreground)" />}
-							leftSectionPointerEvents="none"
-							highlightToday
-							withWeekNumbers
-						/>
+						<DatePicker type="range" allowSingleDateInRange placeholder="Zeitraum wählen" value={dateRangeInput} onChange={setDateRangeInput} valueFormat="DD.MM.YYYY" clearable leftSection={<Icon name="date_range" size={18} />} leftSectionPointerEvents="none" highlightToday withWeekNumbers />
 						<NumberInput placeholder="Auslastung in % von" suffix=" %" min={0} allowNegative={false} clampBehavior="none" value={filters.utilizationMin ?? ""} onChange={(value) => setFilter({ utilizationMin: value === "" ? null : Number(value) })} />
 						<NumberInput placeholder="Auslastung in % bis" suffix=" %" min={0} allowNegative={false} clampBehavior="none" value={filters.utilizationMax ?? ""} onChange={(value) => setFilter({ utilizationMax: value === "" ? null : Number(value) })} />
 					</div>

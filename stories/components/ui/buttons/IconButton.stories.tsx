@@ -15,7 +15,7 @@ const meta: Meta<typeof IconButton> = {
 	argTypes: {
 		variant: {
 			control: "select",
-			options: ["primary", "outline", "secondary", "muted", "ghost", "destructive"],
+			options: ["primary", "secondary", "outline", "muted", "ghost", "destructive"],
 		},
 		size: {
 			control: "select",
@@ -40,14 +40,11 @@ export const Variants: Story = {
 			<IconButton variant="primary" aria-label="Starten">
 				<Icon name="play_arrow" size={18} filled />
 			</IconButton>
-			<IconButton variant="outline" aria-label="Schließen">
-				<Icon name="close" size={18} />
-			</IconButton>
 			<IconButton variant="secondary" aria-label="Pausieren">
 				<Icon name="pause" size={18} />
 			</IconButton>
-			<IconButton variant="secondary" aria-label="Farbschema wechseln">
-				<Icon name="light_mode" size={18} />
+			<IconButton variant="outline" aria-label="Schließen">
+				<Icon name="close" size={18} />
 			</IconButton>
 			<IconButton variant="ghost" aria-label="Farbschema wechseln">
 				<Icon name="light_mode" size={18} />
@@ -65,14 +62,11 @@ export const Disabled: Story = {
 			<IconButton variant="primary" disabled aria-label="Starten">
 				<Icon name="play_arrow" size={18} filled />
 			</IconButton>
-			<IconButton variant="outline" disabled aria-label="Schließen">
-				<Icon name="close" size={18} />
-			</IconButton>
 			<IconButton variant="secondary" disabled aria-label="Pausieren">
 				<Icon name="pause" size={18} />
 			</IconButton>
-			<IconButton variant="secondary" disabled aria-label="Farbschema wechseln">
-				<Icon name="light_mode" size={18} />
+			<IconButton variant="outline" disabled aria-label="Schließen">
+				<Icon name="close" size={18} />
 			</IconButton>
 			<IconButton variant="ghost" disabled aria-label="Farbschema wechseln">
 				<Icon name="light_mode" size={18} />

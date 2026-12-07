@@ -1,0 +1,27 @@
+.dropdown {
+	background-color: var(--theme--popover);
+	--popover-border-color: var(--theme--border);
+}
+
+.item {
+	cursor: pointer;
+
+	&:hover,
+	&[data-checked]:hover,
+	&:focus,
+	&[data-menu-active]:where(:not(:disabled, [data-disabled])) {
+		--menu-item-hover: color-mix(in srgb, var(--theme--secondary) 70%, var(--theme--background));
+		outline-offset: 0;
+	}
+
+	&.destructive {
+		color: var(--theme--destructive);
+
+		&:hover,
+		&[data-checked]:hover,
+		&:focus,
+		&[data-menu-active]:where(:not(:disabled, [data-disabled])) {
+			--menu-item-hover: color-mix(in srgb, var(--theme--destructive) 20%, transparent);
+		}
+	}
+}

@@ -73,8 +73,8 @@ label {
 	display: block;
 	width: 100%;
 	color: var(--theme--foreground);
-	font-size: var(--input-label-size, var(--mantine-font-size-sm));
-	line-height: var(--mantine-line-height);
+	font-size: var(--font--size-sm);
+	line-height: var(--font--line-height-sm);
 }
 
 .dropdown {

@@ -2,6 +2,13 @@ import { Flex } from "@mantine/core";
 
 import { Button } from "@/components";
 
+/**
+ * Full-viewport error screen with a "Seite neu laden" button that reloads the page.
+ *
+ * @param props         - Component props.
+ * @param props.message - Error text to show; falls back to a generic German message when empty.
+ * @returns A centered error message with a reload button.
+ */
 export default function ErrorState({ message }: { message: string }) {
 	return (
 		<Flex direction="column" align="center" justify="center" gap="lg" p="md" style={{ minHeight: "100vh", textAlign: "center" }}>

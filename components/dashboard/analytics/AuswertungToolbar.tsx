@@ -74,16 +74,7 @@ export default function AuswertungToolbar() {
 		<div className={classes.container}>
 			<div className={classes.toolbar}>
 				<div className={classes.searchGroup}>
-					<Input
-						placeholder="Mitarbeiter suchen…"
-						value={searchInput}
-						onChange={(event) => setSearchInput(event.currentTarget.value)}
-						leftSection={<Icon name="search" size={16} color="var(--theme--muted-foreground)" />}
-						leftSectionPointerEvents="none"
-						clearable
-						onClear={() => setSearchInput("")}
-						clearButtonLabel="Suche löschen"
-					/>
+					<Input placeholder="Mitarbeiter suchen…" value={searchInput} onChange={(event) => setSearchInput(event.currentTarget.value)} leftSection={<Icon name="search" size={16} />} leftSectionPointerEvents="none" clearable onClear={() => setSearchInput("")} clearButtonLabel="Suche löschen" />
 				</div>
 				<div className={classes.weekNav}>
 					<Switch size="sm" label="Inaktive Benutzer einbeziehen" checked={filters.includeInactive} onChange={(event) => setFilter({ includeInactive: event.currentTarget.checked })} />
@@ -102,7 +93,7 @@ export default function AuswertungToolbar() {
 								<Icon name="date_range" size={21} />
 							</IconButton>
 						</Popover.Target>
-						<Popover.Dropdown styles={{ dropdown: { backgroundColor: "var(--theme--card)" } }}>
+						<Popover.Dropdown>
 							<MantineCalendar
 								value={null}
 								onChange={(value) => {
