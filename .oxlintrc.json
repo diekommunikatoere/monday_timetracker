@@ -1,5 +1,7 @@
 {
 	"plugins": ["react", "nextjs", "import", "typescript", "jsx-a11y"],
+	// Local rules for conventions TypeScript can't enforce (see lint/design-system.mjs).
+	"jsPlugins": ["./lint/design-system.mjs"],
 	"categories": {
 		"correctness": "error",
 		"suspicious": "warn"
@@ -17,7 +19,9 @@
 		"eslint/no-underscore-dangle": "off",
 		// Was "warn" under eslint-config-next; keep that severity so lint stays green
 		// while the 12 pre-existing violations get worked through.
-		"react-hooks/exhaustive-deps": "warn"
+		"react-hooks/exhaustive-deps": "warn",
+		// Mantine's `variant` type accepts any string; only these are styled (Button.module.css).
+		"design-system/button-variant": "error"
 	},
 	"ignorePatterns": ["types/database/database.ts", "storybook-static/**"]
 }
