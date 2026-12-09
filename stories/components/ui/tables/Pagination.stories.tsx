@@ -1,6 +1,5 @@
+import { Pagination } from "@mantine/core";
 import { useState } from "react";
-
-import { Pagination } from "@/components/ui/tables/Pagination";
 
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 

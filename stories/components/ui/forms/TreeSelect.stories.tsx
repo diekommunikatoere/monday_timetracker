@@ -1,6 +1,5 @@
+import { TreeSelect } from "@mantine/core";
 import { useState } from "react";
-
-import { TreeSelect } from "@/components/ui/forms/TreeSelect";
 
 import type { TreeNodeData } from "@mantine/core";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
@@ -65,11 +64,10 @@ export const Interactive: Story = {
 	render: () => <InteractiveTreeSelectDemo />,
 };
 
-export const ValidationAndDisabled: Story = {
+export const ErrorAndDisabled: Story = {
 	render: () => (
 		<div style={{ display: "flex", flexDirection: "column", gap: "16px", maxWidth: "420px" }}>
-			<TreeSelect label="Fehler mit Standardtext (error={true})" placeholder="Aufgabe auswählen" data={SAMPLE_TREE_DATA} validationState="error" error />
-			<TreeSelect label="Fehler mit eigenem Text" placeholder="Aufgabe auswählen" data={SAMPLE_TREE_DATA} validationState="error" error="Bitte ordne den Zeiteintrag einer Aufgabe zu." />
+			<TreeSelect label="Fehler" placeholder="Aufgabe auswählen" data={SAMPLE_TREE_DATA} error="Bitte ordne den Zeiteintrag einer Aufgabe zu." />
 			<TreeSelect label="Deaktiviert" data={SAMPLE_TREE_DATA} value="item:201" disabled />
 		</div>
 	),

@@ -1,6 +1,6 @@
+import { TimeInput } from "@mantine/dates";
 import { useState } from "react";
 
-import { TimeInput } from "@/components/ui/forms/TimeInput";
 import { Icon } from "@/components/ui/icons/Icon";
 
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
@@ -26,12 +26,6 @@ const meta: Meta<typeof TimeInput> = {
 		defaultValue: "01:30",
 		disabled: false,
 	},
-	argTypes: {
-		validationState: {
-			control: "select",
-			options: [undefined, "error", "warning", "success"],
-		},
-	},
 };
 
 export default meta;
@@ -49,11 +43,10 @@ export const StartAndEndPair: Story = {
 	render: () => <ControlledTimeInputDemo />,
 };
 
-export const ValidationAndDisabled: Story = {
+export const ErrorAndDisabled: Story = {
 	render: () => (
 		<div style={{ display: "flex", flexDirection: "column", gap: "16px", maxWidth: "240px" }}>
-			<TimeInput label="Fehler mit Standardtext (error={true})" defaultValue="00:00" validationState="error" error />
-			<TimeInput label="Fehler mit eigenem Text" defaultValue="18:00" validationState="error" error="Endzeit muss nach der Startzeit liegen." />
+			<TimeInput label="Fehler" defaultValue="18:00" error="Endzeit muss nach der Startzeit liegen." />
 			<TimeInput label="Deaktiviert" defaultValue="02:15" disabled />
 		</div>
 	),

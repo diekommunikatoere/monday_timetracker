@@ -1,11 +1,12 @@
-import { IconButton } from "@/components/ui/buttons/IconButton";
+import { ActionIcon } from "@mantine/core";
+
 import { Icon } from "@/components/ui/icons/Icon";
 
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-const meta: Meta<typeof IconButton> = {
-	title: "UI/Buttons/IconButton",
-	component: IconButton,
+const meta: Meta<typeof ActionIcon> = {
+	title: "UI/Buttons/ActionIcon",
+	component: ActionIcon,
 	tags: ["autodocs"],
 	args: {
 		variant: "primary",
@@ -23,35 +24,35 @@ const meta: Meta<typeof IconButton> = {
 		},
 	},
 	render: (args) => (
-		<IconButton aria-label="Timer starten" {...args}>
+		<ActionIcon aria-label="Timer starten" {...args}>
 			<Icon name="play_arrow" size={18} filled />
-		</IconButton>
+		</ActionIcon>
 	),
 };
 
 export default meta;
-type Story = StoryObj<typeof IconButton>;
+type Story = StoryObj<typeof ActionIcon>;
 
 export const Playground: Story = {};
 
 export const Variants: Story = {
 	render: () => (
 		<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-			<IconButton variant="primary" aria-label="Starten">
+			<ActionIcon variant="primary" aria-label="Starten">
 				<Icon name="play_arrow" size={18} filled />
-			</IconButton>
-			<IconButton variant="secondary" aria-label="Pausieren">
+			</ActionIcon>
+			<ActionIcon variant="secondary" aria-label="Pausieren">
 				<Icon name="pause" size={18} />
-			</IconButton>
-			<IconButton variant="outline" aria-label="Schließen">
+			</ActionIcon>
+			<ActionIcon variant="outline" aria-label="Schließen">
 				<Icon name="close" size={18} />
-			</IconButton>
-			<IconButton variant="ghost" aria-label="Farbschema wechseln">
+			</ActionIcon>
+			<ActionIcon variant="ghost" aria-label="Farbschema wechseln">
 				<Icon name="light_mode" size={18} />
-			</IconButton>
-			<IconButton variant="destructive" aria-label="Aktionen">
+			</ActionIcon>
+			<ActionIcon variant="destructive" aria-label="Aktionen">
 				<Icon name="more_vert" size={18} />
-			</IconButton>
+			</ActionIcon>
 		</div>
 	),
 };
@@ -59,21 +60,21 @@ export const Variants: Story = {
 export const Disabled: Story = {
 	render: () => (
 		<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-			<IconButton variant="primary" disabled aria-label="Starten">
+			<ActionIcon variant="primary" disabled aria-label="Starten">
 				<Icon name="play_arrow" size={18} filled />
-			</IconButton>
-			<IconButton variant="secondary" disabled aria-label="Pausieren">
+			</ActionIcon>
+			<ActionIcon variant="secondary" disabled aria-label="Pausieren">
 				<Icon name="pause" size={18} />
-			</IconButton>
-			<IconButton variant="outline" disabled aria-label="Schließen">
+			</ActionIcon>
+			<ActionIcon variant="outline" disabled aria-label="Schließen">
 				<Icon name="close" size={18} />
-			</IconButton>
-			<IconButton variant="ghost" disabled aria-label="Farbschema wechseln">
+			</ActionIcon>
+			<ActionIcon variant="ghost" disabled aria-label="Farbschema wechseln">
 				<Icon name="light_mode" size={18} />
-			</IconButton>
-			<IconButton variant="destructive" disabled aria-label="Aktionen">
+			</ActionIcon>
+			<ActionIcon variant="destructive" disabled aria-label="Aktionen">
 				<Icon name="more_vert" size={18} />
-			</IconButton>
+			</ActionIcon>
 		</div>
 	),
 };
@@ -81,21 +82,21 @@ export const Disabled: Story = {
 export const SizesAndDisabled: Story = {
 	render: () => (
 		<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-			<IconButton variant="primary" size="xs" aria-label="Sehr klein">
+			<ActionIcon variant="primary" size="xs" aria-label="Sehr klein">
 				<Icon name="edit" size={14} />
-			</IconButton>
-			<IconButton variant="primary" size="sm" aria-label="Klein">
+			</ActionIcon>
+			<ActionIcon variant="primary" size="sm" aria-label="Klein">
 				<Icon name="edit" size={16} />
-			</IconButton>
-			<IconButton variant="primary" size="md" aria-label="Mittel">
+			</ActionIcon>
+			<ActionIcon variant="primary" size="md" aria-label="Mittel">
 				<Icon name="edit" size={18} />
-			</IconButton>
-			<IconButton variant="primary" size="lg" aria-label="Groß">
+			</ActionIcon>
+			<ActionIcon variant="primary" size="lg" aria-label="Groß">
 				<Icon name="edit" size={22} />
-			</IconButton>
-			<IconButton variant="primary" size="xl" aria-label="Sehr groß">
+			</ActionIcon>
+			<ActionIcon variant="primary" size="xl" aria-label="Sehr groß">
 				<Icon name="edit" size={26} />
-			</IconButton>
+			</ActionIcon>
 		</div>
 	),
 };

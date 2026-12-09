@@ -1,4 +1,5 @@
-import { Button } from "@/components/ui/buttons/Button";
+import { Button } from "@mantine/core";
+
 import { Icon } from "@/components/ui/icons/Icon";
 
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
@@ -41,13 +42,13 @@ export const AllVariants: Story = {
 export const WithIcons: Story = {
 	render: () => (
 		<div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center" }}>
-			<Button variant="primary" iconLeft={<Icon name="add" size={18} />}>
+			<Button variant="primary" leftSection={<Icon name="add" size={18} />}>
 				Manueller Eintrag
 			</Button>
-			<Button variant="secondary" iconRight={<Icon name="chevron_right" size={18} />}>
+			<Button variant="secondary" rightSection={<Icon name="chevron_right" size={18} />}>
 				Weiter
 			</Button>
-			<Button variant="destructive" iconLeft={<Icon name="delete" size={18} />}>
+			<Button variant="destructive" leftSection={<Icon name="delete" size={18} />}>
 				Auswahl löschen
 			</Button>
 		</div>

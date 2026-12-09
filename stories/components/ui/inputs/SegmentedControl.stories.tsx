@@ -1,7 +1,7 @@
+import { SegmentedControl } from "@mantine/core";
 import { useState } from "react";
 
 import { Icon } from "@/components/ui/icons/Icon";
-import { SegmentedControl } from "@/components/ui/inputs/SegmentedControl";
 
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
@@ -9,7 +9,7 @@ function ControlledSegmentedControl({ disabled = false }: { disabled?: boolean }
 	const [value, setValue] = useState("table");
 
 	return (
-		<SegmentedControl
+		<SegmentedControl<string>
 			value={value}
 			onChange={setValue}
 			disabled={disabled}
