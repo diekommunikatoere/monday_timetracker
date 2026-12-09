@@ -1,5 +1,23 @@
-.modal {
-	/* Modal root styling */
+/* Modal parts, registered in components/ui/theme/theme.ts. */
+
+.root {
+	/* Mantine paints the content and the sticky header with --mantine-color-body. */
 	--mantine-color-body: var(--theme--popover);
 	--paper-border-color: var(--theme--border);
+}
+
+.header {
+	border-bottom: 1px solid var(--theme--border);
+}
+
+.title {
+	font-weight: 600;
+	font-size: var(--mantine-font-size-lg);
+	color: var(--theme--foreground);
+}
+
+/* Mantine drops the body's top padding when a header precedes it. The header border
+   needs the gap back. `:not(:only-child)` outranks Mantine's `:where(...)` rule. */
+.body:not(:only-child) {
+	padding-top: var(--mb-padding, var(--mantine-spacing-md));
 }

@@ -1,32 +1,24 @@
-.date-picker {
-	/* Base date picker styling */
-	--input-bg: var(--theme--background);
-	--input-bd: var(--theme--input);
-	color: var(--theme--foreground);
+/* DatePickerInput parts, registered in components/ui/theme/theme.ts. */
 
-	&:disabled,
-	&[data-disabled="true"] {
-		--input-disabled-bg: var(--theme--muted);
-		--input-disabled-bd: var(--theme--border);
-		color: var(--theme--muted-foreground);
+/* Mantine draws a border around today's date when `highlightToday` is set. */
+.day[data-today] {
+	border-color: var(--theme--border);
+	position: relative;
+
+	&::before {
+		content: "";
+		position: absolute;
+		top: 2px;
+		right: 2px;
+		width: 4px;
+		height: 4px;
+		background-color: var(--theme--primary);
+		border-radius: 100%;
 	}
 
-	.mantine-DatePickerInput-datePickerRoot {
-		background-color: var(--theme--popover);
-		border-radius: var(--border-radius--sm);
+	&[data-selected]::before {
+		background-color: white;
 	}
-}
-
-.date-picker--error {
-	border-color: var(--theme--destructive);
-}
-
-.date-picker--warning {
-	border-color: var(--theme--warning);
-}
-
-.date-picker--success {
-	border-color: var(--theme--success);
 }
 
 .dropdown {

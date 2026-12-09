@@ -1,6 +1,8 @@
+import { Textarea } from "@mantine/core";
 import { useState } from "react";
+import { expect } from "storybook/test";
 
-import { Input, Textarea } from "@/components/ui/forms/Input";
+import { Input } from "@/components/ui/forms/Input";
 
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
@@ -23,12 +25,6 @@ const meta: Meta<typeof Input> = {
 		placeholder: "Tätigkeit beschreiben...",
 		disabled: false,
 	},
-	argTypes: {
-		validationState: {
-			control: "select",
-			options: [undefined, "error", "warning", "success"],
-		},
-	},
 };
 
 export default meta;
@@ -44,16 +40,22 @@ export const Default: Story = {
 
 export const Clearable: Story = {
 	render: () => <ClearableInputDemo />,
+	play: async ({ canvas, userEvent }) => {
+		const input = canvas.getByLabelText("Kommentar");
+		await expect(input).toHaveValue("Konzeption Landingpage");
+
+		await userEvent.click(canvas.getByRole("button", { name: "Eingabe löschen" }));
+
+		await expect(input).toHaveValue("");
+		await expect(canvas.queryByRole("button", { name: "Eingabe löschen" })).not.toBeInTheDocument();
+	},
 };
 
-export const ValidationStates: Story = {
+export const States: Story = {
 	render: () => (
 		<div style={{ display: "flex", flexDirection: "column", gap: "16px", maxWidth: "360px" }}>
 			<Input label="Standard" defaultValue="Abstimmung im Team" />
-			<Input label="Erfolg (success)" validationState="success" defaultValue="Freigegeben" />
-			<Input label="Warnung (warning)" validationState="warning" defaultValue="Ohne Aufgabenbezug" />
-			<Input label="Fehler mit Standardtext (error={true})" validationState="error" error />
-			<Input label="Fehler mit eigenem Text" validationState="error" error="Bitte gib einen Kommentar ein." />
+			<Input label="Fehler" defaultValue="" error="Bitte gib einen Kommentar ein." />
 			<Input label="Deaktiviert" defaultValue="Gesperrter Wert" disabled />
 		</div>
 	),
@@ -63,7 +65,8 @@ export const MultilineTextarea: Story = {
 	render: () => (
 		<div style={{ display: "flex", flexDirection: "column", gap: "16px", maxWidth: "420px" }}>
 			<Textarea label="Beschreibung" placeholder="Details zum Zeiteintrag..." rows={3} defaultValue="Frontend-Komponenten in Storybook isoliert und Farbschemata geprüft." />
-			<Textarea label="Pflichtfeld mit Fehler" placeholder="Kommentar eingeben..." rows={3} validationState="error" error />
+			<Textarea label="Pflichtfeld mit Fehler" placeholder="Kommentar eingeben..." rows={3} error="Bitte gib eine Beschreibung ein." />
+			<Textarea label="Deaktiviert" rows={3} defaultValue="Gesperrter Wert" disabled />
 		</div>
 	),
 };

@@ -2,15 +2,10 @@
 	background-color: var(--theme--surface);
 	border: 1px solid var(--theme--border);
 }
-.control {
-}
-
-.input {
-}
 
 .label {
-	&:not([data-active="true"]) {
-		cursor: pointer;
+	&[data-active="true"] {
+		cursor: default;
 	}
 
 	&[data-disabled="true"] .innerLabel {
@@ -19,7 +14,7 @@
 }
 
 .indicator {
-	background-color: var(--theme--accent);
+	background-color: var(--theme--secondary);
 	box-shadow: var(--box-shadow--xs);
 }
 

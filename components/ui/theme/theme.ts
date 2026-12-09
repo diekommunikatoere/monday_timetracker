@@ -2,8 +2,25 @@
 // Shared Mantine theme configuration consumed by both RootLayout and Storybook.
 
 import { createTheme } from "@mantine/core";
+/* Mantine component imports */
+import { Button, ActionIcon, SegmentedControl, Pagination, Input, Select, TreeSelect, Switch, Modal, Card } from "@mantine/core";
+import { type InputClearButtonProps } from "@mantine/core";
+import { DatePickerInput } from "@mantine/dates";
+import { createElement } from "react";
 
+import { Icon } from "../icons/Icon";
 import { brand, palette, toMantineTuple } from "./palette";
+
+/* Custom style imports */
+import buttonClasses from "@/components/styles/ui/buttons/Button.module.css";
+import datePickerClasses from "@/components/styles/ui/forms/DatePicker.module.css";
+import inputClass from "@/components/styles/ui/forms/Input.module.css";
+import selectClasses from "@/components/styles/ui/forms/Select.module.css";
+import treeSelectClasses from "@/components/styles/ui/forms/TreeSelect.module.css";
+import segementedControlClasses from "@/components/styles/ui/inputs/SegmentedControl.module.css";
+import cardClasses from "@/components/styles/ui/layout/Card.module.css";
+import modalClasses from "@/components/styles/ui/modals/Modal.module.css";
+import paginationClasses from "@/components/styles/ui/tables/Pagination.module.css";
 
 const primary = toMantineTuple(palette.primary, [6, brand.primary]);
 const secondary = toMantineTuple(palette.secondary);
@@ -48,4 +65,57 @@ export const theme = createTheme({
 	},
 	defaultRadius: "sm",
 	other: {},
+	cursorType: "pointer",
+	components: {
+		Button: Button.extend({
+			classNames: { root: buttonClasses.button },
+			defaultProps: { variant: "primary", radius: "sm" },
+		}),
+		ActionIcon: ActionIcon.extend({
+			classNames: { root: buttonClasses.button },
+			defaultProps: { variant: "primary" },
+		}),
+		SegmentedControl: SegmentedControl.extend({
+			classNames: { root: segementedControlClasses.segmentedControl, label: segementedControlClasses.label, indicator: segementedControlClasses.indicator, innerLabel: segementedControlClasses.innerLabel },
+			defaultProps: { radius: "md" },
+		}),
+		Pagination: Pagination.extend({
+			classNames: { root: paginationClasses.pagination, control: paginationClasses.control, dots: paginationClasses.dots },
+			defaultProps: { radius: "sm" },
+		}),
+		Input: Input.extend({
+			classNames: { input: inputClass.input },
+		}),
+		InputClearButton: Input.ClearButton.extend({
+			defaultProps: {
+				variant: "secondary",
+				classNames: { root: buttonClasses.button },
+				// `icon` isn't in InputClearButtonProps, but Input.ClearButton forwards all props
+				// to CloseButton, which renders `icon` in place of its default X.
+				icon: createElement(Icon, { name: "close", size: 18 }),
+				style: { pointerEvents: "all" },
+			} as Partial<InputClearButtonProps>,
+		}),
+		Select: Select.extend({
+			classNames: { option: selectClasses.option, dropdown: selectClasses.dropdown },
+		}),
+		TreeSelect: TreeSelect.extend({
+			classNames: { option: treeSelectClasses.option, dropdown: selectClasses.dropdown },
+		}),
+		DatePickerInput: DatePickerInput.extend({
+			classNames: { day: datePickerClasses.day },
+			// The calendar dropdown is a Popover, not a DatePickerInput styles part. Note: a caller
+			// passing its own `popoverProps` replaces this default rather than merging with it.
+			defaultProps: { popoverProps: { classNames: { dropdown: datePickerClasses.dropdown } } },
+		}),
+		Modal: Modal.extend({
+			classNames: { root: modalClasses.root, header: modalClasses.header, title: modalClasses.title, body: modalClasses.body },
+		}),
+		Switch: Switch.extend({
+			defaultProps: { withThumbIndicator: false },
+		}),
+		Card: Card.extend({
+			classNames: { root: cardClasses.root, section: cardClasses.section },
+		}),
+	},
 });

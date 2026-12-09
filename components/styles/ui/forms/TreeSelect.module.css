@@ -1,18 +1,5 @@
-.tree-select {
-	/* Base tree-select styling */
-	--input-bg: var(--theme--background);
-	--input-bd: var(--theme--input);
-	color: var(--theme--foreground);
-
-	&:disabled,
-	&[data-disabled="true"] {
-		--input-disabled-bg: var(--theme--muted);
-		--input-disabled-bd: var(--theme--input);
-		color: var(--theme--foreground);
-	}
-}
-
-.selectOption {
+/* TreeSelect options, registered in components/ui/theme/theme.ts. The dropdown reuses Select's. */
+.option {
 	border-radius: var(--mantine-radius-sm);
 	padding-block: 0.25rem;
 
@@ -65,22 +52,4 @@
 			}
 		}
 	}
-}
-
-.selectDropdown {
-	background-color: var(--theme--popover);
-	border: 1px solid var(--theme--border);
-	border-radius: var(--mantine-radius-sm);
-}
-
-.tree-select--error {
-	--input-bd: var(--theme--destructive);
-}
-
-.tree-select--warning {
-	--input-bd: var(--theme--warning);
-}
-
-.tree-select--success {
-	--input-bd: var(--theme--success);
 }

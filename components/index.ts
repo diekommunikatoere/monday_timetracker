@@ -7,7 +7,7 @@ export * from "./ui/buttons/IconButton";
 export * from "./ui/buttons/IconLink";
 export * from "./ui/icons/Icon";
 
-export { Input, Textarea } from "./ui/forms/Input";
+export { Input } from "./ui/forms/Input";
 export { Select } from "./ui/forms/Select";
 export { TreeSelect } from "./ui/forms/TreeSelect";
 export { DatePicker } from "./ui/forms/DatePicker";
