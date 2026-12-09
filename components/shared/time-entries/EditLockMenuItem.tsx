@@ -1,10 +1,10 @@
 // components/shared/time-entries/EditLockMenuItem.tsx
 "use client";
 
-import { Flex, Menu, Popover, Text, Tooltip } from "@mantine/core";
+import { Button, Flex, Menu, Popover, Text, Tooltip } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 
-import { Button, Icon } from "@/components";
+import { Icon } from "@/components";
 
 import { useEntryEditLock, type EntryEditLockInfo } from "../hooks/useEntryEditLock";
 

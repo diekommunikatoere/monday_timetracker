@@ -2,9 +2,9 @@
 // Top bar of the monday item-sidebar widget: brand logo + "add time" button.
 "use client";
 
-import { Flex, Tooltip } from "@mantine/core";
+import { Button, Flex, Tooltip } from "@mantine/core";
 
-import { Logo, Button, Icon } from "@/components";
+import { Logo, Icon } from "@/components";
 import { APP_VERSION } from "@/lib/version";
 import { useUserStore } from "@/stores/userStore";
 

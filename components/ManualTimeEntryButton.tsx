@@ -1,9 +1,9 @@
 // components/ManualTimeEntryButton.tsx
 // Primary button that opens the manual time-entry modal.
 
-import { Tooltip } from "@mantine/core";
+import { ActionIcon, Tooltip } from "@mantine/core";
 
-import { IconButton, Icon } from "@/components";
+import { Icon } from "@/components";
 
 /**
  * A primary call-to-action button labelled "Zeit eintragen" ("Enter time")
@@ -18,9 +18,9 @@ import { IconButton, Icon } from "@/components";
 export default function ManualTimeEntryButton(props: { onClick: () => void }) {
 	return (
 		<Tooltip label="Manuell Zeit eintragen" position="top" withArrow>
-			<IconButton onClick={props.onClick} aria-label="Manuelle Zeiteingabe" aria-controls="manualTimeEntryModal" size="lg">
+			<ActionIcon onClick={props.onClick} aria-label="Manuelle Zeiteingabe" aria-controls="manualTimeEntryModal" size="lg">
 				<Icon name="add" size={18} weight="bold" />
-			</IconButton>
+			</ActionIcon>
 		</Tooltip>
 	);
 }

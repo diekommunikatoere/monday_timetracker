@@ -1,9 +1,9 @@
 "use client";
 
-import { Menu } from "@mantine/core";
+import { ActionIcon, Menu } from "@mantine/core";
 import { useState } from "react";
 
-import { IconButton, Icon } from "@/components";
+import { Icon } from "@/components";
 import { useUserStore } from "@/stores/userStore";
 import { TimeEntry } from "@/types/time-entry";
 
@@ -23,7 +23,7 @@ import styles from "@/components/styles/ui/menu/Menu.module.css";
  * @property onEdit      - Optional edit handler; only shown when the user has `canEdit` **and** the entry is `finalized` or `parked`. A plain field edit never changes `timer_state`, and that's only safe once a timer is fully detached — a `paused` entry is still live/segment-governed (`duration`/`end_time` are `NULL` until park or finalize recomputes them from segments), so it's deliberately excluded here; use `onSaveDraft` for it instead.
  * @property onDelete    - Optional delete handler; only shown when the user has `canDelete`.
  * @property onSaveDraft - Optional finalize handler; only shown (as "Speichern") for draft entries (`timer_state !== "finalized"`, i.e. `running`/`paused`/`parked`) when the user has `canEdit`.
- * @property style       - Optional inline style applied to the trigger `IconButton`.
+ * @property style       - Optional inline style applied to the trigger `ActionIcon`.
  */
 export interface TimeEntryRowMenuProps<T> {
 	entry: T;
@@ -74,9 +74,9 @@ export function TimeEntryRowMenu<T extends { id: string; user_id: string; timer_
 	return (
 		<Menu opened={opened} onChange={setOpened} width={180} position="bottom-end" offset={4} withArrow styles={{ arrow: { borderColor: "var(--theme--border)" }, dropdown: { backgroundColor: "var(--theme--popover)", borderColor: "var(--theme--border)", boxShadow: "var(--box-shadow--md)" } }}>
 			<Menu.Target>
-				<IconButton variant="secondary" size="sm" aria-label="Aktionen">
+				<ActionIcon variant="secondary" size="sm" aria-label="Aktionen">
 					<Icon name="more_vert" size={18} />
-				</IconButton>
+				</ActionIcon>
 			</Menu.Target>
 
 			<Menu.Dropdown>

@@ -1,10 +1,10 @@
 "use client";
 
-import { Center, Flex, Tooltip, Text } from "@mantine/core";
+import { ActionIcon, Center, Flex, SegmentedControl, Tooltip, Text } from "@mantine/core";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
-import { DashboardMenuButton, Icon, IconButton, Logo, SegmentedControl } from "@/components";
+import { DashboardMenuButton, Icon, Logo } from "@/components";
 import EmptyCommentConfirmationModal from "@/components/dashboard/EmptyCommentConfirmationModal";
 import SaveTimerModal from "@/components/dashboard/SaveTimerModal";
 import { ManualTimeEntryModal } from "@/components/features/timer";
@@ -103,7 +103,7 @@ export function TimerDashboardHeader() {
 				<Flex align="center" gap="xs">
 					{pathname === timeEntriesPath && (
 						<Tooltip label="Aktualisieren" position="top" withArrow>
-							<IconButton
+							<ActionIcon
 								variant="secondary"
 								aria-label="Aktualisieren"
 								loading={refreshing}
@@ -113,7 +113,7 @@ export function TimerDashboardHeader() {
 								}}
 							>
 								<Icon name="refresh" size={21} />
-							</IconButton>
+							</ActionIcon>
 						</Tooltip>
 					)}
 					<SegmentedControl

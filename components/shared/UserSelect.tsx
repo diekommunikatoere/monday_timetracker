@@ -1,9 +1,7 @@
 // components/shared/UserSelect.tsx
 "use client";
 
-import { Avatar, Group, Text, type ComboboxItem } from "@mantine/core";
-
-import { Select } from "@/components";
+import { Avatar, Group, Select, Text, type ComboboxItem } from "@mantine/core";
 
 import type { AssignableUser } from "./hooks/useAssignableUsers";
 

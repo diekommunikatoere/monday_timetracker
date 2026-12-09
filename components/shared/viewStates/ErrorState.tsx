@@ -1,6 +1,4 @@
-import { Flex } from "@mantine/core";
-
-import { Button } from "@/components";
+import { Button, Flex } from "@mantine/core";
 
 /**
  * Full-viewport error screen with a "Seite neu laden" button that reloads the page.

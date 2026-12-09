@@ -87,7 +87,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 					<span>{message}</span>
 					<Button
 						size="xs"
-						variant="light"
+						variant="outline"
 						onClick={() => {
 							action.onAction();
 							notifications.clean();

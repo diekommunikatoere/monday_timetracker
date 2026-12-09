@@ -1,9 +1,9 @@
 // components/features/timer/TimerDisplay.tsx
 "use client";
 
-import { Flex, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, Flex, Text, Tooltip } from "@mantine/core";
 
-import { Icon, IconButton } from "@/components";
+import { Icon } from "@/components";
 import { formatTime } from "@/lib/utils";
 
 import styles from "@/components/styles/features/timer/TimerDisplay.module.css";
@@ -38,9 +38,9 @@ export function TimerDisplay({ elapsedTime, status, onReset, disabled }: TimerDi
 	return (
 		<Flex className={styles.timerDisplay} direction="row" align="center" justify="center" gap={8}>
 			<Tooltip label="Timer zurücksetzen" position="top" withArrow>
-				<IconButton className={`timer--reset btn-reset ${styles.timerResetButton}`} onClick={onReset} size="lg" aria-label="Timer zurücksetzen" disabled={disabled}>
+				<ActionIcon className={`timer--reset btn-reset ${styles.timerResetButton}`} onClick={onReset} size="lg" aria-label="Timer zurücksetzen" disabled={disabled}>
 					<Icon name="restart_alt" size={24} />
-				</IconButton>
+				</ActionIcon>
 			</Tooltip>
 			<Text className={`${styles.timerTime} ${isActive ? styles.isActive : ""} ${isPaused ? styles.isPaused : ""}`}>{formatTime(elapsedTime)}</Text>
 		</Flex>

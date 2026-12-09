@@ -1,9 +1,7 @@
 // components/dashboard/DeleteConfirmationDialog.tsx
 "use client";
 
-import { Text, Group } from "@mantine/core";
-
-import { Button, Modal } from "@/components";
+import { Button, Text, Group, Modal } from "@mantine/core";
 
 /**
  * Props for {@link DeleteConfirmationDialog}.
@@ -30,38 +28,31 @@ interface DeleteConfirmationDialogProps {
  * only emits `onConfirm` / `onCancel`.
  *
  * @param props - {@link DeleteConfirmationDialogProps}.
- * @returns A `Modal` (from `@/components`) with confirm/cancel buttons, or the modal's empty close state.
+ * @returns A Mantine `Modal` with confirm/cancel buttons.
  */
 export default function DeleteConfirmationDialog({ show, onConfirm, onCancel, count, ownerName }: DeleteConfirmationDialogProps) {
 	return (
-		<Modal show={show} onClose={onCancel}>
-			<Modal.Header>
-				<Text size="lg" fw={600}>
-					Löschen bestätigen
-				</Text>
-			</Modal.Header>
-			<Modal.Body>
-				<Text size="sm" mb="md">
-					{ownerName ? (
-						<>Möchten Sie wirklich den Eintrag von {ownerName} löschen?</>
-					) : (
-						<>
-							Möchten Sie wirklich {count} {count === 1 ? "Eintrag" : "Einträge"} löschen?
-						</>
-					)}
-				</Text>
-				<Text size="xs" c="dimmed" mb="lg">
-					Sie haben 5 Sekunden Zeit, um die Löschung rückgängig zu machen.
-				</Text>
-				<Group justify="flex-end">
-					<Button variant="outline" onClick={onCancel}>
-						Abbrechen
-					</Button>
-					<Button color="red" onClick={onConfirm}>
-						Löschen
-					</Button>
-				</Group>
-			</Modal.Body>
+		<Modal opened={show} onClose={onCancel} title="Löschen bestätigen">
+			<Text size="sm" mb="md">
+				{ownerName ? (
+					<>Möchtest du wirklich den Eintrag von {ownerName} löschen?</>
+				) : (
+					<>
+						Möchtest du wirklich {count} {count === 1 ? "Eintrag" : "Einträge"} löschen?
+					</>
+				)}
+			</Text>
+			<Text size="xs" c="dimmed" mb="lg">
+				Du hast 5 Sekunden Zeit, um die Löschung rückgängig zu machen.
+			</Text>
+			<Group justify="flex-end">
+				<Button variant="outline" onClick={onCancel}>
+					Abbrechen
+				</Button>
+				<Button variant="destructive" onClick={onConfirm}>
+					Löschen
+				</Button>
+			</Group>
 		</Modal>
 	);
 }

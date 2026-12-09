@@ -1,9 +1,9 @@
 // components/features/timer/TimerControls.tsx
 "use client";
 
-import { Flex, Tooltip } from "@mantine/core";
+import { ActionIcon, Flex, Tooltip } from "@mantine/core";
 
-import { Icon, IconButton } from "@/components";
+import { Icon } from "@/components";
 
 import type { TimerControlsProps } from "@/types/timer.types";
 
@@ -12,7 +12,7 @@ import type { TimerControlsProps } from "@/types/timer.types";
  *
  * Pure / "dumb" component with **no store access**; all data and callbacks
  * arrive via props (typed by {@link TimerControlsProps}). It renders exactly
- * two `IconButton`s: a play/pause toggle (icon depends on {@link TimerStatus})
+ * two `ActionIcon`s: a play/pause toggle (icon depends on {@link TimerStatus})
  * and a save button that opens the save modal via `onSave`.
  *
  * Note: this component does **not** expose a save-as-draft action — that lives
@@ -46,14 +46,14 @@ export function TimerControls({ status, hasSession, hasComment, isSaving, onPlay
 	return (
 		<Flex direction="row" align="center" justify="center" gap="4px">
 			<Tooltip label={isRunning ? "Timer pausieren" : "Timer starten"} position="top" withArrow>
-				<IconButton size="lg" onClick={onPlayPause} disabled={isSaving} loading={isSaving}>
+				<ActionIcon size="lg" onClick={onPlayPause} disabled={isSaving} loading={isSaving}>
 					{PlayPauseIcon}
-				</IconButton>
+				</ActionIcon>
 			</Tooltip>
 			<Tooltip label="Speichern" position="top" withArrow>
-				<IconButton size="lg" onClick={onSave} disabled={!hasSession || isSaving} loading={isSaving}>
+				<ActionIcon size="lg" onClick={onSave} disabled={!hasSession || isSaving} loading={isSaving}>
 					<Icon name="save" size={21} />
-				</IconButton>
+				</ActionIcon>
 			</Tooltip>
 		</Flex>
 	);

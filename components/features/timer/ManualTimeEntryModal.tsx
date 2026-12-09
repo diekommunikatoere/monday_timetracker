@@ -1,10 +1,9 @@
 // components/features/timer/ManualTimeEntryModal.tsx
 "use client";
 
-import { Group, Flex, Text, Switch } from "@mantine/core";
+import { Button, Group, Flex, Text, Switch, Modal } from "@mantine/core";
 import { useState, useEffect } from "react";
 
-import { Button, Modal } from "@/components";
 import TaskItemSelector, { TaskSelection } from "@/components/TaskItemSelector";
 import { useToast } from "@/components/ToastProvider";
 import { getMondaySdk } from "@/lib/monday-browser-sdk";
@@ -174,75 +173,72 @@ export function ManualTimeEntryModal({ show, onClose, initialRange }: ManualTime
 	};
 
 	return (
-		<Modal show={show} onClose={onClose} size={"lg"}>
-			<Modal.Header>Zeit eintragen</Modal.Header>
-			<Modal.Body>
-				<Flex direction="column" gap="md">
-					{error && <Text c="red">{error}</Text>}
+		<Modal opened={show} onClose={onClose} size={"lg"} title="Zeit eintragen">
+			<Flex direction="column" gap="md">
+				{error && <Text c="red">{error}</Text>}
 
-					<TimeEntryFormFields
-						date={values.date}
-						onDateChange={handlers.setDate}
-						duration={values.duration}
-						onDurationChange={handlers.handleDurationChange}
-						startTime={values.startTime}
-						onStartTimeChange={handlers.handleStartTimeChange}
-						endTime={values.endTime}
-						onEndTimeChange={handlers.handleEndTimeChange}
-						comment={values.comment}
-						onCommentChange={handlers.setComment}
-						startLocked={anchor === "start"}
-						endLocked={anchor === "end"}
-						durationLocked={durationLocked}
-						onStartLockToggle={handlers.toggleStartLock}
-						onEndLockToggle={handlers.toggleEndLock}
-						onDurationLockToggle={handlers.toggleDurationLock}
-						onStartTimeNowClick={handlers.handleStartTimeNow}
-						onEndTimeNowClick={handlers.handleEndTimeNow}
-						quickAdjustments={{
-							add: [
-								{ label: "+15m", minutes: 15 },
-								{ label: "+30m", minutes: 30 },
-								{ label: "+1h", minutes: 60 },
-								{ label: "+2h", minutes: 120 },
-							],
-							subtract: [
-								{ label: "-15m", minutes: -15 },
-								{ label: "-1h", minutes: -60 },
-							],
-							onAdjust: handlers.adjustDuration,
-						}}
-						taskSelector={
-							asDraft
-								? undefined
-								: {
-										show: true,
-										node: <TaskItemSelector onSelectionChange={setSelectedTask} />,
-									}
-						}
-						roleSelector={{
-							show: true,
-							roles,
-							selectedRoleId,
-							onRoleChange: setSelectedRoleId,
-							loading: loadingRoles,
-							required: !asDraft,
-						}}
-					/>
+				<TimeEntryFormFields
+					date={values.date}
+					onDateChange={handlers.setDate}
+					duration={values.duration}
+					onDurationChange={handlers.handleDurationChange}
+					startTime={values.startTime}
+					onStartTimeChange={handlers.handleStartTimeChange}
+					endTime={values.endTime}
+					onEndTimeChange={handlers.handleEndTimeChange}
+					comment={values.comment}
+					onCommentChange={handlers.setComment}
+					startLocked={anchor === "start"}
+					endLocked={anchor === "end"}
+					durationLocked={durationLocked}
+					onStartLockToggle={handlers.toggleStartLock}
+					onEndLockToggle={handlers.toggleEndLock}
+					onDurationLockToggle={handlers.toggleDurationLock}
+					onStartTimeNowClick={handlers.handleStartTimeNow}
+					onEndTimeNowClick={handlers.handleEndTimeNow}
+					quickAdjustments={{
+						add: [
+							{ label: "+15m", minutes: 15 },
+							{ label: "+30m", minutes: 30 },
+							{ label: "+1h", minutes: 60 },
+							{ label: "+2h", minutes: 120 },
+						],
+						subtract: [
+							{ label: "-15m", minutes: -15 },
+							{ label: "-1h", minutes: -60 },
+						],
+						onAdjust: handlers.adjustDuration,
+					}}
+					taskSelector={
+						asDraft
+							? undefined
+							: {
+									show: true,
+									node: <TaskItemSelector onSelectionChange={setSelectedTask} />,
+								}
+					}
+					roleSelector={{
+						show: true,
+						roles,
+						selectedRoleId,
+						onRoleChange: setSelectedRoleId,
+						loading: loadingRoles,
+						required: !asDraft,
+					}}
+				/>
 
-					<Flex justify="space-between" align="center" gap="sm" wrap="wrap" mt="md">
-						<Switch label="Als Entwurf speichern" checked={asDraft} onChange={(event) => setAsDraft(event.currentTarget.checked)} />
-						<Group justify="flex-end">
-							<Button variant="outline" onClick={onClose}>
-								Abbrechen
-							</Button>
-							<Button onClick={handleSave} disabled={(!asDraft && (!selectedTask?.itemId || !selectedTask?.boardId || !selectedRoleId)) || isSaving} loading={isSaving}>
-								Speichern
-							</Button>
-						</Group>
-					</Flex>
+				<Flex justify="space-between" align="center" gap="sm" wrap="wrap" mt="md">
+					<Switch label="Als Entwurf speichern" checked={asDraft} onChange={(event) => setAsDraft(event.currentTarget.checked)} />
+					<Group justify="flex-end">
+						<Button variant="outline" onClick={onClose}>
+							Abbrechen
+						</Button>
+						<Button onClick={handleSave} disabled={(!asDraft && (!selectedTask?.itemId || !selectedTask?.boardId || !selectedRoleId)) || isSaving} loading={isSaving}>
+							Speichern
+						</Button>
+					</Group>
 				</Flex>
-			</Modal.Body>
+			</Flex>
 		</Modal>
 	);
 }

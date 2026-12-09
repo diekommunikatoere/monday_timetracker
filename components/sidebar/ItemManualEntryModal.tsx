@@ -1,10 +1,9 @@
 // components/sidebar/ItemManualEntryModal.tsx
 "use client";
 
-import { Group, Flex, Text } from "@mantine/core";
+import { Button, Group, Flex, Text, Modal } from "@mantine/core";
 import { useState, useEffect } from "react";
 
-import { Button, Modal } from "@/components";
 import { useToast } from "@/components/ToastProvider";
 import { getMondaySdk } from "@/lib/monday-browser-sdk";
 import { PERMISSIONS } from "@/lib/permissions/keys";
@@ -178,85 +177,82 @@ export function ItemManualEntryModal({ show, onClose, itemId, boardId, itemName,
 	};
 
 	return (
-		<Modal show={show} onClose={onClose} size={"lg"}>
-			<Modal.Header>Zeit eintragen</Modal.Header>
-			<Modal.Body>
-				<Flex direction="column" gap="md">
-					{error && <Text c="red">{error}</Text>}
+		<Modal opened={show} onClose={onClose} size={"lg"} title="Zeit eintragen">
+			<Flex direction="column" gap="md">
+				{error && <Text c="red">{error}</Text>}
 
-					<Flex direction="column" gap="xs" p="xs" style={{ backgroundColor: "var(--theme--card)", border: "1px solid var(--theme--border)", borderRadius: "4px" }}>
-						<Text size="xs" c="var(--theme--muted-foreground)" fw={700} tt="uppercase">
-							Aufgabe
-						</Text>
-						<Text size="sm" fw={600}>
-							{parentItemName || boardName} › {itemName}
-						</Text>
-					</Flex>
-
-					<TimeEntryFormFields
-						userSelector={{
-							show: canManageOthers,
-							node: (
-								<Flex direction="column" gap={4}>
-									<UserSelect users={users} value={targetUserId} onChange={setSelectedUserId} loading={loadingUsers} />
-									{targetUserId && targetUserId !== userProfile?.id && (
-										<Text size="xs" c="dimmed">
-											Eintrag wird für {targetUserName} erstellt
-										</Text>
-									)}
-								</Flex>
-							),
-						}}
-						date={values.date}
-						onDateChange={handlers.setDate}
-						duration={values.duration}
-						onDurationChange={handlers.handleDurationChange}
-						startTime={values.startTime}
-						onStartTimeChange={handlers.handleStartTimeChange}
-						endTime={values.endTime}
-						onEndTimeChange={handlers.handleEndTimeChange}
-						comment={values.comment}
-						onCommentChange={handlers.setComment}
-						startLocked={anchor === "start"}
-						endLocked={anchor === "end"}
-						durationLocked={durationLocked}
-						onStartLockToggle={handlers.toggleStartLock}
-						onEndLockToggle={handlers.toggleEndLock}
-						onDurationLockToggle={handlers.toggleDurationLock}
-						onStartTimeNowClick={handlers.handleStartTimeNow}
-						onEndTimeNowClick={handlers.handleEndTimeNow}
-						roleSelector={{
-							show: true,
-							roles: roles,
-							selectedRoleId: selectedRoleId,
-							onRoleChange: setSelectedRoleId,
-							loading: loadingRoles,
-						}}
-						quickAdjustments={{
-							add: [
-								{ label: "+15m", minutes: 15 },
-								{ label: "+30m", minutes: 30 },
-								{ label: "+1h", minutes: 60 },
-								{ label: "+2h", minutes: 120 },
-							],
-							subtract: [
-								{ label: "-15m", minutes: -15 },
-								{ label: "-1h", minutes: -60 },
-							],
-							onAdjust: handlers.adjustDuration,
-						}}
-					/>
-
-					<Group justify="flex-end" mt="md">
-						<Button variant="outline" onClick={onClose}>
-							Abbrechen
-						</Button>
-						<Button onClick={handleSave} loading={isSaving}>
-							Speichern
-						</Button>
-					</Group>
+				<Flex direction="column" gap="xs" p="xs" style={{ backgroundColor: "var(--theme--card)", border: "1px solid var(--theme--border)", borderRadius: "4px" }}>
+					<Text size="xs" c="var(--theme--muted-foreground)" fw={700} tt="uppercase">
+						Aufgabe
+					</Text>
+					<Text size="sm" fw={600}>
+						{parentItemName || boardName} › {itemName}
+					</Text>
 				</Flex>
-			</Modal.Body>
+
+				<TimeEntryFormFields
+					userSelector={{
+						show: canManageOthers,
+						node: (
+							<Flex direction="column" gap={4}>
+								<UserSelect users={users} value={targetUserId} onChange={setSelectedUserId} loading={loadingUsers} />
+								{targetUserId && targetUserId !== userProfile?.id && (
+									<Text size="xs" c="dimmed">
+										Eintrag wird für {targetUserName} erstellt
+									</Text>
+								)}
+							</Flex>
+						),
+					}}
+					date={values.date}
+					onDateChange={handlers.setDate}
+					duration={values.duration}
+					onDurationChange={handlers.handleDurationChange}
+					startTime={values.startTime}
+					onStartTimeChange={handlers.handleStartTimeChange}
+					endTime={values.endTime}
+					onEndTimeChange={handlers.handleEndTimeChange}
+					comment={values.comment}
+					onCommentChange={handlers.setComment}
+					startLocked={anchor === "start"}
+					endLocked={anchor === "end"}
+					durationLocked={durationLocked}
+					onStartLockToggle={handlers.toggleStartLock}
+					onEndLockToggle={handlers.toggleEndLock}
+					onDurationLockToggle={handlers.toggleDurationLock}
+					onStartTimeNowClick={handlers.handleStartTimeNow}
+					onEndTimeNowClick={handlers.handleEndTimeNow}
+					roleSelector={{
+						show: true,
+						roles: roles,
+						selectedRoleId: selectedRoleId,
+						onRoleChange: setSelectedRoleId,
+						loading: loadingRoles,
+					}}
+					quickAdjustments={{
+						add: [
+							{ label: "+15m", minutes: 15 },
+							{ label: "+30m", minutes: 30 },
+							{ label: "+1h", minutes: 60 },
+							{ label: "+2h", minutes: 120 },
+						],
+						subtract: [
+							{ label: "-15m", minutes: -15 },
+							{ label: "-1h", minutes: -60 },
+						],
+						onAdjust: handlers.adjustDuration,
+					}}
+				/>
+
+				<Group justify="flex-end" mt="md">
+					<Button variant="outline" onClick={onClose}>
+						Abbrechen
+					</Button>
+					<Button onClick={handleSave} loading={isSaving}>
+						Speichern
+					</Button>
+				</Group>
+			</Flex>
 		</Modal>
 	);
 }

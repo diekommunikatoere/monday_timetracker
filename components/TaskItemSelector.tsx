@@ -1,12 +1,12 @@
 // components/TaskItemSelector.tsx
 "use client";
 
-import { Flex, Text, ComboboxItem, Skeleton, Tooltip, Loader, TreeSelectProps, type TreeNodeData } from "@mantine/core";
+import { ActionIcon, Flex, Text, Select, ComboboxItem, Skeleton, Tooltip, Loader, TreeSelectProps, type TreeNodeData, TreeSelect } from "@mantine/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Fuse, { type FuseResult } from "fuse.js";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 
-import { Icon, IconButton, Select, TreeSelect } from "@/components";
+import { Icon } from "@/components";
 import { supabase } from "@/lib/supabase/client";
 import { useMondayStore } from "@/stores/mondayStore";
 
@@ -766,9 +766,9 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 			return (
 				<Flex align="center" gap="4px" style={{ width: "100%" }}>
 					{hasChildren && (
-						<IconButton variant="secondary" size="xs" onClick={() => {}} aria-label="Nicht auswählbar">
+						<ActionIcon variant="secondary" size="xs" onClick={() => {}} aria-label="Nicht auswählbar">
 							<Icon name={expanded ? "collapse_all" : "expand_all"} size={12} />
-						</IconButton>
+						</ActionIcon>
 					)}
 					<Flex align="center" justify="space-between" gap={0} style={{ width: "100%" }}>
 						<Flex align="center" gap={0}>
@@ -778,7 +778,7 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 						</Flex>
 						{selectableJobValues.has(node.value) && (
 							<Tooltip label={isSelected ? "Auswahl aufheben" : "Gesamten Job buchen"} position="left">
-								<IconButton
+								<ActionIcon
 									variant="secondary"
 									size="sm"
 									onClick={(event) => {
@@ -790,7 +790,7 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 									aria-label={isSelected ? "Auswahl aufheben" : "Job auswählen"}
 								>
 									<Icon name={isSelected ? "close" : "check"} size={16} />
-								</IconButton>
+								</ActionIcon>
 							</Tooltip>
 						)}
 					</Flex>
@@ -843,9 +843,9 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 								</span>
 							</Text>
 							<Tooltip label="Aufgabenliste aktualisieren" position="left">
-								<IconButton variant="secondary" size="sm" onMouseDown={(e) => e.preventDefault()} onClick={handleRefreshTasks} disabled={disabled || isRefreshing || isFetchingTasks || !selectedBoard} aria-label="Aufgaben aktualisieren">
+								<ActionIcon variant="secondary" size="sm" onMouseDown={(e) => e.preventDefault()} onClick={handleRefreshTasks} disabled={disabled || isRefreshing || isFetchingTasks || !selectedBoard} aria-label="Aufgaben aktualisieren">
 									{isRefreshing ? <Loader size={14} /> : <Icon name="refresh" size={14} />}
-								</IconButton>
+								</ActionIcon>
 							</Tooltip>
 						</Flex>
 					}
@@ -877,7 +877,7 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 						isTaskDropdownLoading || (isFetchingTasks && hasTaskData) ? (
 							<Loader size={14} />
 						) : searchValue && !selectedTask ? (
-							<IconButton
+							<ActionIcon
 								variant="secondary"
 								size="xs"
 								onMouseDown={(e) => e.preventDefault()}
@@ -888,7 +888,7 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 								aria-label="Suche löschen"
 							>
 								<Icon name="close" size={12} />
-							</IconButton>
+							</ActionIcon>
 						) : undefined
 					}
 					rightSectionPointerEvents="auto"

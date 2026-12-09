@@ -1,10 +1,10 @@
 "use client";
 
-import { Flex, Menu, Indicator } from "@mantine/core";
+import { ActionIcon, Flex, Menu, Indicator } from "@mantine/core";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { Icon, IconButton } from "@/components";
+import { Icon } from "@/components";
 import { canAccessRoute } from "@/lib/permissions";
 import { useUserStore } from "@/stores/userStore";
 
@@ -19,7 +19,7 @@ import styles from "@/components/styles/ui/menu/Menu.module.css";
  * link of the current `pathname` is marked with an `Indicator`. The theme switch
  * calls `userStore.setTheme`, which persists to localStorage and the DB.
  *
- * @returns A Mantine `Menu` with an `IconButton` target.
+ * @returns A Mantine `Menu` with an `ActionIcon` target.
  */
 export function DashboardMenuButton() {
 	const supabaseUser = useUserStore((state) => state.supabaseUser);
@@ -53,9 +53,9 @@ export function DashboardMenuButton() {
 	return (
 		<Menu shadow="md" width={200} position="bottom-start" transitionProps={{ transition: "pop-top-left", duration: 200 }}>
 			<Menu.Target>
-				<IconButton size="lg" variant="ghost">
+				<ActionIcon size="lg" variant="ghost">
 					<Icon name="menu" size={24} />
-				</IconButton>
+				</ActionIcon>
 			</Menu.Target>
 			<Menu.Dropdown classNames={{ dropdown: styles.dropdown }}>
 				{renderViewLink("Zeiterfassung", "/dashboards", "home")}

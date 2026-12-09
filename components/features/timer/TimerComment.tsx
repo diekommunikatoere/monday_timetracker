@@ -1,10 +1,10 @@
 // components/features/timer/TimerComment.tsx
 "use client";
 
-import { Flex, Tooltip } from "@mantine/core";
+import { ActionIcon, Flex, TextInput, Tooltip } from "@mantine/core";
 import { useState } from "react";
 
-import { Icon, IconButton, Input } from "@/components";
+import { Icon } from "@/components";
 
 import styles from "@/components/styles/features/timer/TimerCommentField.module.css";
 
@@ -17,7 +17,7 @@ import type { TimerCommentFieldProps } from "@/types/timer.types";
  * callbacks via props (typed by {@link TimerCommentFieldProps}). The only local
  * state it keeps is `isFocused`, used purely to drive focus styling.
  *
- * The leading "save as draft" `IconButton` (clock icon) is the field's secondary
+ * The leading "save as draft" `ActionIcon` (clock icon) is the field's secondary
  * action; it stays disabled until a timer session exists and is not mid-save.
  * The text `Input` is bound to the comment string from the `useTimer` store via
  * {@link TimerContainer}.
@@ -38,14 +38,14 @@ export function TimerComment({ value, onChange, disabled, hasSession, isSaving, 
 	const renderSaveButton = () => {
 		return (
 			<Tooltip label="Als Entwurf speichern" position="bottom" withArrow>
-				<IconButton onClick={onSaveAsDraft} disabled={!hasSession || isSaving} loading={isSaving}>
+				<ActionIcon onClick={onSaveAsDraft} disabled={!hasSession || isSaving} loading={isSaving}>
 					<Icon name="save_clock" size={18} />
-				</IconButton>
+				</ActionIcon>
 			</Tooltip>
 		);
 	};
 
-	return <Input classNames={{ root: styles.commentInput }} placeholder="Kommentar hinzufügen..." aria-label="Kommentar hinzufügen..." onChange={(event) => onChange(event.currentTarget.value)} value={value} disabled={disabled} rightSection={renderSaveButton()} />;
+	return <TextInput classNames={{ root: styles.commentInput }} placeholder="Kommentar hinzufügen..." aria-label="Kommentar hinzufügen..." onChange={(event) => onChange(event.currentTarget.value)} value={value} disabled={disabled} rightSection={renderSaveButton()} />;
 }
 
 export default TimerComment;
