@@ -25,7 +25,7 @@ function AppProvidersShell({ initialTheme, children }: { initialTheme: AppTheme;
 
 	useEffect(() => {
 		if (typeof document === "undefined") return;
-		document.body.style.backgroundColor = appTheme === "dark" ? "#000000" : "#ffffff";
+		document.body.style.backgroundColor = "var(--theme--background)";
 	}, [appTheme]);
 
 	return (

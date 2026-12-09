@@ -3,12 +3,11 @@
 	bottom: 2rem;
 	left: 50%;
 	z-index: 1000;
-	min-width: 300px;
+	min-width: 280px;
 	width: auto;
 	transform: translateX(-50%);
 	animation: slideUp 0.3s ease-out;
 	box-shadow: var(--box-shadow--lg);
-	border-radius: var(--border-radius--md);
 }
 
 @media (max-width: 768px) {

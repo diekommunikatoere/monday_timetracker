@@ -43,7 +43,7 @@ const ROLE_PAIRS: Array<{ title: string; roles: Array<{ surface: string; foregro
 ];
 
 const TYPE_SCALE = ["xs", "sm", "md", "lg", "xl", "xxl", "xxxl"] as const;
-const SHADOWS = ["--box-shadow--xs", "--box-shadow--sm", "--box-shadow--md", "--box-shadow--lg"];
+const SHADOWS = ["--box-shadow--2xs", "--box-shadow--xs", "--box-shadow--sm", "--box-shadow--md", "--box-shadow--lg", "--box-shadow--xl", "--box-shadow--2xl", "--inset-shadow--2xs", "--inset-shadow--xs", "--inset-shadow--sm"];
 
 const swatchBorder = "1px solid var(--theme--border)";
 
