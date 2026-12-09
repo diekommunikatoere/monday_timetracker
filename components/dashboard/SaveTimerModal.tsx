@@ -1,10 +1,10 @@
 // components/dashboard/SaveTimerModal.tsx
 "use client";
 
-import { Alert, Flex, Text, Group, Switch } from "@mantine/core";
+import { Alert, Button, Flex, Text, Group, Switch, Modal } from "@mantine/core";
 import { useState, useEffect, useMemo } from "react";
 
-import { Button, Icon, Modal } from "@/components";
+import { Icon } from "@/components";
 import { useToast } from "@/components/ToastProvider";
 import { ceilToMinute, combineDateAndTime, durationToSeconds, secondsToDuration, getCurrentTimeString, subtractSecondsFromTimeString } from "@/lib/utils";
 import { useMondayStore } from "@/stores/mondayStore";
@@ -269,109 +269,106 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 	};
 
 	return (
-		<Modal show={show} onClose={onClose} size={"lg"}>
-			<Modal.Header>Zeiteintrag speichern</Modal.Header>
-			<Modal.Body>
-				<Flex direction="column" gap="md">
-					{takenOverBy && (
-						<Alert color="red" icon={<Icon name="lock" size={18} />}>
-							{takenOverBy} hat die Bearbeitung übernommen. Deine nicht gespeicherten Änderungen wurden nicht gespeichert.
-						</Alert>
-					)}
-					{!takenOverBy && connectionLost && (
-						<Alert color="yellow" icon={<Icon name="wifi_off" size={18} />}>
-							Verbindung unterbrochen. Andere sehen gerade nicht, dass du diesen Eintrag bearbeitest.
-						</Alert>
-					)}
-					{error && <Text c="dki-error">{error}</Text>}
+		<Modal opened={show} onClose={onClose} size={"lg"} title="Zeiteintrag speichern">
+			<Flex direction="column" gap="md">
+				{takenOverBy && (
+					<Alert color="red" icon={<Icon name="lock" size={18} />}>
+						{takenOverBy} hat die Bearbeitung übernommen. Deine nicht gespeicherten Änderungen wurden nicht gespeichert.
+					</Alert>
+				)}
+				{!takenOverBy && connectionLost && (
+					<Alert color="yellow" icon={<Icon name="wifi_off" size={18} />}>
+						Verbindung unterbrochen. Andere sehen gerade nicht, dass du diesen Eintrag bearbeitest.
+					</Alert>
+				)}
+				{error && <Text c="dki-error">{error}</Text>}
 
-					<TimeEntryFormFields
-						readOnly={isReadOnly}
-						date={values.date}
-						onDateChange={handlers.setDate}
-						duration={values.duration}
-						onDurationChange={handlers.handleDurationChange}
-						startTime={values.startTime}
-						onStartTimeChange={handlers.handleStartTimeChange}
-						endTime={values.endTime}
-						onEndTimeChange={handlers.handleEndTimeChange}
-						comment={comment}
-						onCommentChange={setComment}
-						startLocked={anchor === "start"}
-						endLocked={anchor === "end"}
-						durationLocked={durationLocked}
-						onStartLockToggle={handlers.toggleStartLock}
-						onEndLockToggle={handlers.toggleEndLock}
-						onDurationLockToggle={handlers.toggleDurationLock}
-						onStartTimeNowClick={handlers.handleStartTimeNow}
-						onEndTimeNowClick={handlers.handleEndTimeNow}
-						quickAdjustments={{
-							add: [
-								{ label: "+15m", minutes: 15 },
-								{ label: "+30m", minutes: 30 },
-								{ label: "+1h", minutes: 60 },
-								{ label: "+2h", minutes: 120 },
-							],
-							subtract: [
-								{ label: "-15m", minutes: -15 },
-								{ label: "-1h", minutes: -60 },
-							],
-							onAdjust: handlers.adjustDuration,
-						}}
-						taskSelector={
-							asDraft
-								? undefined
-								: {
-										show: true,
-										node: (
-											<TaskItemSelector
-												disabled={isReadOnly}
-												onSelectionChange={setSelectedTask}
-												initialValues={
-													selectedTask
-														? {
-																boardId: selectedTask.boardId,
-																boardName: selectedTask.boardName,
-																itemId: selectedTask.itemId,
-																itemName: selectedTask.itemName,
-															}
-														: undefined
-												}
-											/>
-										),
-									}
-						}
-						roleSelector={{
-							show: true,
-							roles,
-							selectedRoleId,
-							onRoleChange: setSelectedRoleId,
-							loading: loadingRoles,
-							required: !asDraft,
-						}}
-					/>
+				<TimeEntryFormFields
+					readOnly={isReadOnly}
+					date={values.date}
+					onDateChange={handlers.setDate}
+					duration={values.duration}
+					onDurationChange={handlers.handleDurationChange}
+					startTime={values.startTime}
+					onStartTimeChange={handlers.handleStartTimeChange}
+					endTime={values.endTime}
+					onEndTimeChange={handlers.handleEndTimeChange}
+					comment={comment}
+					onCommentChange={setComment}
+					startLocked={anchor === "start"}
+					endLocked={anchor === "end"}
+					durationLocked={durationLocked}
+					onStartLockToggle={handlers.toggleStartLock}
+					onEndLockToggle={handlers.toggleEndLock}
+					onDurationLockToggle={handlers.toggleDurationLock}
+					onStartTimeNowClick={handlers.handleStartTimeNow}
+					onEndTimeNowClick={handlers.handleEndTimeNow}
+					quickAdjustments={{
+						add: [
+							{ label: "+15m", minutes: 15 },
+							{ label: "+30m", minutes: 30 },
+							{ label: "+1h", minutes: 60 },
+							{ label: "+2h", minutes: 120 },
+						],
+						subtract: [
+							{ label: "-15m", minutes: -15 },
+							{ label: "-1h", minutes: -60 },
+						],
+						onAdjust: handlers.adjustDuration,
+					}}
+					taskSelector={
+						asDraft
+							? undefined
+							: {
+									show: true,
+									node: (
+										<TaskItemSelector
+											disabled={isReadOnly}
+											onSelectionChange={setSelectedTask}
+											initialValues={
+												selectedTask
+													? {
+															boardId: selectedTask.boardId,
+															boardName: selectedTask.boardName,
+															itemId: selectedTask.itemId,
+															itemName: selectedTask.itemName,
+														}
+													: undefined
+											}
+										/>
+									),
+								}
+					}
+					roleSelector={{
+						show: true,
+						roles,
+						selectedRoleId,
+						onRoleChange: setSelectedRoleId,
+						loading: loadingRoles,
+						required: !asDraft,
+					}}
+				/>
 
-					{isReadOnly ? (
-						<Group justify="flex-end" mt="md">
+				{isReadOnly ? (
+					<Group justify="flex-end" mt="md">
+						<Button variant="outline" onClick={onClose}>
+							Schließen
+						</Button>
+					</Group>
+				) : (
+					<Flex justify="space-between" align="center" gap="sm" wrap="wrap" mt="md">
+						<Switch label="Als Entwurf speichern" checked={asDraft} onChange={(event) => setAsDraft(event.currentTarget.checked)} />
+						<Group justify="flex-end">
 							<Button variant="outline" onClick={onClose}>
-								Schließen
+								Abbrechen
+							</Button>
+							<Button onClick={handleSave} disabled={(!asDraft && (!selectedTask?.itemId || !selectedTask?.boardId || !selectedRoleId)) || isSaving} loading={isSaving}>
+								{isSaving ? "Speichern..." : "Speichern"}
 							</Button>
 						</Group>
-					) : (
-						<Flex justify="space-between" align="center" gap="sm" wrap="wrap" mt="md">
-							<Switch label="Als Entwurf speichern" checked={asDraft} onChange={(event) => setAsDraft(event.currentTarget.checked)} />
-							<Group justify="flex-end">
-								<Button variant="outline" onClick={onClose}>
-									Abbrechen
-								</Button>
-								<Button onClick={handleSave} disabled={(!asDraft && (!selectedTask?.itemId || !selectedTask?.boardId || !selectedRoleId)) || isSaving} loading={isSaving}>
-									{isSaving ? "Speichern..." : "Speichern"}
-								</Button>
-							</Group>
-						</Flex>
-					)}
-				</Flex>
-			</Modal.Body>
+					</Flex>
+				)}
+			</Flex>
 		</Modal>
 	);
 }

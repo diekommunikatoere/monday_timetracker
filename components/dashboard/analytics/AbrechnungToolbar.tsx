@@ -1,12 +1,12 @@
 // components/dashboard/analytics/AbrechnungToolbar.tsx
 "use client";
 
-import { Tooltip, Collapse, NumberInput, Loader } from "@mantine/core";
-import { type DatesRangeValue } from "@mantine/dates";
+import { ActionIcon, Button, Tooltip, Collapse, NumberInput, Select, Loader } from "@mantine/core";
+import { type DatesRangeValue, DatePickerInput } from "@mantine/dates";
 import { useDebouncedValue } from "@mantine/hooks";
 import { useEffect, useState } from "react";
 
-import { DatePicker, Input, Select, Button, Icon, IconButton } from "@/components";
+import { Input, Icon } from "@/components";
 import { useAbrechnungStore } from "@/stores/abrechnungStore";
 
 import classes from "@/components/styles/features/abrechnung/AbrechnungToolbar.module.css";
@@ -113,14 +113,14 @@ export default function AbrechnungToolbar({ boardOptions, statusOptions, linkedS
 					/>
 					<div className={classes.buttonGroup}>
 						<Tooltip label={showFilters ? "Filter ausblenden" : "Filter einblenden"} position="top" withArrow>
-							<IconButton size="lg" variant={showFilters ? undefined : "secondary"} onClick={handleToggleFilters} aria-label={showFilters ? "Filter ausblenden" : "Filter einblenden"} className={classes.filterToggleButton}>
+							<ActionIcon size="lg" variant={showFilters ? undefined : "secondary"} onClick={handleToggleFilters} aria-label={showFilters ? "Filter ausblenden" : "Filter einblenden"} className={classes.filterToggleButton}>
 								<Icon name={showFilters ? "filter_alt_off" : "filter_alt"} />
-							</IconButton>
+							</ActionIcon>
 						</Tooltip>
 						<Tooltip label="Daten aktualisieren" position="top" withArrow>
-							<IconButton size="lg" variant="secondary" onClick={handleRefresh} disabled={isRefreshing} aria-label="Daten aktualisieren">
+							<ActionIcon size="lg" variant="secondary" onClick={handleRefresh} disabled={isRefreshing} aria-label="Daten aktualisieren">
 								{isRefreshing ? <Loader size={16} /> : <Icon name="refresh" />}
-							</IconButton>
+							</ActionIcon>
 						</Tooltip>
 						{hasActiveFilters && (
 							<Button variant="outline" onClick={handleReset} className={classes.resetButton}>
@@ -134,7 +134,7 @@ export default function AbrechnungToolbar({ boardOptions, statusOptions, linkedS
 						<Select placeholder="Budget-Board" data={boardOptions.map((b) => ({ value: b.id, label: b.name }))} value={filters.boardId} onChange={(value) => setFilter({ boardId: value })} clearable />
 						<Select placeholder="Budget-Status" data={statusOptions.map((s) => ({ value: s.id, label: s.name }))} value={filters.status} onChange={(value) => setFilter({ status: value })} clearable />
 						<Select placeholder="Projekt-Status" data={linkedStatusOptions.map((s) => ({ value: s.id, label: s.name }))} value={filters.linkedStatus} onChange={(value) => setFilter({ linkedStatus: value })} clearable />
-						<DatePicker type="range" allowSingleDateInRange placeholder="Zeitraum wählen" value={dateRangeInput} onChange={setDateRangeInput} valueFormat="DD.MM.YYYY" clearable leftSection={<Icon name="date_range" size={18} />} leftSectionPointerEvents="none" highlightToday withWeekNumbers />
+						<DatePickerInput type="range" allowSingleDateInRange placeholder="Zeitraum wählen" value={dateRangeInput} onChange={setDateRangeInput} valueFormat="DD.MM.YYYY" clearable leftSection={<Icon name="date_range" size={18} />} leftSectionPointerEvents="none" highlightToday withWeekNumbers />
 						<NumberInput placeholder="Auslastung in % von" suffix=" %" min={0} allowNegative={false} clampBehavior="none" value={filters.utilizationMin ?? ""} onChange={(value) => setFilter({ utilizationMin: value === "" ? null : Number(value) })} />
 						<NumberInput placeholder="Auslastung in % bis" suffix=" %" min={0} allowNegative={false} clampBehavior="none" value={filters.utilizationMax ?? ""} onChange={(value) => setFilter({ utilizationMax: value === "" ? null : Number(value) })} />
 					</div>

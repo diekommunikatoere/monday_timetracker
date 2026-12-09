@@ -1,10 +1,9 @@
 // components/dashboard/TimeEntriesTable.tsx
 "use client";
 
-import { Flex, Group, Input } from "@mantine/core";
+import { Flex, Select, Input, Pagination } from "@mantine/core";
 import { useEffect, useState } from "react";
 
-import { Select, Pagination } from "@/components";
 import { useToast } from "@/components/ToastProvider";
 import { useHydration } from "@/lib/store-utils";
 import { ceilToMinute, secondsToDuration, formatTimeString, subtractSecondsFromTimeString } from "@/lib/utils";

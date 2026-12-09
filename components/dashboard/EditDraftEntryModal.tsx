@@ -1,10 +1,10 @@
 // components/dashboard/EditDraftEntryModal.tsx
 "use client";
 
-import { Alert, Flex, Text, Group } from "@mantine/core";
+import { Alert, Button, Flex, Text, Group, Modal } from "@mantine/core";
 import { useState, useEffect, useMemo } from "react";
 
-import { Button, Icon, Modal } from "@/components";
+import { Icon } from "@/components";
 import { useToast } from "@/components/ToastProvider";
 import { combineDateAndTime, durationToSeconds, secondsToDuration } from "@/lib/utils";
 import { useMondayStore } from "@/stores/mondayStore";
@@ -182,82 +182,79 @@ export default function EditDraftEntryModal({ show, onClose, entry, onSaved }: E
 	};
 
 	return (
-		<Modal show={show} onClose={onClose} size={"lg"}>
-			<Modal.Header>Entwurf bearbeiten</Modal.Header>
-			<Modal.Body>
-				<Flex direction="column" gap="md">
-					{takenOverBy && (
-						<Alert color="red" icon={<Icon name="lock" size={18} />}>
-							{takenOverBy} hat die Bearbeitung übernommen. Deine nicht gespeicherten Änderungen wurden nicht gespeichert.
-						</Alert>
-					)}
-					{!takenOverBy && connectionLost && (
-						<Alert color="yellow" icon={<Icon name="wifi_off" size={18} />}>
-							Verbindung unterbrochen. Andere sehen gerade nicht, dass du diesen Eintrag bearbeitest.
-						</Alert>
-					)}
-					{error && <Text c="red">{error}</Text>}
+		<Modal opened={show} onClose={onClose} size={"lg"} title="Entwurf bearbeiten">
+			<Flex direction="column" gap="md">
+				{takenOverBy && (
+					<Alert color="red" icon={<Icon name="lock" size={18} />}>
+						{takenOverBy} hat die Bearbeitung übernommen. Deine nicht gespeicherten Änderungen wurden nicht gespeichert.
+					</Alert>
+				)}
+				{!takenOverBy && connectionLost && (
+					<Alert color="yellow" icon={<Icon name="wifi_off" size={18} />}>
+						Verbindung unterbrochen. Andere sehen gerade nicht, dass du diesen Eintrag bearbeitest.
+					</Alert>
+				)}
+				{error && <Text c="red">{error}</Text>}
 
-					<TimeEntryFormFields
-						readOnly={isReadOnly}
-						date={values.date}
-						onDateChange={handlers.setDate}
-						duration={values.duration}
-						onDurationChange={handlers.handleDurationChange}
-						startTime={values.startTime}
-						onStartTimeChange={handlers.handleStartTimeChange}
-						endTime={values.endTime}
-						onEndTimeChange={handlers.handleEndTimeChange}
-						comment={values.comment}
-						onCommentChange={handlers.setComment}
-						startLocked={anchor === "start"}
-						endLocked={anchor === "end"}
-						durationLocked={durationLocked}
-						onStartLockToggle={handlers.toggleStartLock}
-						onEndLockToggle={handlers.toggleEndLock}
-						onDurationLockToggle={handlers.toggleDurationLock}
-						onStartTimeNowClick={handlers.handleStartTimeNow}
-						onEndTimeNowClick={handlers.handleEndTimeNow}
-						quickAdjustments={{
-							add: [
-								{ label: "+15m", minutes: 15 },
-								{ label: "+30m", minutes: 30 },
-								{ label: "+1h", minutes: 60 },
-								{ label: "+2h", minutes: 120 },
-							],
-							subtract: [
-								{ label: "-15m", minutes: -15 },
-								{ label: "-1h", minutes: -60 },
-							],
-							onAdjust: handlers.adjustDuration,
-						}}
-						roleSelector={{
-							show: true,
-							roles,
-							selectedRoleId,
-							onRoleChange: setSelectedRoleId,
-							loading: loadingRoles,
-						}}
-					/>
+				<TimeEntryFormFields
+					readOnly={isReadOnly}
+					date={values.date}
+					onDateChange={handlers.setDate}
+					duration={values.duration}
+					onDurationChange={handlers.handleDurationChange}
+					startTime={values.startTime}
+					onStartTimeChange={handlers.handleStartTimeChange}
+					endTime={values.endTime}
+					onEndTimeChange={handlers.handleEndTimeChange}
+					comment={values.comment}
+					onCommentChange={handlers.setComment}
+					startLocked={anchor === "start"}
+					endLocked={anchor === "end"}
+					durationLocked={durationLocked}
+					onStartLockToggle={handlers.toggleStartLock}
+					onEndLockToggle={handlers.toggleEndLock}
+					onDurationLockToggle={handlers.toggleDurationLock}
+					onStartTimeNowClick={handlers.handleStartTimeNow}
+					onEndTimeNowClick={handlers.handleEndTimeNow}
+					quickAdjustments={{
+						add: [
+							{ label: "+15m", minutes: 15 },
+							{ label: "+30m", minutes: 30 },
+							{ label: "+1h", minutes: 60 },
+							{ label: "+2h", minutes: 120 },
+						],
+						subtract: [
+							{ label: "-15m", minutes: -15 },
+							{ label: "-1h", minutes: -60 },
+						],
+						onAdjust: handlers.adjustDuration,
+					}}
+					roleSelector={{
+						show: true,
+						roles,
+						selectedRoleId,
+						onRoleChange: setSelectedRoleId,
+						loading: loadingRoles,
+					}}
+				/>
 
-					<Group justify="flex-end" mt="md">
-						{isReadOnly ? (
+				<Group justify="flex-end" mt="md">
+					{isReadOnly ? (
+						<Button variant="outline" onClick={onClose}>
+							Schließen
+						</Button>
+					) : (
+						<>
 							<Button variant="outline" onClick={onClose}>
-								Schließen
+								Abbrechen
 							</Button>
-						) : (
-							<>
-								<Button variant="outline" onClick={onClose}>
-									Abbrechen
-								</Button>
-								<Button onClick={handleSave} disabled={isSaving} loading={isSaving}>
-									Aktualisieren
-								</Button>
-							</>
-						)}
-					</Group>
-				</Flex>
-			</Modal.Body>
+							<Button onClick={handleSave} disabled={isSaving} loading={isSaving}>
+								Aktualisieren
+							</Button>
+						</>
+					)}
+				</Group>
+			</Flex>
 		</Modal>
 	);
 }

@@ -1,10 +1,9 @@
 // components/dashboard/BulkActionButtons.tsx
 "use client";
 
-import { Card, Flex, Text } from "@mantine/core";
+import { Button, Card, Flex, Text } from "@mantine/core";
 
 import { Icon } from "@/components";
-import { Button } from "@/components/ui/buttons/Button";
 
 import classes from "@/components/styles/features/time-entries/BulkActions.module.css";
 
@@ -40,7 +39,7 @@ export default function BulkActionButtons({ selectedIds, onBulkDelete, onClearSe
 	}
 
 	return (
-		<Card className={classes["bulk-action-buttons--container-outer"]} padding="md" withBorder>
+		<Card className={classes["bulk-action-buttons--container-outer"]} padding="md" radius="md" withBorder>
 			<Flex direction="column" gap="sm" justify="space-between" align="stretch">
 				<Text size="sm" fw={500} ta="center">
 					{selectedIds.length} {selectedIds.length === 1 ? "Eintrag" : "Einträge"} ausgewählt

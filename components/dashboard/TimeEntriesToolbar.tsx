@@ -1,13 +1,13 @@
 // components/dashboard/TimeEntriesToolbar.tsx
 "use client";
 
-import { Tooltip, Collapse } from "@mantine/core";
-import { type DatesRangeValue } from "@mantine/dates";
+import { ActionIcon, Button, Select, Tooltip, Collapse } from "@mantine/core";
+import { type DatesRangeValue, DatePickerInput } from "@mantine/dates";
 import { useDebouncedValue } from "@mantine/hooks";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 
-import { DatePicker, Input, Select, Button, Icon, IconButton } from "@/components";
+import { Input, Icon } from "@/components";
 import { useTimeEntriesStore } from "@/stores/timeEntriesStore";
 
 import classes from "@/components/styles/features/time-entries/TimeEntriesToolbar.module.css";
@@ -91,14 +91,14 @@ export default function TimeEntriesToolbar({ filterOptions }: TimeEntriesToolbar
 					<Input placeholder="Aufgabe oder Kommentar suchen…" value={searchInput} onChange={(event) => setSearchInput(event.currentTarget.value)} leftSection={<Icon name="search" size={16} />} leftSectionPointerEvents="none" clearable onClear={() => setSearchInput("")} clearButtonLabel="Suche löschen" />
 					<div className={classes.buttonGroup}>
 						<Tooltip label="Heutige Zeiteinträge" position="top" withArrow>
-							<IconButton size="lg" variant="secondary" onClick={handleSetDateToToday} aria-label="Heutige Zeiteinträge" className={classes.todayButton} disabled={isToday}>
+							<ActionIcon size="lg" variant="secondary" onClick={handleSetDateToToday} aria-label="Heutige Zeiteinträge" className={classes.todayButton} disabled={isToday}>
 								<Icon name="today" size={21} />
-							</IconButton>
+							</ActionIcon>
 						</Tooltip>
 						<Tooltip label={showFilters ? "Filter ausblenden" : "Filter einblenden"} position="top" withArrow>
-							<IconButton size="lg" variant={showFilters ? undefined : "secondary"} onClick={handleToggleFilters} aria-label={showFilters ? "Filter ausblenden" : "Filter einblenden"} className={classes.filterToggleButton}>
+							<ActionIcon size="lg" variant={showFilters ? undefined : "secondary"} onClick={handleToggleFilters} aria-label={showFilters ? "Filter ausblenden" : "Filter einblenden"} className={classes.filterToggleButton}>
 								<Icon name={showFilters ? "filter_alt_off" : "filter_alt"} />
-							</IconButton>
+							</ActionIcon>
 						</Tooltip>
 						{hasActiveFilters && (
 							<Button variant="outline" onClick={handleReset} className={classes.resetButton}>
@@ -112,7 +112,7 @@ export default function TimeEntriesToolbar({ filterOptions }: TimeEntriesToolbar
 						<Select placeholder="Rolle" data={filterOptions.roles.map((r) => ({ value: r.id, label: r.name }))} value={filters.roleId} onChange={(value) => setFilter({ roleId: value })} clearable />
 						<Select placeholder="Board" data={filterOptions.boards.map((b) => ({ value: b.id, label: b.name }))} value={filters.boardId} onChange={(value) => setFilter({ boardId: value })} clearable />
 						<Select placeholder="Status" data={filterOptions.timerState.map((t) => ({ value: t.id, label: t.name }))} value={filters.timerState} onChange={(value) => setFilter({ timerState: value })} clearable />
-						<DatePicker
+						<DatePickerInput
 							type="range"
 							allowSingleDateInRange
 							placeholder="Zeitraum wählen"

@@ -1,7 +1,7 @@
 // components/dashboard/analytics/AuswertungTable.tsx
 "use client";
 
-import { Table, Center, Loader, Text, Avatar, Badge, Group, ActionIcon, Stack, Box, SimpleGrid, Card } from "@mantine/core";
+import { ActionIcon, Table, Center, Loader, Text, Avatar, Badge, Group, Stack, Box, SimpleGrid, Card } from "@mantine/core";
 import { Fragment, useMemo, useState } from "react";
 
 import { Icon } from "@/components";
@@ -85,7 +85,7 @@ export function AuswertungTable({ items, loading, error }: AuswertungTableProps)
 				minWidth: 260,
 				cell: ({ row }) => (
 					<Group gap="xs" wrap="nowrap">
-						<ActionIcon variant="subtle" size="sm" onClick={() => toggleExpand(row.userId)} aria-label={expandedIds.has(row.userId) ? "Details ausblenden" : "Details anzeigen"}>
+						<ActionIcon variant="secondary" size="sm" onClick={() => toggleExpand(row.userId)} aria-label={expandedIds.has(row.userId) ? "Details ausblenden" : "Details anzeigen"}>
 							<Icon name={expandedIds.has(row.userId) ? "expand_more" : "chevron_right"} size={18} />
 						</ActionIcon>
 						<Avatar src={row.photoUrl} alt={row.name} radius="xl" size="sm">

@@ -2,10 +2,10 @@
 // Confirms saving a timer/draft whose comment field is empty.
 "use client";
 
-import { Flex, Text, Group } from "@mantine/core";
+import { Button, Flex, Text, Group, Modal } from "@mantine/core";
 import { useEffect } from "react";
 
-import { Button, Modal, Icon } from "@/components";
+import { Icon } from "@/components";
 
 /**
  * Props for {@link EmptyCommentConfirmationModal}.
@@ -52,31 +52,28 @@ export default function EmptyCommentConfirmationModal({ show, onClose, onConfirm
 	}, [show, onConfirm, isSaving]);
 
 	return (
-		<Modal show={show} onClose={onClose} size="md">
-			<Modal.Header>Kein Kommentar angegeben</Modal.Header>
-			<Modal.Body>
-				<Flex direction="column" gap="lg">
-					<Text size="sm">Du hast keinen Kommentar für diesen Entwurf eingegeben. Möchtest du den Timer trotzdem als Entwurf speichern?</Text>
+		<Modal opened={show} onClose={onClose} size="md" title="Kein Kommentar angegeben">
+			<Flex direction="column" gap="lg">
+				<Text size="sm">Du hast keinen Kommentar für diesen Entwurf eingegeben. Möchtest du den Timer trotzdem als Entwurf speichern?</Text>
 
-					<Group justify="flex-end" gap="sm">
-						<Button variant="outline" onClick={onClose} disabled={isSaving}>
-							Abbrechen
-						</Button>
-						<Button
-							variant="primary"
-							onClick={onConfirm}
-							loading={isSaving}
-							leftSection={
-								<Flex align="center">
-									<Icon name="keyboard_return" size={18} />
-								</Flex>
-							}
-						>
-							Als Entwurf speichern
-						</Button>
-					</Group>
-				</Flex>
-			</Modal.Body>
+				<Group justify="flex-end" gap="sm">
+					<Button variant="outline" onClick={onClose} disabled={isSaving}>
+						Abbrechen
+					</Button>
+					<Button
+						variant="primary"
+						onClick={onConfirm}
+						loading={isSaving}
+						leftSection={
+							<Flex align="center">
+								<Icon name="keyboard_return" size={18} />
+							</Flex>
+						}
+					>
+						Als Entwurf speichern
+					</Button>
+				</Group>
+			</Flex>
 		</Modal>
 	);
 }

@@ -1,10 +1,10 @@
 // components/dashboard/analytics/AbrechnungTable.tsx
 "use client";
 
-import { Table, Center, Loader, Text, Badge, Group, Stack, Box, SimpleGrid, Card, Tooltip, Flex } from "@mantine/core";
+import { ActionIcon, Table, Center, Loader, Text, Badge, Group, Stack, Box, SimpleGrid, Card, Tooltip, Flex } from "@mantine/core";
 import { Fragment, useMemo, useState } from "react";
 
-import { Icon, IconButton } from "@/components";
+import { Icon } from "@/components";
 import { ColumnDef } from "@/components/ui/tables/types";
 import { formatDuration } from "@/lib/utils";
 import { useAbrechnungStore } from "@/stores/abrechnungStore";
@@ -92,9 +92,9 @@ export function AbrechnungTable({ items, loading, error, showBoardColumn = false
 				cell: ({ row }) => (
 					<Flex gap="xs" align="center" justify="space-between" style={{ width: "100%" }}>
 						<Group gap="xs" wrap="nowrap">
-							<IconButton variant="secondary" size="sm" onClick={() => toggleExpand(row.id)} aria-label={expandedIds.has(row.id) ? "Details ausblenden" : "Details anzeigen"} disabled={row.linkedItems.length === 0}>
+							<ActionIcon variant="secondary" size="sm" onClick={() => toggleExpand(row.id)} aria-label={expandedIds.has(row.id) ? "Details ausblenden" : "Details anzeigen"} disabled={row.linkedItems.length === 0}>
 								<Icon name={expandedIds.has(row.id) ? "expand_more" : "chevron_right"} size={18} />
-							</IconButton>
+							</ActionIcon>
 							<Text fw={500} size="sm" style={{ display: "inline-flex", gap: "8px", alignItems: "center" }} title={row.name}>
 								{row.name}{" "}
 								<Badge component="span" variant="light" color="var(--theme--muted-foreground)" fw={600} size="sm" style={{ lineHeight: "1em", verticalAlign: "middle" }} title="Verknüpfte Agentur-Projekte">
@@ -105,15 +105,15 @@ export function AbrechnungTable({ items, loading, error, showBoardColumn = false
 						<Group gap={4} wrap="nowrap">
 							{enableItemRefresh && (
 								<Tooltip label="Budget-Item aktualisieren" position="top" withArrow>
-									<IconButton variant="secondary" size="md" loading={refreshingItemIds.has(`${row.boardId}:${row.id}`)} onClick={() => refreshBudgetItem(row.boardId, row.id)} aria-label="Budget-Item aktualisieren">
+									<ActionIcon variant="secondary" size="md" loading={refreshingItemIds.has(`${row.boardId}:${row.id}`)} onClick={() => refreshBudgetItem(row.boardId, row.id)} aria-label="Budget-Item aktualisieren">
 										<Icon name="refresh" size={16} />
-									</IconButton>
+									</ActionIcon>
 								</Tooltip>
 							)}
 							<Tooltip label="Monday-Item öffnen" position="top" withArrow>
-								<IconButton variant="secondary" size="md" loading={refreshingItemIds.has(`${row.boardId}:${row.id}`)} onClick={() => window.open(row.itemUrl, "_blank")} aria-label="Monday-Item öffnen">
+								<ActionIcon variant="secondary" size="md" loading={refreshingItemIds.has(`${row.boardId}:${row.id}`)} onClick={() => window.open(row.itemUrl, "_blank")} aria-label="Monday-Item öffnen">
 									<Icon name="open_in_new" size={16} />
-								</IconButton>
+								</ActionIcon>
 							</Tooltip>
 						</Group>
 					</Flex>
@@ -434,18 +434,18 @@ function LinkedItemsTable({ linkedItems }: { linkedItems: AbrechnungLinkedItem[]
 								<Table.Td>
 									<Flex gap="xs" align="center" justify="space-between" style={{ width: "100%" }}>
 										<Group gap="xs" wrap="nowrap">
-											<IconButton variant="ghost" size="sm" disabled={!hasBreakdown} onClick={() => toggleLinkedExpand(linked.id)} aria-label={isExpanded ? "Details ausblenden" : "Details anzeigen"}>
+											<ActionIcon variant="ghost" size="sm" disabled={!hasBreakdown} onClick={() => toggleLinkedExpand(linked.id)} aria-label={isExpanded ? "Details ausblenden" : "Details anzeigen"}>
 												<Icon name={isExpanded ? "expand_more" : "chevron_right"} size={16} />
-											</IconButton>
+											</ActionIcon>
 											<Text fw={500} size="xs">
 												{linked.name}
 											</Text>
 										</Group>
 
 										<Tooltip label="Monday-Item öffnen" position="top" withArrow>
-											<IconButton variant="secondary" size="md" onClick={() => window.open(linked.itemUrl, "_blank")} aria-label="Monday-Item öffnen">
+											<ActionIcon variant="secondary" size="md" onClick={() => window.open(linked.itemUrl, "_blank")} aria-label="Monday-Item öffnen">
 												<Icon name="open_in_new" size={16} />
-											</IconButton>
+											</ActionIcon>
 										</Tooltip>
 									</Flex>
 								</Table.Td>
@@ -528,9 +528,9 @@ function ThirdPartyItemsTable({ thirdPartyItems }: { thirdPartyItems: Abrechnung
 								</Text>
 
 								<Tooltip label="Monday-Item öffnen" position="top" withArrow>
-									<IconButton variant="secondary" size="md" onClick={() => window.open(thirdParty.itemUrl, "_blank")} aria-label="Monday-Item öffnen">
+									<ActionIcon variant="secondary" size="md" onClick={() => window.open(thirdParty.itemUrl, "_blank")} aria-label="Monday-Item öffnen">
 										<Icon name="open_in_new" size={16} />
-									</IconButton>
+									</ActionIcon>
 								</Tooltip>
 							</Flex>
 						</Table.Td>

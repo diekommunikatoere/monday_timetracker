@@ -1,14 +1,13 @@
 // components/dashboard/analytics/AuswertungToolbar.tsx
 "use client";
 
-import { Popover, Switch, Text } from "@mantine/core";
-import { DatePicker as MantineCalendar } from "@mantine/dates";
+import { ActionIcon, Popover, Switch, Text } from "@mantine/core";
+import { DatePicker as MantineCalendar, type DatePickerProps } from "@mantine/dates";
 import { useDebouncedValue } from "@mantine/hooks";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 
-import { Input, Icon, IconButton } from "@/components";
-import { DatePickerProps } from "@/components/ui/forms/types";
+import { Input, Icon } from "@/components";
 import { getISOWeek, startOfISOWeek } from "@/lib/time/calculations";
 import { useAuswertungStore } from "@/stores/auswertungStore";
 
@@ -78,20 +77,20 @@ export default function AuswertungToolbar() {
 				</div>
 				<div className={classes.weekNav}>
 					<Switch size="sm" label="Inaktive Benutzer einbeziehen" checked={filters.includeInactive} onChange={(event) => setFilter({ includeInactive: event.currentTarget.checked })} />
-					<IconButton size="lg" variant="secondary" onClick={() => stepWeek(-1)} aria-label="Vorherige Woche">
+					<ActionIcon size="lg" variant="secondary" onClick={() => stepWeek(-1)} aria-label="Vorherige Woche">
 						<Icon name="chevron_left" />
-					</IconButton>
+					</ActionIcon>
 					<Text fw={600} size="sm" className={classes.weekLabel}>
 						{weekStart ? formatWeekLabel(weekStart) : ""}
 					</Text>
-					<IconButton size="lg" variant="secondary" onClick={() => stepWeek(1)} aria-label="Nächste Woche">
+					<ActionIcon size="lg" variant="secondary" onClick={() => stepWeek(1)} aria-label="Nächste Woche">
 						<Icon name="chevron_right" />
-					</IconButton>
+					</ActionIcon>
 					<Popover opened={datePickerOpened} onChange={setDatePickerOpened} position="bottom" withArrow shadow="md">
 						<Popover.Target>
-							<IconButton size="lg" variant="secondary" onClick={() => setDatePickerOpened((opened) => !opened)} aria-label="Datum wählen">
+							<ActionIcon size="lg" variant="secondary" onClick={() => setDatePickerOpened((opened) => !opened)} aria-label="Datum wählen">
 								<Icon name="date_range" size={21} />
-							</IconButton>
+							</ActionIcon>
 						</Popover.Target>
 						<Popover.Dropdown>
 							<MantineCalendar
@@ -106,9 +105,9 @@ export default function AuswertungToolbar() {
 							/>
 						</Popover.Dropdown>
 					</Popover>
-					<IconButton size="lg" onClick={goToCurrentWeek} disabled={isCurrentWeek}>
+					<ActionIcon size="lg" onClick={goToCurrentWeek} disabled={isCurrentWeek}>
 						<Icon name="today" size={21} />
-					</IconButton>
+					</ActionIcon>
 				</div>
 			</div>
 		</div>
