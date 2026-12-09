@@ -3,13 +3,13 @@
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Accordion, Tabs, TextInput, NumberInput, Switch, Modal, Loader, Badge, Tooltip, ColorInput, Textarea, Group, Stack, Text, Flex, Checkbox, ScrollArea, Table } from "@mantine/core";
+import { Accordion, ActionIcon, Button, Tabs, NumberInput, Input, TextInput, Textarea, Select, Switch, Loader, Badge, Tooltip, ColorInput, Group, Stack, Text, Flex, Checkbox, ScrollArea, Table, SegmentedControl, Modal } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState, useCallback } from "react";
 
-import { Button, IconButton, IconLink, LoadingState, ErrorState, Icon, Input, Select, SegmentedControl } from "@/components";
+import { LoadingState, ErrorState, Icon } from "@/components";
 import { PermissionsTab } from "@/components/admin/PermissionsTab";
 import { SentinelTab } from "@/components/admin/SentinelTab";
 import { UsersTab } from "@/components/admin/UsersTab";
@@ -137,14 +137,14 @@ function SortableBoardRow({ board, onRemove }: { board: DisplayBoardRow; onRemov
 				)}
 				<span className={`board-sync-badge ${board.sync_enabled ? "enabled" : "disabled"}`}>{board.sync_enabled ? "Sync aktiv" : "Sync inaktiv"}</span>
 				<Tooltip label="Board-Einstellungen">
-					<IconButton variant="secondary" component={Link} href={`/admin/boards/${board.board_id}`}>
+					<ActionIcon variant="secondary" component={Link} href={`/admin/boards/${board.board_id}`}>
 						<Icon name="settings" size={20} />
-					</IconButton>
+					</ActionIcon>
 				</Tooltip>
 				<Tooltip label="Board entfernen">
-					<IconButton variant="destructive" onClick={() => onRemove(board.board_id)}>
+					<ActionIcon variant="destructive" onClick={() => onRemove(board.board_id)}>
 						<Icon name="delete" size={20} />
-					</IconButton>
+					</ActionIcon>
 				</Tooltip>
 			</div>
 		</div>
@@ -1271,12 +1271,12 @@ function AdminPageContent() {
 														<Table.Td>{board.workspace_name}</Table.Td>
 														<Table.Td>
 															<Group gap="xs">
-																<IconButton variant="secondary" onClick={() => handleOpenBudgetBoardModal(board)}>
+																<ActionIcon variant="secondary" onClick={() => handleOpenBudgetBoardModal(board)}>
 																	<Icon name="edit" size={21} />
-																</IconButton>
-																<IconButton variant="destructive" onClick={() => handleRemoveBudgetBoard(board)}>
+																</ActionIcon>
+																<ActionIcon variant="destructive" onClick={() => handleRemoveBudgetBoard(board)}>
 																	<Icon name="delete" size={21} />
-																</IconButton>
+																</ActionIcon>
 															</Group>
 														</Table.Td>
 													</Table.Tr>
@@ -1316,12 +1316,12 @@ function AdminPageContent() {
 														<Table.Td>{board.workspace_name}</Table.Td>
 														<Table.Td>
 															<Group gap="xs">
-																<IconButton variant="secondary" onClick={() => handleOpenBudgetBoardModal(board)}>
+																<ActionIcon variant="secondary" onClick={() => handleOpenBudgetBoardModal(board)}>
 																	<Icon name="edit" size={21} />
-																</IconButton>
-																<IconButton variant="destructive" onClick={() => handleRemoveBudgetBoard(board)}>
+																</ActionIcon>
+																<ActionIcon variant="destructive" onClick={() => handleRemoveBudgetBoard(board)}>
 																	<Icon name="delete" size={21} />
-																</IconButton>
+																</ActionIcon>
 															</Group>
 														</Table.Td>
 													</Table.Tr>
@@ -1377,12 +1377,12 @@ function AdminPageContent() {
 											</Table.Td>
 											<Table.Td>
 												<Group gap="xs">
-													<IconButton variant="secondary" onClick={() => handleOpenJobBoardModal(board)}>
+													<ActionIcon variant="secondary" onClick={() => handleOpenJobBoardModal(board)}>
 														<Icon name="edit" size={21} />
-													</IconButton>
-													<IconButton variant="destructive" onClick={() => handleRemoveJobBoard(board)}>
+													</ActionIcon>
+													<ActionIcon variant="destructive" onClick={() => handleRemoveJobBoard(board)}>
 														<Icon name="delete" size={21} />
-													</IconButton>
+													</ActionIcon>
 												</Group>
 											</Table.Td>
 										</Table.Tr>
@@ -1435,12 +1435,12 @@ function AdminPageContent() {
 											</Table.Td>
 											<Table.Td>
 												<Group gap="xs">
-													<IconButton variant="secondary" onClick={() => handleOpenThirdPartyBoardModal(board)}>
+													<ActionIcon variant="secondary" onClick={() => handleOpenThirdPartyBoardModal(board)}>
 														<Icon name="edit" size={21} />
-													</IconButton>
-													<IconButton variant="destructive" onClick={() => handleRemoveThirdPartyBoard(board)}>
+													</ActionIcon>
+													<ActionIcon variant="destructive" onClick={() => handleRemoveThirdPartyBoard(board)}>
 														<Icon name="delete" size={21} />
-													</IconButton>
+													</ActionIcon>
 												</Group>
 											</Table.Td>
 										</Table.Tr>
@@ -1497,9 +1497,9 @@ function AdminPageContent() {
 										</div>
 										<div className="role-card-actions">
 											<Tooltip label="Rolle bearbeiten">
-												<IconButton variant="secondary" onClick={() => handleOpenRoleModal(role)}>
+												<ActionIcon variant="secondary" onClick={() => handleOpenRoleModal(role)}>
 													<Icon name="edit" size={21} />
-												</IconButton>
+												</ActionIcon>
 											</Tooltip>
 										</div>
 									</div>
@@ -1523,9 +1523,16 @@ function AdminPageContent() {
 			</Tabs>
 
 			{/* Board Picker Modal */}
-			<Modal opened={pickerOpen} onClose={() => setPickerOpen(false)} title="Boards hinzufügen" size="lg">
+			<Modal opened={pickerOpen} onClose={() => setPickerOpen(false)} size="lg" title="Boards hinzufügen">
 				<Stack gap="md">
-					<Input placeholder="Board suchen…" value={pickerSearch} onChange={(e) => setPickerSearch(e.target.value)} leftSection={<Icon name="search" size={18} />} clearable onClear={() => setPickerSearch("")} />
+					<TextInput
+						placeholder="Board suchen…"
+						value={pickerSearch}
+						onChange={(e) => setPickerSearch(e.target.value)}
+						leftSection={<Icon name="search" size={18} />}
+						rightSection={pickerSearch.length > 0 ? <Input.ClearButton onClick={() => setPickerSearch("")} /> : undefined}
+						rightSectionPointerEvents="auto"
+					/>
 
 					{pickerLoading ? (
 						<div className="admin-loading">
@@ -1571,7 +1578,7 @@ function AdminPageContent() {
 			</Modal>
 
 			{/* Role Modal */}
-			<Modal opened={roleModalOpen} onClose={() => setRoleModalOpen(false)} title={editingRole ? "Rolle bearbeiten" : "Rolle erstellen"} size="md">
+			<Modal opened={roleModalOpen} onClose={() => setRoleModalOpen(false)} size="md" title={editingRole ? "Rolle bearbeiten" : "Rolle erstellen"}>
 				<Stack gap="md">
 					<TextInput label="Rollenname" placeholder="z. B. Entwickler, Designer" value={roleForm.name} onChange={(e) => setRoleForm({ ...roleForm, name: e.target.value })} required />
 
@@ -1581,7 +1588,7 @@ function AdminPageContent() {
 
 					<ColorInput label="Farbe" value={roleForm.color_hex} onChange={(val) => setRoleForm({ ...roleForm, color_hex: val })} format="hex" swatches={["#0073ea", "#00c875", "#fdab3d", "#e2445c", "#a25ddc", "#037f4c", "#579bfc", "#ff5ac4", "#cab641", "#784bd1"]} />
 
-					<Switch label="Aktiv" checked={roleForm.is_active} onChange={(e) => setRoleForm({ ...roleForm, is_active: e.currentTarget.checked })} />
+					<Switch label={roleForm.is_active ? "Aktiv" : "Inaktiv"} checked={roleForm.is_active} onChange={(e) => setRoleForm({ ...roleForm, is_active: e.currentTarget.checked })} />
 
 					<Group justify="flex-end" mt="md">
 						<Button variant="outline" onClick={() => setRoleModalOpen(false)}>
@@ -1595,11 +1602,11 @@ function AdminPageContent() {
 			</Modal>
 
 			{/* Budget-Board Modal */}
-			<Modal opened={budgetBoardModalOpen} onClose={() => setBudgetBoardModalOpen(false)} title={editingBudgetBoardId ? "Board bearbeiten" : "Board hinzufügen"} size="lg">
+			<Modal opened={budgetBoardModalOpen} onClose={() => setBudgetBoardModalOpen(false)} size="lg" title={editingBudgetBoardId ? "Board bearbeiten" : "Board hinzufügen"}>
 				<Stack gap="md">
 					{!editingBudgetBoardId && <Select label="Board auswählen" placeholder="Wähle ein monday.com-Board" data={budgetBoardSelectOptions} value={budgetBoardForm.board_id || null} onChange={handleSelectBudgetBoardBoard} searchable />}
 
-					{editingBudgetBoardId && <Input label="Board" value={budgetBoardForm.board_name} disabled />}
+					{editingBudgetBoardId && <TextInput label="Board" value={budgetBoardForm.board_name} disabled />}
 
 					<div>
 						<Text size="sm" fw={500} mb={4}>
@@ -1715,11 +1722,11 @@ function AdminPageContent() {
 			</Modal>
 
 			{/* Job-Board Modal */}
-			<Modal opened={jobBoardModalOpen} onClose={() => setJobBoardModalOpen(false)} title={editingJobBoardId ? "Job-Board bearbeiten" : "Job-Board hinzufügen"} size="lg">
+			<Modal opened={jobBoardModalOpen} onClose={() => setJobBoardModalOpen(false)} size="lg" title={editingJobBoardId ? "Job-Board bearbeiten" : "Job-Board hinzufügen"}>
 				<Stack gap="md">
 					{!editingJobBoardId && <Select label="Board auswählen" placeholder="Wähle ein monday.com-Board" data={budgetBoardSelectOptions} value={jobBoardForm.board_id || null} onChange={handleSelectJobBoardBoard} searchable />}
 
-					{editingJobBoardId && <Input label="Board" value={jobBoardForm.board_name} disabled />}
+					{editingJobBoardId && <TextInput label="Board" value={jobBoardForm.board_name} disabled />}
 
 					{budgetBoardColumnsLoading ? (
 						<div className="admin-loading">
@@ -1753,11 +1760,11 @@ function AdminPageContent() {
 			</Modal>
 
 			{/* Third-Party-Board Modal */}
-			<Modal opened={thirdPartyBoardModalOpen} onClose={() => setThirdPartyBoardModalOpen(false)} title={editingThirdPartyBoardId ? "Fremdkosten-Board bearbeiten" : "Fremdkosten-Board hinzufügen"} size="lg">
+			<Modal opened={thirdPartyBoardModalOpen} onClose={() => setThirdPartyBoardModalOpen(false)} size="lg" title={editingThirdPartyBoardId ? "Fremdkosten-Board bearbeiten" : "Fremdkosten-Board hinzufügen"}>
 				<Stack gap="md">
 					{!editingThirdPartyBoardId && <Select label="Board auswählen" placeholder="Wähle ein monday.com-Board" data={budgetBoardSelectOptions} value={thirdPartyBoardForm.board_id || null} onChange={handleSelectThirdPartyBoardBoard} searchable />}
 
-					{editingThirdPartyBoardId && <Input label="Board" value={thirdPartyBoardForm.board_name} disabled />}
+					{editingThirdPartyBoardId && <TextInput label="Board" value={thirdPartyBoardForm.board_name} disabled />}
 
 					{budgetBoardColumnsLoading ? (
 						<div className="admin-loading">

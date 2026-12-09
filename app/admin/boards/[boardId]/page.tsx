@@ -1,14 +1,13 @@
 "use client";
 
-import { Tabs, NumberInput, Switch, Select, Modal, Loader, Badge, Table, Group, Stack, Text, Flex, Breadcrumbs, Anchor, Progress, Card } from "@mantine/core";
+import { ActionIcon, Button, Select, Tabs, NumberInput, TextInput, Switch, Loader, Badge, Table, Group, Stack, Text, Flex, Breadcrumbs, Anchor, Progress, Card, Modal } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
 
-import { Icon, Input, Logo, ErrorState } from "@/components";
-import { Button, IconButton } from "@/components";
+import { Icon, Logo, ErrorState } from "@/components";
 import { isTimePurpose } from "@/lib/monday/utils";
 import { canAccessRoute } from "@/lib/permissions";
 import { useMondayStore } from "@/stores/mondayStore";
@@ -1010,12 +1009,12 @@ export default function BoardConfigPage() {
 											</Table.Td>
 											<Table.Td>
 												<Group gap="xs">
-													<IconButton variant="secondary" onClick={() => handleOpenColumnModal(column)}>
+													<ActionIcon variant="secondary" onClick={() => handleOpenColumnModal(column)}>
 														<Icon name="edit" size={21} />
-													</IconButton>
-													<IconButton variant="destructive" onClick={() => handleDeleteColumn(column)}>
+													</ActionIcon>
+													<ActionIcon variant="destructive" onClick={() => handleDeleteColumn(column)}>
 														<Icon name="delete" size={21} />
-													</IconButton>
+													</ActionIcon>
 												</Group>
 											</Table.Td>
 										</Table.Tr>
@@ -1145,12 +1144,12 @@ export default function BoardConfigPage() {
 											</Table.Td>
 											<Table.Td>
 												<Group gap="xs">
-													<IconButton variant="secondary" onClick={() => handleOpenOverrideModal(override)}>
+													<ActionIcon variant="secondary" onClick={() => handleOpenOverrideModal(override)}>
 														<Icon name="edit" size={21} />
-													</IconButton>
-													<IconButton variant="destructive" onClick={() => handleDeleteOverride(override)}>
+													</ActionIcon>
+													<ActionIcon variant="destructive" onClick={() => handleDeleteOverride(override)}>
 														<Icon name="delete" size={21} />
-													</IconButton>
+													</ActionIcon>
 												</Group>
 											</Table.Td>
 										</Table.Tr>
@@ -1288,7 +1287,7 @@ export default function BoardConfigPage() {
 			</Tabs>
 
 			{/* Column Modal */}
-			<Modal opened={columnModalOpen} onClose={() => setColumnModalOpen(false)} title={editingColumn ? "Spalten-Zuordnung bearbeiten" : "Spalten-Zuordnung hinzufügen"} size="lg">
+			<Modal opened={columnModalOpen} onClose={() => setColumnModalOpen(false)} size="lg" title={editingColumn ? "Spalten-Zuordnung bearbeiten" : "Spalten-Zuordnung hinzufügen"}>
 				<Stack gap="md">
 					{!editingColumn && (
 						<Select
@@ -1306,12 +1305,14 @@ export default function BoardConfigPage() {
 						/>
 					)}
 
-					{editingColumn && <Input label="Spalte" value={`${columnForm.column_name} (${columnForm.column_type})`} disabled />}
+					{editingColumn && <TextInput label="Spalte" value={`${columnForm.column_name} (${columnForm.column_type})`} disabled />}
 
 					<Switch label="Sync aktivieren" description="Sync für diese Spalten-Zuordnung umschalten" checked={columnForm.sync_enabled} onChange={(e) => setColumnForm({ ...columnForm, sync_enabled: e.currentTarget.checked })} />
 
 					<Group justify="flex-end" mt="md">
-						<Button onClick={() => setColumnModalOpen(false)}>Abbrechen</Button>
+						<Button onClick={() => setColumnModalOpen(false)} variant="outline">
+							Abbrechen
+						</Button>
 						<Button onClick={handleSaveColumn} loading={savingColumn}>
 							{editingColumn ? "Zuordnung aktualisieren" : "Zuordnung hinzufügen"}
 						</Button>
@@ -1320,7 +1321,7 @@ export default function BoardConfigPage() {
 			</Modal>
 
 			{/* Role Override Modal */}
-			<Modal opened={overrideModalOpen} onClose={() => setOverrideModalOpen(false)} title={editingOverride ? "Satzüberschreibung bearbeiten" : "Satzüberschreibung hinzufügen"} size="md">
+			<Modal opened={overrideModalOpen} onClose={() => setOverrideModalOpen(false)} size="md" title={editingOverride ? "Satzüberschreibung bearbeiten" : "Satzüberschreibung hinzufügen"}>
 				<Stack gap="md">
 					{!editingOverride && (
 						<Select
@@ -1343,7 +1344,7 @@ export default function BoardConfigPage() {
 						/>
 					)}
 
-					{editingOverride && <Input label="Rolle" value={editingOverride.role?.name || "Unbekannte Rolle"} disabled />}
+					{editingOverride && <TextInput label="Rolle" value={editingOverride.role?.name || "Unbekannte Rolle"} disabled />}
 
 					<NumberInput
 						label="Überschreibungs-Stundensatz (€)"
@@ -1358,7 +1359,9 @@ export default function BoardConfigPage() {
 					<Switch label="Aktiv" description="Legt fest, ob diese Überschreibung angewendet wird" checked={overrideForm.is_enabled} onChange={(e) => setOverrideForm({ ...overrideForm, is_enabled: e.currentTarget.checked })} />
 
 					<Group justify="flex-end" mt="md">
-						<Button onClick={() => setOverrideModalOpen(false)}>Abbrechen</Button>
+						<Button onClick={() => setOverrideModalOpen(false)} variant="outline">
+							Abbrechen
+						</Button>
 						<Button onClick={handleSaveOverride} loading={savingOverride}>
 							{editingOverride ? "Überschreibung aktualisieren" : "Überschreibung hinzufügen"}
 						</Button>

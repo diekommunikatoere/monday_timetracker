@@ -1,12 +1,11 @@
 // components/admin/SentinelTab.tsx
 "use client";
 
-import { Alert, Divider, Loader, NumberInput, Switch } from "@mantine/core";
+import { Alert, Button, Divider, Loader, NumberInput, Switch } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
-import { Button } from "@/components";
 import { useMondayStore } from "@/stores/mondayStore";
 
 import styles from "@/components/styles/features/admin/SentinelTab.module.css";
