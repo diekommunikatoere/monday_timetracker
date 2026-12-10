@@ -5,7 +5,7 @@ import { Alert, Button, Flex, Text, Group, Modal } from "@mantine/core";
 import { useState, useEffect, useMemo } from "react";
 
 import { Icon } from "@/components";
-import { useToast } from "@/components/ToastProvider";
+import { useToast } from "@/components/providers/ToastProvider";
 import { combineDateAndTime, durationToSeconds, secondsToDuration } from "@/lib/utils";
 import { useMondayStore } from "@/stores/mondayStore";
 import { useTimeEntriesStore } from "@/stores/timeEntriesStore";

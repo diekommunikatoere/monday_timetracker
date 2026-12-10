@@ -10,10 +10,10 @@ import { ColorSchemeScript, MantineProvider } from "@mantine/core";
 import { Notifications } from "@mantine/notifications";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-import { TimerProvider } from "@/components/features/timer/TimerProvider";
-import { EditPresenceProvider } from "@/components/shared/EditPresenceProvider";
-import { StoreProvider } from "@/components/StoreProvider";
-import { ToastProvider } from "@/components/ToastProvider";
+import { EditPresenceProvider } from "@/components/providers/EditPresenceProvider";
+import { StoreProvider } from "@/components/providers/StoreProvider";
+import { ToastProvider } from "@/components/providers/ToastProvider";
+import { TimerProvider } from "@/components/timer/TimerProvider";
 import { theme } from "@/components/ui/theme/theme";
 import { themeTokens } from "@/components/ui/theme/tokens";
 import { useUserStore } from "@/stores/userStore";

@@ -5,7 +5,7 @@ import { Button, Card, Flex, Text } from "@mantine/core";
 
 import { Icon } from "@/components";
 
-import classes from "@/components/styles/features/time-entries/BulkActions.module.css";
+import classes from "@/components/styles/dashboard/BulkActionButtons.module.css";
 
 /**
  * Props for {@link BulkActionButtons}.

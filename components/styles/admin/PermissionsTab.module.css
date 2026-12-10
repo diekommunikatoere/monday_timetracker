@@ -1,0 +1,25 @@
+/* "Berechtigungen" admin tab: one section per permission, separated by dividers. */
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.sectionTitle {
+	font-size: 18px;
+	font-weight: 600;
+	color: var(--theme--foreground);
+	margin: 0;
+}
+
+.sectionDescription {
+	color: var(--theme--muted-foreground);
+	font-size: 14px;
+	margin: 0;
+}
+
+.pickers {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+	gap: 16px;
+}

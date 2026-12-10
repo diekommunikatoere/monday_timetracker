@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { ErrorState, LoadingState } from "@/components";
 import { useLiveTimeEntries } from "@/components/dashboard/hooks/useLiveTimeEntries";
 import TimeEntriesTable from "@/components/dashboard/TimeEntriesTable";
-import TimerDashboardHeader from "@/components/features/dashboard/timer/TimerDashboardHeader";
+import TimerDashboardHeader from "@/components/dashboard/TimerDashboardHeader";
 import { TimeEntriesProvider } from "@/contexts/TimeEntriesContext";
 import { useMondayStore } from "@/stores/mondayStore";
 import { useTimeEntriesStore } from "@/stores/timeEntriesStore";

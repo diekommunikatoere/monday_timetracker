@@ -5,7 +5,8 @@ import { Alert, Button, Flex, Text, Group, Modal } from "@mantine/core";
 import { useState, useEffect, useMemo } from "react";
 
 import { Icon } from "@/components";
-import { useToast } from "@/components/ToastProvider";
+import { useToast } from "@/components/providers/ToastProvider";
+import TaskItemSelector, { TaskSelection } from "@/components/shared/TaskItemSelector";
 import { PERMISSIONS } from "@/lib/permissions/keys";
 import { combineDateAndTime, durationToSeconds, secondsToDuration } from "@/lib/utils";
 import { useMondayStore } from "@/stores/mondayStore";
@@ -20,7 +21,6 @@ import { useRoles } from "../shared/hooks/useRoles";
 import { useTimeEntryForm } from "../shared/hooks/useTimeEntryForm";
 import { TimeEntryFormFields } from "../shared/time-entries/TimeEntryFormFields";
 import { UserSelect } from "../shared/UserSelect";
-import TaskItemSelector, { TaskSelection } from "../TaskItemSelector";
 
 import "@mantine/dates/styles.css";
 

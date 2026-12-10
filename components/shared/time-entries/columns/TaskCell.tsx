@@ -3,7 +3,7 @@ import { Flex, Text, Badge } from "@mantine/core";
 
 import { TimeEntry } from "@/types/time-entry";
 
-import { EntryEditLockIcon } from "../../hooks/useEntryEditLock";
+import { EntryEditLockIcon } from "../EditLockMenuItem";
 import { TimeEntryRowMenu } from "../TimeEntryRowMenu";
 
 /**

@@ -13,13 +13,13 @@ import { LoadingState, ErrorState, Icon, Input } from "@/components";
 import { PermissionsTab } from "@/components/admin/PermissionsTab";
 import { SentinelTab } from "@/components/admin/SentinelTab";
 import { UsersTab } from "@/components/admin/UsersTab";
-import { Logo } from "@/components/Logo";
+import { Logo } from "@/components/shared/Logo";
 import { canAccessRoute } from "@/lib/permissions";
 import { useMondayStore } from "@/stores/mondayStore";
 import { useUserStore } from "@/stores/userStore";
 
 import "@/public/css/components/AdminPage.css";
-import tabStyles from "@/components/styles/features/admin/AdminTabs.module.css";
+import tabStyles from "@/components/styles/admin/AdminTabs.module.css";
 
 import type { Role } from "@/types/database";
 

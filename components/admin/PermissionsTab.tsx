@@ -10,7 +10,7 @@ import { useAssignableUsers } from "@/components/shared/hooks/useAssignableUsers
 import { PERMISSION_DEFINITIONS, type PermissionKey } from "@/lib/permissions/keys";
 import { useMondayStore } from "@/stores/mondayStore";
 
-import styles from "@/components/styles/features/admin/PermissionsTab.module.css";
+import styles from "@/components/styles/admin/PermissionsTab.module.css";
 
 /** A `permission_grant` row as returned by `/api/admin/permissions`. */
 interface Grant {

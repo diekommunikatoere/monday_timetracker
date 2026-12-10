@@ -5,7 +5,7 @@ import { Flex, Text, Card, SimpleGrid, Group, Badge, Divider, ScrollArea, Accord
 import { useEffect, useState, useMemo } from "react";
 
 import { Icon } from "@/components";
-import { useToast } from "@/components/ToastProvider";
+import { useToast } from "@/components/providers/ToastProvider";
 import { formatDuration } from "@/lib/utils";
 import { useItemTimeEntriesStore } from "@/stores/itemTimeEntriesStore";
 import { useMondayStore } from "@/stores/mondayStore";
@@ -17,7 +17,7 @@ import { TimeEntryTable } from "../shared/time-entries/TimeEntryTable";
 import { getSidebarColumns } from "../shared/time-entries/TimeEntryTableConfigs";
 import { useLiveItemTimeEntries } from "./hooks/useLiveItemTimeEntries";
 
-import styles from "@/components/styles/features/sidebar/ItemTimeEntriesView.module.css";
+import styles from "@/components/styles/sidebar/ItemTimeEntriesView.module.css";
 
 /**
  * Props for {@link ItemTimeEntriesView}.

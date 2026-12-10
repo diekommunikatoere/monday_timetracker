@@ -1,4 +1,4 @@
-// components/dashboard/DeleteConfirmationDialog.tsx
+// components/shared/time-entries/DeleteConfirmationDialog.tsx
 "use client";
 
 import { Button, Text, Group, Modal } from "@mantine/core";

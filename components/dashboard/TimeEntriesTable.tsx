@@ -4,7 +4,7 @@
 import { Flex, Select, Input, Pagination } from "@mantine/core";
 import { useEffect, useState } from "react";
 
-import { useToast } from "@/components/ToastProvider";
+import { useToast } from "@/components/providers/ToastProvider";
 import { useHydration } from "@/lib/store-utils";
 import { ceilToMinute, secondsToDuration, formatTimeString, subtractSecondsFromTimeString } from "@/lib/utils";
 import { useMondayStore } from "@/stores/mondayStore";

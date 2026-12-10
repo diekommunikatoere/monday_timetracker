@@ -1,6 +1,11 @@
 .segmentedControl {
 	background-color: var(--theme--surface);
 	border: 1px solid var(--theme--border);
+
+	&[data-disabled="true"] {
+		cursor: not-allowed;
+		opacity: var(--opacity--disabled);
+	}
 }
 
 .label {

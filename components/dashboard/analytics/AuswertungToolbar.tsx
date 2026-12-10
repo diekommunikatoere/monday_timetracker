@@ -11,7 +11,7 @@ import { Input, Icon } from "@/components";
 import { getISOWeek, startOfISOWeek } from "@/lib/time/calculations";
 import { useAuswertungStore } from "@/stores/auswertungStore";
 
-import classes from "@/components/styles/features/auswertung/AuswertungToolbar.module.css";
+import classes from "@/components/styles/dashboard/analytics/AuswertungToolbar.module.css";
 
 /** `"KW 31 · 27.07. – 02.08.2026"` — the selected ISO week, German-formatted. */
 function formatWeekLabel(weekStart: Date): string {

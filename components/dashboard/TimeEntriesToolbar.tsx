@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { Input, Icon } from "@/components";
 import { useTimeEntriesStore } from "@/stores/timeEntriesStore";
 
-import classes from "@/components/styles/features/time-entries/TimeEntriesToolbar.module.css";
+import classes from "@/components/styles/dashboard/TimeEntriesToolbar.module.css";
 
 import type { TimeEntriesFilterOption } from "./hooks/useFilteredTimeEntries";
 
@@ -96,7 +96,7 @@ export default function TimeEntriesToolbar({ filterOptions }: TimeEntriesToolbar
 							</ActionIcon>
 						</Tooltip>
 						<Tooltip label={showFilters ? "Filter ausblenden" : "Filter einblenden"} position="top" withArrow>
-							<ActionIcon size="lg" variant={showFilters ? undefined : "secondary"} onClick={handleToggleFilters} aria-label={showFilters ? "Filter ausblenden" : "Filter einblenden"} className={classes.filterToggleButton}>
+							<ActionIcon size="lg" variant={showFilters ? undefined : "secondary"} onClick={handleToggleFilters} aria-label={showFilters ? "Filter ausblenden" : "Filter einblenden"}>
 								<Icon name={showFilters ? "filter_alt_off" : "filter_alt"} />
 							</ActionIcon>
 						</Tooltip>

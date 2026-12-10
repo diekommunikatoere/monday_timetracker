@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { useMondayStore } from "@/stores/mondayStore";
 
-import styles from "@/components/styles/features/admin/SentinelTab.module.css";
+import styles from "@/components/styles/admin/SentinelTab.module.css";
 
 import type { SentinelSettings } from "@/lib/sentinel/settings";
 import type { CycleResult, DrainResult, SentinelStatus } from "@/lib/sentinel/types";

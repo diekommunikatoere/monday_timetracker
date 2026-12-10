@@ -5,10 +5,10 @@ import { ColumnDef } from "@/components/ui/tables/types";
 import { formatDuration } from "@/lib/utils";
 import { TimeEntry } from "@/types/time-entry";
 
-import { EntryEditLockIcon } from "../hooks/useEntryEditLock";
 import { RoleCell } from "./columns/RoleCell";
 import { TaskCell } from "./columns/TaskCell";
 import { TimeRangeCell } from "./columns/TimeRangeCell";
+import { EntryEditLockIcon } from "./EditLockMenuItem";
 import { TimeEntryRowMenu } from "./TimeEntryRowMenu";
 
 /**

@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { Input, Icon } from "@/components";
 import { useAbrechnungStore } from "@/stores/abrechnungStore";
 
-import classes from "@/components/styles/features/abrechnung/AbrechnungToolbar.module.css";
+import classes from "@/components/styles/dashboard/analytics/AbrechnungToolbar.module.css";
 
 import type { AbrechnungBoardOption } from "./hooks/useFilteredAbrechnung";
 
@@ -113,7 +113,7 @@ export default function AbrechnungToolbar({ boardOptions, statusOptions, linkedS
 					/>
 					<div className={classes.buttonGroup}>
 						<Tooltip label={showFilters ? "Filter ausblenden" : "Filter einblenden"} position="top" withArrow>
-							<ActionIcon size="lg" variant={showFilters ? undefined : "secondary"} onClick={handleToggleFilters} aria-label={showFilters ? "Filter ausblenden" : "Filter einblenden"} className={classes.filterToggleButton}>
+							<ActionIcon size="lg" variant={showFilters ? undefined : "secondary"} onClick={handleToggleFilters} aria-label={showFilters ? "Filter ausblenden" : "Filter einblenden"}>
 								<Icon name={showFilters ? "filter_alt_off" : "filter_alt"} />
 							</ActionIcon>
 						</Tooltip>

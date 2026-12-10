@@ -7,7 +7,7 @@ import { Icon } from "@/components";
 
 import { RoleSelector } from "./RoleSelector";
 
-import styles from "@/components/styles/features/time-entries/TimeEntryForm.module.css";
+import styles from "@/components/styles/shared/time-entries/TimeEntryFormFields.module.css";
 
 /**
  * Descriptor for a single quick-adjust (+/-) button rendered under the duration

@@ -4,7 +4,7 @@
 import { Button, Group, Flex, Text, Modal } from "@mantine/core";
 import { useState, useEffect } from "react";
 
-import { useToast } from "@/components/ToastProvider";
+import { useToast } from "@/components/providers/ToastProvider";
 import { getMondaySdk } from "@/lib/monday-browser-sdk";
 import { PERMISSIONS } from "@/lib/permissions/keys";
 import { combineDateAndTime, durationToSeconds, getCurrentTimeString } from "@/lib/utils";

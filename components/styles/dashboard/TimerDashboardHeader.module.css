@@ -1,0 +1,85 @@
+/* Dashboard header layout. Classes stay nested under `.header` so they outrank Mantine's own component classes. */
+.header {
+	position: relative;
+	display: flex;
+	align-items: flex-start;
+	column-gap: 16px;
+	row-gap: 16px;
+	width: 100%;
+	padding: 16px;
+	border-bottom: 1px solid var(--theme--border);
+	flex-wrap: wrap;
+	justify-content: center;
+	flex-shrink: 0;
+
+	.leftSection {
+		flex: 1;
+		width: 100%;
+		min-width: min(300px, 100%);
+		align-items: center;
+		justify-content: space-between;
+
+		.leftInner {
+			align-items: center;
+			justify-content: flex-start;
+		}
+
+		.rightInner {
+			align-items: center;
+			justify-content: flex-end;
+
+			.totalToday {
+				.textToday {
+					display: none;
+				}
+			}
+		}
+	}
+
+	.rightSection {
+		flex: 1;
+		min-width: min(500px, 100%);
+		width: 100%;
+	}
+}
+
+@media (min-width: 700px) {
+	.header {
+		justify-content: space-between;
+		flex-wrap: wrap;
+
+		.leftSection {
+			flex: unset;
+
+			width: unset;
+		}
+
+		.rightSection {
+			width: 100%;
+		}
+	}
+}
+
+@media (min-width: 850px) {
+	.header {
+		.rightSection {
+			flex: unset;
+			min-width: unset;
+			width: fit-content;
+		}
+	}
+}
+
+@media (min-width: 900px) {
+	.header {
+		.leftSection {
+			.rightInner {
+				.totalToday {
+					.textToday {
+						display: block;
+					}
+				}
+			}
+		}
+	}
+}
