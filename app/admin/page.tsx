@@ -3,13 +3,13 @@
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Accordion, ActionIcon, Button, Tabs, NumberInput, Input, TextInput, Textarea, Select, Switch, Loader, Badge, Tooltip, ColorInput, Group, Stack, Text, Flex, Checkbox, ScrollArea, Table, SegmentedControl, Modal } from "@mantine/core";
+import { Accordion, ActionIcon, Button, Tabs, NumberInput, TextInput, Textarea, Select, Switch, Loader, Badge, Tooltip, ColorInput, Group, Stack, Text, Flex, Checkbox, ScrollArea, Table, SegmentedControl, Modal } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState, useCallback } from "react";
 
-import { LoadingState, ErrorState, Icon } from "@/components";
+import { LoadingState, ErrorState, Icon, Input } from "@/components";
 import { PermissionsTab } from "@/components/admin/PermissionsTab";
 import { SentinelTab } from "@/components/admin/SentinelTab";
 import { UsersTab } from "@/components/admin/UsersTab";
@@ -1525,14 +1525,7 @@ function AdminPageContent() {
 			{/* Board Picker Modal */}
 			<Modal opened={pickerOpen} onClose={() => setPickerOpen(false)} size="lg" title="Boards hinzufügen">
 				<Stack gap="md">
-					<TextInput
-						placeholder="Board suchen…"
-						value={pickerSearch}
-						onChange={(e) => setPickerSearch(e.target.value)}
-						leftSection={<Icon name="search" size={18} />}
-						rightSection={pickerSearch.length > 0 ? <Input.ClearButton onClick={() => setPickerSearch("")} /> : undefined}
-						rightSectionPointerEvents="auto"
-					/>
+					<Input placeholder="Board suchen…" value={pickerSearch} onChange={(e) => setPickerSearch(e.target.value)} leftSection={<Icon name="search" size={18} />} clearable onClear={() => setPickerSearch("")} clearButtonLabel="Suche löschen" />
 
 					{pickerLoading ? (
 						<div className="admin-loading">

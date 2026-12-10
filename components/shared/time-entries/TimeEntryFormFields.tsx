@@ -251,32 +251,14 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 				<Flex gap="sm">
 					<Button.Group flex={2}>
 						{(quickAdjustments.add || []).map((a, idx) => (
-							<Button
-								key={`add-${a.label}-${idx}`}
-								size="sm"
-								variant="outline"
-								disabled={durationLocked || readOnly}
-								style={{
-									flex: 1,
-								}}
-								onClick={() => quickAdjustments.onAdjust(a.minutes)}
-							>
+							<Button key={`add-${a.label}-${idx}`} size="sm" variant="outline" disabled={durationLocked || readOnly} flex={1} onClick={() => quickAdjustments.onAdjust(a.minutes)}>
 								{a.label}
 							</Button>
 						))}
 					</Button.Group>
 					<Button.Group flex={1}>
 						{(quickAdjustments.subtract || []).map((a, idx) => (
-							<Button
-								key={`sub-${a.label}-${idx}`}
-								size="sm"
-								variant="outline"
-								disabled={durationLocked || readOnly}
-								style={{
-									flex: 1,
-								}}
-								onClick={() => quickAdjustments.onAdjust(a.minutes)}
-							>
+							<Button key={`sub-${a.label}-${idx}`} size="sm" variant="outline" disabled={durationLocked || readOnly} flex={1} onClick={() => quickAdjustments.onAdjust(a.minutes)}>
 								{a.label}
 							</Button>
 						))}
