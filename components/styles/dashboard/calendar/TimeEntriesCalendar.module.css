@@ -18,10 +18,6 @@
 	min-height: 0;
 }
 
-.viewRoot {
-	border-radius: 0;
-}
-
 .weekView,
 .dayView {
 	display: flex;
@@ -100,11 +96,6 @@
 	font-style: italic;
 	font-weight: 500;
 	color: color-mix(in srgb, var(--theme--primary-subtle-foreground) 70%, transparent);
-}
-
-.eventComment {
-	display: flex;
-	flex: 0 0 auto;
 }
 
 /* Hover card */

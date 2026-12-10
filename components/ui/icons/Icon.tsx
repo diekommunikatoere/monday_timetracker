@@ -6,8 +6,6 @@
 import { IconProps } from "./types";
 import "material-symbols";
 
-import "@/components/styles/ui/icons/Icon.module.css";
-
 /**
  * Renders a Google Material Symbols glyph via the font-ligature technique —
  * **not** a component registry lookup. `name` is written directly as the
