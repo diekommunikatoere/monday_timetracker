@@ -138,7 +138,6 @@ function TokensShowcase() {
 }
 
 const meta: Meta<typeof TokensShowcase> = {
-	title: "UI/Theme/Tokens",
 	component: TokensShowcase,
 	tags: ["autodocs"],
 };

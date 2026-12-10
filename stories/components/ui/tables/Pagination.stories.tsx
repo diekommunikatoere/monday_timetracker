@@ -17,7 +17,6 @@ function ControlledPagination({ total = 12, initialValue = 1 }: { total?: number
 }
 
 const meta: Meta<typeof Pagination> = {
-	title: "UI/Tables/Pagination",
 	component: Pagination,
 	tags: ["autodocs"],
 	args: {

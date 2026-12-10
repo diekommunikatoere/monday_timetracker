@@ -53,7 +53,6 @@ const COMMON_ICONS = [
 ] as const;
 
 const meta: Meta<typeof Icon> = {
-	title: "UI/Icons/Icon",
 	component: Icon,
 	tags: ["autodocs"],
 	args: {

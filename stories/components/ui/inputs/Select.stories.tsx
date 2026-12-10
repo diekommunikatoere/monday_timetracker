@@ -21,7 +21,6 @@ function InteractiveSelectDemo() {
 }
 
 const meta: Meta<typeof Select> = {
-	title: "UI/Forms/Select",
 	component: Select,
 	tags: ["autodocs"],
 	args: {

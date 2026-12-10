@@ -38,7 +38,6 @@ function ControlledSegmentedControl({ disabled = false }: { disabled?: boolean }
 }
 
 const meta: Meta<typeof SegmentedControl> = {
-	title: "UI/Inputs/SegmentedControl",
 	component: SegmentedControl,
 	tags: ["autodocs"],
 };

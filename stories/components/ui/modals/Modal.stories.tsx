@@ -93,7 +93,6 @@ function ModalPreview(props: Pick<ModalProps, "opened" | "onClose" | "size" | "c
 }
 
 const meta = {
-	title: "UI/Modals/Modal",
 	component: Modal,
 	tags: ["autodocs"],
 	args: { opened: true, onClose: fn() },

@@ -44,7 +44,6 @@ function InteractiveTreeSelectDemo() {
 }
 
 const meta: Meta<typeof TreeSelect> = {
-	title: "UI/Forms/TreeSelect",
 	component: TreeSelect,
 	tags: ["autodocs"],
 	args: {

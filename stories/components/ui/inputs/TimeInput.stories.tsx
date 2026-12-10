@@ -18,7 +18,6 @@ function ControlledTimeInputDemo() {
 }
 
 const meta: Meta<typeof TimeInput> = {
-	title: "UI/Forms/TimeInput",
 	component: TimeInput,
 	tags: ["autodocs"],
 	args: {

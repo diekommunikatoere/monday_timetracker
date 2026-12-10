@@ -26,7 +26,6 @@ function RangeDateDemo() {
 }
 
 const meta: Meta<typeof DatePickerInput> = {
-	title: "UI/Forms/DatePicker",
 	component: DatePickerInput,
 	tags: ["autodocs"],
 	args: {

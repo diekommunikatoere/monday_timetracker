@@ -5,7 +5,6 @@ import { Icon } from "@/components/ui/icons/Icon";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 const meta: Meta<typeof Button.Group> = {
-	title: "UI/Buttons/ButtonGroup",
 	component: Button.Group,
 	tags: ["autodocs"],
 	argTypes: {

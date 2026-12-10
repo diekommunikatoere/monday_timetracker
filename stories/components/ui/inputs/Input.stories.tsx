@@ -2,7 +2,7 @@ import { Textarea } from "@mantine/core";
 import { useState } from "react";
 import { expect } from "storybook/test";
 
-import { Input } from "@/components/ui/forms/Input";
+import { Input } from "@/components/ui/inputs/Input";
 
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
@@ -17,7 +17,6 @@ function ClearableInputDemo() {
 }
 
 const meta: Meta<typeof Input> = {
-	title: "UI/Forms/Input",
 	component: Input,
 	tags: ["autodocs"],
 	args: {
