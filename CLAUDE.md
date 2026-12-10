@@ -121,12 +121,12 @@ State lives in `stores/*.ts` — Zustand stores that **replaced** an older top-l
 
 - `mondayStore` — boots the monday SDK: fetches context + `me` + session token in parallel, calls `/api/auth/monday-user`, populates `userStore`. Entry point for the whole app.
 - `userStore` — monday user + Supabase profile + theme (theme persisted to localStorage **and** the DB via `/api/user/theme`) + `dashboardViewMode` (table/calendar).
-- `timerStore` — active timer state (`entryId`, elapsed time, status, in-progress comment). Pure state container; no API calls live here (that's `components/features/timer/hooks/useTimer.ts`). There is no separate draft store — in the 2-table model a parked/draft timer is just a `time_entry`, and the comment is auto-saved via `PATCH /api/timer/comment`.
+- `timerStore` — active timer state (`entryId`, elapsed time, status, in-progress comment). Pure state container; no API calls live here (that's `components/timer/hooks/useTimer.ts`). There is no separate draft store — in the 2-table model a parked/draft timer is just a `time_entry`, and the comment is auto-saved via `PATCH /api/timer/comment`.
 - `timeEntriesStore` / `itemTimeEntriesStore` — entry lists (global vs per-item).
 - `abrechnungStore` / `auswertungStore` — the two analytics dashboards (budget reconciliation / per-user weekly utilization, see App surfaces below).
 - `appStore`, `modalStore` — UI state.
 
-Persisted stores use `skipHydration: true` + the `useHydration()` helper in [lib/store-utils.ts](lib/store-utils.ts) to avoid SSR hydration mismatches; `components/StoreProvider.tsx` (in the root layout) drives rehydration.
+Persisted stores use `skipHydration: true` + the `useHydration()` helper in [lib/store-utils.ts](lib/store-utils.ts) to avoid SSR hydration mismatches; `components/providers/StoreProvider.tsx` (in the root layout) drives rehydration.
 
 ## App surfaces
 
@@ -134,7 +134,7 @@ App-Router entry pages render into different monday widget contexts: `app/dashbo
 
 ## Styling
 
-Mantine + custom SCSS. Global: `app/globals.scss`. fonts and a handful of legacy plain CSS files live under `public/css/`; the bulk of component styling is CSS Modules centralized under `components/styles/` (mirroring the `components/` tree, e.g. `components/styles/dashboard/calendar/TimeEntriesCalendar.module.css`) — not co-located with the component file. The app mirrors monday's light/dark/black theme via the context, but a user's explicit theme choice (persisted in the DB) takes precedence over the platform theme — don't reintroduce auto-syncing the platform theme into `userStore` (it caused reversion loops).
+Mantine + custom SCSS. Global: `app/globals.scss`. fonts and the one legacy plain CSS file (`AdminPage.css`, global, used by the admin pages) live under `public/css/`; the bulk of component styling is CSS Modules centralized under `components/styles/` (one module per component at the same path, e.g. `components/styles/dashboard/calendar/TimeEntriesCalendar.module.css` for `components/dashboard/calendar/TimeEntriesCalendar.tsx`) — not co-located with the component file. The app mirrors monday's light/dark/black theme via the context, but a user's explicit theme choice (persisted in the DB) takes precedence over the platform theme — don't reintroduce auto-syncing the platform theme into `userStore` (it caused reversion loops).
 
 ## Environment variables
 
