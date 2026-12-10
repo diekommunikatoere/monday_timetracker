@@ -13,6 +13,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `redis.ts` | `cacheHelper` wrapper (get/set/del/clearPattern/keys) + raw `redis` client |
 | `monday.ts` | monday GraphQL API client — board/task queries, item details |
 | `monday-auth.ts` | JWT verification (`verifyMondayJwt`) |
+| `monday/client.ts` | `createMondayClient()` — the only `ApiClient` factory; pins every call to `MONDAY_API_VERSION` |
+| `monday/columnSync.ts` | monday-side column primitives — fetch/filter board columns, `updateColumnValue(WithRetry)`, column cache. Used by the `columnSync.ts` orchestrator. |
 | `monday/utils.ts` | Column-type compatibility metadata (`COMPATIBLE_COLUMN_TYPES`) |
 | `monday/webhooks.ts` | Webhook registration and reconciliation per board |
 | `columnSync.ts` | **Orchestrator** — computes totals (via Postgres RPCs), writes them to monday in one `change_multiple_column_values` call per item, and logs one `item_sync_log` row per item sync. This is the entry point for callers. |
@@ -22,6 +24,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `supabase/client.ts` | `supabase` (anon key) — client-side real-time subscriptions only |
 | `supabase/pagination.ts` | Paginates past Supabase's 1 000-row cap |
 | `database/permissions.ts` | `permission_grant` CRUD + `getEffectivePermissions` / `hasPermission` (admins implicitly hold all; team grants match `user_profiles.team_ids`) + `listAccountUsers` |
+| `permissions/index.ts` | Barrel over `keys` / `timeEntry` / `routes` — import from here |
 | `permissions/keys.ts` | Isomorphic registry of permission keys (`PERMISSIONS`) and their German UI definitions |
 | `permissions/timeEntry.ts` | Ownership + `manage_others` permission flags (`getTimeEntryPermissions`), editable-field whitelists |
 | `permissions/routes.ts` | Route-level access gating (`canAccessRoute`) — admin-only for `/admin`; admin or `analytics.auswertung` for `/dashboards/analytics/auswertung` |
@@ -64,7 +67,7 @@ Each item sync logs **one** `item_sync_log` row (all columns in `columns`). `tri
 
 ## Known traps
 
-**`formatTime` takes milliseconds, not seconds.** Despite the parameter name `seconds`, the implementation divides by 1 000. Passing actual seconds will produce values 1 000× too small. See `lib/time/formatting.ts`.
+**`formatTime` takes milliseconds, not seconds.** Despite the parameter name `seconds`, the implementation divides by 1 000. Passing actual seconds will produce values 1 000× too small. See `lib/time/formatting.ts`. Don't confuse it with `formatTime(seconds, format)` in `lib/columnSync.ts` — same name, but it takes **seconds** (formats monday column values).
 
 **Undo token is not a signed JWT.** `softDeleteTimeEntry` returns a base64-encoded JSON payload `{ entryId, userId, exp }` where `userId` is the **actor** who deleted. It prevents accidental misuse but is not cryptographically verified — `restoreTimeEntry` requires the token's `userId` to equal the actor and checks the actor owns the entry or holds `time_entries.manage_others`.
 

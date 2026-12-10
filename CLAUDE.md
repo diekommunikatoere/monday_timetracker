@@ -16,10 +16,11 @@ Stack: Next.js 16 (App Router) · React 19 · Supabase · Redis (ioredis) · mon
 npm run dev         # next dev (default port 3000; widget runs at PORT 8301 in monday)
 npm run build       # next build  — also the typecheck gate (noEmitOnError + strict route types)
 npm run start        # production server
-npm run lint         # oxlint
+npm run lint         # oxlint (npm run lint:fix to auto-fix)
 npm run fmt          # oxfmt (npm run fmt:check for CI-style check-only)
 npm run expose      # mapps tunnel:create -p 8301  (monday Apps CLI tunnel for live widget testing)
 npm run db:migrate  # supabase db push  (apply migrations to the linked Supabase project)
+npm run db:migrate-remote  # supabase db push --remote
 npm run storybook   # storybook dev -p 6006  (local UI workshop; build-storybook for static compile check)
 ```
 
@@ -79,7 +80,7 @@ Timer API routes under `app/api/timer/`: `GET /` (active timers via `get_active_
 
 ## monday.com integration
 
-All monday API access goes through [lib/monday.ts](lib/monday.ts) (and `lib/monday/`), using `@mondaydotcomorg/api` `ApiClient` with token `MONDAY_API_TOKEN`. Key calls: `getConnectedBoards(boardIds)`, `getBoardTasks(boardId)` (paginates 500 items/page — watch the `complexity` budget in responses), `isSubitemsBoard`, `findLinkedItems`, `getItemDetails`. Note the API version is pinned per-call (e.g. `"2025-04"`) and varies between files.
+All monday API access goes through [lib/monday.ts](lib/monday.ts) (and `lib/monday/`), using `@mondaydotcomorg/api` `ApiClient` with token `MONDAY_API_TOKEN`. Key calls: `getConnectedBoards(boardIds)`, `getBoardTasks(boardId)` (paginates 500 items/page — watch the `complexity` budget in responses), `isSubitemsBoard`, `findLinkedItems`, `getItemDetails`. Create clients only via `createMondayClient()` in [lib/monday/client.ts](lib/monday/client.ts), which pins every call to the single `MONDAY_API_VERSION` constant; never call `new ApiClient` directly.
 
 **Column sync** ([lib/columnSync.ts](lib/columnSync.ts)) is the write-back path: after a time entry is finalized/updated/deleted it computes total time / per-role breakdown / remaining budget and writes them to configured monday board columns (config in the `board_config` / `column_sync_config` tables). Syncs can be queued (`queueItemSync` → `flushSyncQueue`) rather than run inline. For subitems, sync redirects to the parent item's columns.
 
@@ -129,7 +130,7 @@ Persisted stores use `skipHydration: true` + the `useHydration()` helper in [lib
 
 ## App surfaces
 
-App-Router entry pages render into different monday widget contexts: `app/dashboards/` (main widget — a table/calendar view switcher over time entries, `userStore.dashboardViewMode`), `app/dashboards/analytics/abrechnung/` and `.../auswertung/` (budget reconciliation and per-user weekly-utilization dashboards; Auswertung is gated by `lib/permissions/routes.ts` — admin or the `analytics.auswertung` permission), `app/dashboards/timerView/` (now just redirects client-side to `/dashboards`, kept for monday widget-context compatibility), `app/sidebar/itemView/` (per-item sidebar), and `app/admin/` (vertical tabs via `?tab=`: **Boards** — board/column-sync/budget/job/third-party config · **Rollen** · **Berechtigungen** — permission grants · **Sentinel** — Valve switch/interval/queue status). `app/page.tsx` is intentionally empty. Components are organized as `components/ui/` (the in-house design system, barrel-exported from `components/index.ts`), `components/features/`, `components/dashboard/` (including `calendar/` and `analytics/`), `components/shared/`, `components/sidebar/`. Path aliases: `@/*` → repo root, `@api/*` → `app/api/*`.
+App-Router entry pages render into different monday widget contexts: `app/dashboards/` (main widget — a table/calendar view switcher over time entries, `userStore.dashboardViewMode`), `app/dashboards/analytics/abrechnung/` and `.../auswertung/` (budget reconciliation and per-user weekly-utilization dashboards; Auswertung is gated by `lib/permissions/routes.ts` — admin or the `analytics.auswertung` permission), `app/dashboards/timerView/` (now just redirects client-side to `/dashboards`, kept for monday widget-context compatibility), `app/sidebar/itemView/` (per-item sidebar), and `app/admin/` (vertical tabs via `?tab=`: **Boards** — board/column-sync/budget/job/third-party config · **Rollen** · **Benutzer** — account users + `is_active` toggle (reporting/assignment filter, not access control) · **Berechtigungen** — permission grants · **Sentinel** — Valve switch/interval/queue status). `app/page.tsx` is intentionally empty. Components are organized as `components/ui/` (the in-house design system, barrel-exported from `components/index.ts`), `components/features/`, `components/admin/` (the `/admin` tabs), `components/dashboard/` (including `calendar/` and `analytics/`), `components/shared/`, `components/sidebar/`. Path aliases: `@/*` → repo root, `@api/*` → `app/api/*`.
 
 ## Styling
 
