@@ -264,11 +264,11 @@ export function AbrechnungTable({ items, loading, error, showBoardColumn = false
 
 	return (
 		<Table.ScrollContainer minWidth={calculatedMinWidth} maxHeight={750} style={{ flex: 1, width: "100%" }} scrollAreaProps={{ type: "auto", offsetScrollbars: "present" }}>
-			<Table stickyHeader highlightOnHover withTableBorder withColumnBorders withRowBorders verticalSpacing="sm" layout="auto" style={{ width: "100%" }} className={styles.table}>
-				<Table.Thead className={styles.headerRow}>
+			<Table stickyHeader highlightOnHover withTableBorder withColumnBorders withRowBorders verticalSpacing="sm" layout="auto" style={{ width: "100%" }}>
+				<Table.Thead>
 					<Table.Tr>
 						{visibleColumns.map((col) => (
-							<Table.Th key={col.id} fw={600} style={{ minWidth: col.minWidth }} ta={col.align || "left"} className={styles.headerCell}>
+							<Table.Th key={col.id} style={{ minWidth: col.minWidth }} ta={col.align || "left"}>
 								{typeof col.header === "function" ? col.header({ data: items }) : col.header}
 							</Table.Th>
 						))}
@@ -277,7 +277,7 @@ export function AbrechnungTable({ items, loading, error, showBoardColumn = false
 				<Table.Tbody>
 					{items.map((item, rowIndex) => (
 						<Fragment key={item.id}>
-							<Table.Tr className={expandedIds.has(item.id) ? styles.expandedRow : styles.bodyRow}>
+							<Table.Tr className={expandedIds.has(item.id) ? styles.expandedRow : undefined}>
 								{visibleColumns.map((col) => (
 									<Table.Td key={col.id} ta={col.align || "left"} style={{ minWidth: col.minWidth }}>
 										{col.cell({ row: item, index: rowIndex })}
@@ -394,30 +394,30 @@ function LinkedItemsTable({ linkedItems }: { linkedItems: AbrechnungLinkedItem[]
 	};
 
 	return (
-		<Table striped withTableBorder withColumnBorders withRowBorders verticalSpacing="sm" layout="auto" style={{ width: "100%" }} className={styles.table}>
-			<Table.Thead className={styles.headerRow}>
+		<Table striped withTableBorder withColumnBorders withRowBorders verticalSpacing="sm" layout="auto" style={{ width: "100%" }}>
+			<Table.Thead>
 				<Table.Tr>
-					<Table.Th className={styles.headerCell}>
+					<Table.Th>
 						<Text fw={600} size="xs">
 							Projekt{linkedItems.length > 1 ? "e" : ""}
 						</Text>
 					</Table.Th>
-					<Table.Th className={styles.headerCell}>
+					<Table.Th>
 						<Text fw={600} size="xs">
 							Status
 						</Text>
 					</Table.Th>
-					<Table.Th className={styles.headerCell}>
+					<Table.Th>
 						<Text fw={600} size="xs">
 							Board
 						</Text>
 					</Table.Th>
-					<Table.Th className={styles.headerCell}>
+					<Table.Th>
 						<Text fw={600} size="xs">
 							Zeit
 						</Text>
 					</Table.Th>
-					<Table.Th className={styles.headerCell}>
+					<Table.Th>
 						<Text fw={600} size="xs">
 							Agenturleistung
 						</Text>
@@ -430,7 +430,7 @@ function LinkedItemsTable({ linkedItems }: { linkedItems: AbrechnungLinkedItem[]
 					const isExpanded = expandedLinkedIds.has(linked.id);
 					return (
 						<Fragment key={linked.id}>
-							<Table.Tr className={styles.bodyRow}>
+							<Table.Tr>
 								<Table.Td>
 									<Flex gap="xs" align="center" justify="space-between" style={{ width: "100%" }}>
 										<Group gap="xs" wrap="nowrap">
@@ -493,25 +493,25 @@ function LinkedItemsTable({ linkedItems }: { linkedItems: AbrechnungLinkedItem[]
  */
 function ThirdPartyItemsTable({ thirdPartyItems }: { thirdPartyItems: AbrechnungThirdPartyItem[] }) {
 	return (
-		<Table striped withTableBorder withColumnBorders withRowBorders verticalSpacing="sm" layout="auto" style={{ width: "100%" }} className={styles.table}>
-			<Table.Thead className={styles.headerRow}>
+		<Table striped withTableBorder withColumnBorders withRowBorders verticalSpacing="sm" layout="auto" style={{ width: "100%" }}>
+			<Table.Thead>
 				<Table.Tr>
-					<Table.Th className={styles.headerCell}>
+					<Table.Th>
 						<Text fw={600} size="xs">
 							Projekt{thirdPartyItems.length > 1 ? "e" : ""}
 						</Text>
 					</Table.Th>
-					<Table.Th className={styles.headerCell}>
+					<Table.Th>
 						<Text fw={600} size="xs">
 							Status
 						</Text>
 					</Table.Th>
-					<Table.Th className={styles.headerCell}>
+					<Table.Th>
 						<Text fw={600} size="xs">
 							Board
 						</Text>
 					</Table.Th>
-					<Table.Th className={styles.headerCell}>
+					<Table.Th>
 						<Text fw={600} size="xs">
 							Fremdkosten
 						</Text>
@@ -520,7 +520,7 @@ function ThirdPartyItemsTable({ thirdPartyItems }: { thirdPartyItems: Abrechnung
 			</Table.Thead>
 			<Table.Tbody>
 				{thirdPartyItems.map((thirdParty) => (
-					<Table.Tr key={thirdParty.id} className={styles.bodyRow}>
+					<Table.Tr key={thirdParty.id}>
 						<Table.Td>
 							<Flex gap="xs" align="center" justify="space-between" style={{ width: "100%" }}>
 								<Text fw={500} size="xs">

@@ -172,11 +172,11 @@ export function AuswertungTable({ items, loading, error }: AuswertungTableProps)
 
 	return (
 		<Table.ScrollContainer minWidth={calculatedMinWidth} maxHeight={750} style={{ flex: 1, width: "100%" }} scrollAreaProps={{ type: "auto", offsetScrollbars: "present" }}>
-			<Table stickyHeader highlightOnHover withTableBorder withColumnBorders withRowBorders verticalSpacing="sm" layout="auto" style={{ width: "100%" }} className={styles.table}>
-				<Table.Thead className={styles.headerRow}>
+			<Table stickyHeader highlightOnHover withTableBorder withColumnBorders withRowBorders verticalSpacing="sm" layout="auto" style={{ width: "100%" }}>
+				<Table.Thead>
 					<Table.Tr>
 						{visibleColumns.map((col) => (
-							<Table.Th key={col.id} fw={600} style={{ minWidth: col.minWidth }} ta={col.align || "left"} className={styles.headerCell}>
+							<Table.Th key={col.id} style={{ minWidth: col.minWidth }} ta={col.align || "left"}>
 								{typeof col.header === "function" ? col.header({ data: items }) : col.header}
 							</Table.Th>
 						))}
@@ -185,7 +185,7 @@ export function AuswertungTable({ items, loading, error }: AuswertungTableProps)
 				<Table.Tbody>
 					{items.map((item, rowIndex) => (
 						<Fragment key={item.userId}>
-							<Table.Tr className={expandedIds.has(item.userId) ? styles.expandedRow : styles.bodyRow}>
+							<Table.Tr className={expandedIds.has(item.userId) ? styles.expandedRow : undefined}>
 								{visibleColumns.map((col) => (
 									<Table.Td key={col.id} ta={col.align || "left"} style={{ minWidth: col.minWidth }}>
 										{col.cell({ row: item, index: rowIndex })}
@@ -203,20 +203,20 @@ export function AuswertungTable({ items, loading, error }: AuswertungTableProps)
 					))}
 				</Table.Tbody>
 				<Table.Tfoot>
-					<Table.Tr className={styles.headerRow}>
-						<Table.Th className={styles.headerCell}>Gesamt</Table.Th>
-						<Table.Th className={styles.headerCell} ta="right">
+					<Table.Tr>
+						<Table.Th>Gesamt</Table.Th>
+						<Table.Th ta="right">
 							<DurationCell seconds={totals.billable} fw={600} />
 						</Table.Th>
-						<Table.Th className={styles.headerCell} ta="right">
+						<Table.Th ta="right">
 							<DurationCell seconds={totals.nonBillable} fw={600} />
 						</Table.Th>
 						{showUnassignedColumn && (
-							<Table.Th className={styles.headerCell} ta="right">
+							<Table.Th ta="right">
 								<DurationCell seconds={totals.unassigned} fw={600} />
 							</Table.Th>
 						)}
-						<Table.Th className={styles.headerCell} ta="right">
+						<Table.Th ta="right">
 							<DurationCell seconds={totals.total} fw={600} />
 						</Table.Th>
 					</Table.Tr>

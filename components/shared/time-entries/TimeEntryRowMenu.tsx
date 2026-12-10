@@ -7,10 +7,8 @@ import { Icon } from "@/components";
 import { useUserStore } from "@/stores/userStore";
 import { TimeEntry } from "@/types/time-entry";
 
-import { EditLockMenuItem } from "../hooks/useEntryEditLock";
 import { useTimeEntryPermissions } from "../hooks/useTimeEntryPermissions";
-
-import styles from "@/components/styles/ui/menu/Menu.module.css";
+import { EditLockMenuItem } from "./EditLockMenuItem";
 
 /**
  * Props for {@link TimeEntryRowMenu}.
@@ -44,8 +42,7 @@ export interface TimeEntryRowMenuProps<T> {
  * item is shown for `finalized` and `parked` entries only — **not** `paused`
  * (or `running`), since those are still live/segment-governed and a plain
  * field edit isn't safe for them (see {@link TimeEntryRowMenuProps.onEdit}).
- * Styled with CSS vars (`--theme--border`, `--theme--popover`,
- * `--box-shadow--md`).
+ * Styled by the theme's `Menu` entry; "Löschen" uses `mod="destructive"`.
  *
  * @typeParam T - Row shape with at least `{ id, user_id, timer_state?, style? }`.
  * @param props - {@link TimeEntryRowMenuProps}.
@@ -72,7 +69,7 @@ export function TimeEntryRowMenu<T extends { id: string; user_id: string; timer_
 	}
 
 	return (
-		<Menu opened={opened} onChange={setOpened} width={180} position="bottom-end" offset={4} withArrow styles={{ arrow: { borderColor: "var(--theme--border)" }, dropdown: { backgroundColor: "var(--theme--popover)", borderColor: "var(--theme--border)", boxShadow: "var(--box-shadow--md)" } }}>
+		<Menu opened={opened} onChange={setOpened} width={180} position="bottom-end" offset={4} withArrow>
 			<Menu.Target>
 				<ActionIcon variant="secondary" size="sm" aria-label="Aktionen">
 					<Icon name="more_vert" size={18} />
@@ -107,7 +104,7 @@ export function TimeEntryRowMenu<T extends { id: string; user_id: string; timer_
 				) : null}
 				{onDelete && canDelete ? (
 					<Menu.Item
-						classNames={{ item: `${styles.item} ${styles.destructive}` }}
+						mod="destructive"
 						leftSection={<Icon name="delete" size={18} />}
 						onClick={() => {
 							setOpened(false);

@@ -4,8 +4,8 @@
 import { Menu } from "@mantine/core";
 
 import { Icon } from "@/components";
-import { EditLockMenuItem } from "@/components/shared/hooks/useEntryEditLock";
 import { useTimeEntryPermissions } from "@/components/shared/hooks/useTimeEntryPermissions";
+import { EditLockMenuItem } from "@/components/shared/time-entries/EditLockMenuItem";
 import { useUserStore } from "@/stores/userStore";
 import { TimeEntry } from "@/types/time-entry";
 
@@ -54,7 +54,7 @@ export function CalendarEventContextMenu({ entry, position, onClose, onEdit, onS
 	const isEditable = entry.timer_state === "finalized" || entry.timer_state === "parked";
 
 	return (
-		<Menu opened onClose={onClose} width={180} position="bottom-start" withinPortal styles={{ dropdown: { backgroundColor: "var(--theme--background)", borderColor: "var(--theme--border)", boxShadow: "var(--box-shadow--md)" } }}>
+		<Menu opened onClose={onClose} width={180} position="bottom-start" withinPortal>
 			<Menu.Target>
 				<div style={{ position: "fixed", top: position.y, left: position.x, width: 0, height: 0 }} />
 			</Menu.Target>
@@ -88,7 +88,7 @@ export function CalendarEventContextMenu({ entry, position, onClose, onEdit, onS
 				{canDelete ? (
 					<Menu.Item
 						leftSection={<Icon name="delete" size={18} />}
-						color="var(--theme--destructive)"
+						mod="destructive"
 						onClick={() => {
 							onDelete(entry);
 							onClose();

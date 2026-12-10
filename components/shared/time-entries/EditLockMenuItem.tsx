@@ -8,8 +8,6 @@ import { Icon } from "@/components";
 
 import { useEntryEditLock, type EntryEditLockInfo } from "../hooks/useEntryEditLock";
 
-import styles from "@/components/styles/ui/menu/Menu.module.css";
-
 import type { IconProps } from "@/components/ui/icons/types";
 
 /**
@@ -72,7 +70,7 @@ export function EditLockMenuItem({ entryId, defaultLabel, defaultIcon, onTrigger
 
 	if (lock.state === "free") {
 		return (
-			<Menu.Item className={styles.item} leftSection={<Icon name={defaultIcon} size={18} />} onClick={onTrigger}>
+			<Menu.Item leftSection={<Icon name={defaultIcon} size={18} />} onClick={onTrigger}>
 				{defaultLabel}
 			</Menu.Item>
 		);

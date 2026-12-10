@@ -1,6 +1,13 @@
+/*
+ * Menu look, registered on the `dropdown` and `item` slots in
+ * components/ui/theme/theme.ts. Applies to every Menu, including submenus,
+ * Menu.Sub.Item and Menu.RadioItem. The dropdown's `--popover-border-color`
+ * also colors the arrow of a `withArrow` menu.
+ */
 .dropdown {
 	background-color: var(--theme--popover);
 	--popover-border-color: var(--theme--border);
+	--popover-shadow: var(--box-shadow--md);
 }
 
 .item {
@@ -14,11 +21,11 @@
 		outline-offset: 0;
 	}
 
-	&.destructive {
+	/* Destructive action such as "Löschen": <Menu.Item mod="destructive">. */
+	&[data-destructive] {
 		color: var(--theme--destructive);
 
 		&:hover,
-		&[data-checked]:hover,
 		&:focus,
 		&[data-menu-active]:where(:not(:disabled, [data-disabled])) {
 			--menu-item-hover: color-mix(in srgb, var(--theme--destructive) 20%, transparent);

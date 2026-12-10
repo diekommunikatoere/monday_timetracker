@@ -3,7 +3,7 @@
 
 import { createTheme } from "@mantine/core";
 /* Mantine component imports */
-import { Button, ActionIcon, SegmentedControl, Pagination, Input, Select, TreeSelect, Switch, Modal, Card } from "@mantine/core";
+import { Button, ActionIcon, SegmentedControl, Pagination, Input, Select, TreeSelect, Switch, Modal, Card, Menu, Table } from "@mantine/core";
 import { type InputClearButtonProps } from "@mantine/core";
 import { DatePickerInput } from "@mantine/dates";
 import { createElement } from "react";
@@ -13,14 +13,16 @@ import { brand, palette, toMantineTuple } from "./palette";
 
 /* Custom style imports */
 import buttonClasses from "@/components/styles/ui/buttons/Button.module.css";
-import datePickerClasses from "@/components/styles/ui/forms/DatePicker.module.css";
-import inputClass from "@/components/styles/ui/forms/Input.module.css";
-import selectClasses from "@/components/styles/ui/forms/Select.module.css";
-import treeSelectClasses from "@/components/styles/ui/forms/TreeSelect.module.css";
+import datePickerClasses from "@/components/styles/ui/inputs/DatePicker.module.css";
+import inputClass from "@/components/styles/ui/inputs/Input.module.css";
 import segementedControlClasses from "@/components/styles/ui/inputs/SegmentedControl.module.css";
+import selectClasses from "@/components/styles/ui/inputs/Select.module.css";
+import treeSelectClasses from "@/components/styles/ui/inputs/TreeSelect.module.css";
 import cardClasses from "@/components/styles/ui/layout/Card.module.css";
+import menuClasses from "@/components/styles/ui/menu/Menu.module.css";
 import modalClasses from "@/components/styles/ui/modals/Modal.module.css";
 import paginationClasses from "@/components/styles/ui/tables/Pagination.module.css";
+import tableClasses from "@/components/styles/ui/tables/Table.module.css";
 
 const primary = toMantineTuple(palette.primary, [6, brand.primary]);
 const secondary = toMantineTuple(palette.secondary);
@@ -115,7 +117,16 @@ export const theme = createTheme({
 			defaultProps: { withThumbIndicator: false },
 		}),
 		Card: Card.extend({
-			classNames: { root: cardClasses.root, section: cardClasses.section },
+			classNames: { root: cardClasses.root },
+		}),
+		// Destructive items opt in with `mod="destructive"` (renders `data-destructive`).
+		Menu: Menu.extend({
+			classNames: { dropdown: menuClasses.dropdown, item: menuClasses.item },
+		}),
+		// Static look only. Row hover comes from Mantine's `highlightOnHover`, which a table
+		// sets only when its rows are interactive; row states (`selected`, …) stay per component.
+		Table: Table.extend({
+			classNames: { table: tableClasses.table, thead: tableClasses.thead, tfoot: tableClasses.tfoot, th: tableClasses.th },
 		}),
 	},
 });

@@ -1,43 +1,49 @@
+/*
+ * Table look, registered on the `table`, `thead`, `tfoot` and `th` slots in
+ * components/ui/theme/theme.ts, so every Mantine Table gets it.
+ *
+ * Row hover is not styled here: Mantine sets `data-hover` on body rows only when
+ * the table has `highlightOnHover`, and colors it with `--table-hover-color`.
+ * Pass `highlightOnHover` only to tables whose rows are interactive (selectable
+ * or expandable), never to read-only tables.
+ */
 .table {
 	background-color: var(--theme--background);
 	--table-border-color: var(--theme--border);
-	--table-highlight-on-hover-color: var(--theme--accent);
 	--table-hover-color: light-dark(var(--color--tertiary-200), var(--color--tertiary-700));
 	--table-striped-color: color-mix(in srgb, var(--theme--muted) 50%, transparent);
-
-	:where(tr)[data-hover] {
-		--tr-hover-bg: var(--table-hover-color);
-	}
 }
 
-.headerRow {
+.thead {
 	border-bottom: 2px solid var(--theme--border);
 }
 
-.headerCell {
+.tfoot {
+	border-top: 2px solid var(--theme--border);
+}
+
+.th {
 	background-color: var(--theme--muted);
+	font-weight: 600;
 }
 
-.bodyRow {
-	border-bottom: 1px solid var(--theme--border);
-}
-
+/*
+ * Row states, applied per row by the interactive tables (TimeEntryTable,
+ * AbrechnungTable, AuswertungTable). Their hover shades follow `data-hover`,
+ * so they too only react on a `highlightOnHover` table.
+ */
 .expandedRow {
 	background-color: var(--theme--muted);
 
-	&:hover {
+	&:where([data-hover]):hover {
 		background-color: var(--table-hover-color);
 	}
-}
-
-.rowStriped {
-	background-color: var(--table-striped-color);
 }
 
 .selected {
 	background-color: var(--theme--selected);
 
-	&:hover {
+	&:where([data-hover]):hover {
 		background-color: light-dark(var(--color--secondary-300), var(--color--secondary-600));
 	}
 }
@@ -45,7 +51,7 @@
 .highlighted {
 	background-color: light-dark(var(--color--secondary-50), var(--color--secondary-900));
 
-	&:hover {
+	&:where([data-hover]):hover {
 		background-color: light-dark(var(--color--secondary-100), var(--color--secondary-800));
 	}
 }

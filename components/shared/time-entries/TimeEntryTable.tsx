@@ -48,7 +48,7 @@ export interface TimeEntryTableProps {
  * table mounted and dims it with a `LoadingOverlay` instead, so pagination
  * doesn't collapse/restore the surrounding layout. Draft rows
  * (`entry.timer_state !== "finalized"`) are highlighted, and selected rows get a stronger
- * highlight via the `TimeEntryTable.module.css` styles.
+ * highlight via the row-state classes in `Table.module.css`.
  *
  * @param props - {@link TimeEntryTableProps}.
  * @returns A Mantine `Table` (optionally inside a `ScrollContainer`), or one of the loading/error/empty states.
@@ -101,11 +101,11 @@ export function TimeEntryTable({ timeEntries, columns, loading, error, selectedI
 	if (!hasRows) {
 		return (
 			<>
-				<Table withTableBorder highlightOnHover withColumnBorders withRowBorders stickyHeader verticalSpacing="sm" className={styles.timeEntryTable} layout="auto" style={{ width: "100%", minWidth: "100%" }}>
-					<Table.Thead className={styles.headerRow}>
+				<Table withTableBorder highlightOnHover withColumnBorders withRowBorders stickyHeader verticalSpacing="sm" layout="auto" style={{ width: "100%", minWidth: "100%" }}>
+					<Table.Thead>
 						<Table.Tr>
 							{visibleColumns.map((col) => (
-								<Table.Th key={col.id} fw={600} style={{ width: col.width, maxWidth: col.maxWidth, minWidth: col.minWidth }} ta={col.align || "left"} className={styles.headerCell}>
+								<Table.Th key={col.id} style={{ width: col.width, maxWidth: col.maxWidth, minWidth: col.minWidth }} ta={col.align || "left"}>
 									{typeof col.header === "function" ? col.header({ data: timeEntries }) : col.header}
 								</Table.Th>
 							))}
@@ -120,11 +120,11 @@ export function TimeEntryTable({ timeEntries, columns, loading, error, selectedI
 	}
 
 	const renderTable = () => (
-		<Table withTableBorder highlightOnHover withColumnBorders withRowBorders stickyHeader verticalSpacing="sm" className={styles.timeEntryTable} layout="auto" style={{ width: "100%", minWidth: "100%" }}>
-			<Table.Thead className={styles.headerRow}>
+		<Table withTableBorder highlightOnHover withColumnBorders withRowBorders stickyHeader verticalSpacing="sm" layout="auto" style={{ width: "100%", minWidth: "100%" }}>
+			<Table.Thead>
 				<Table.Tr>
 					{visibleColumns.map((col) => (
-						<Table.Th key={col.id} fw={600} style={{ width: col.width, maxWidth: col.maxWidth, minWidth: col.minWidth }} ta={col.align || "left"} className={styles.headerCell}>
+						<Table.Th key={col.id} style={{ width: col.width, maxWidth: col.maxWidth, minWidth: col.minWidth }} ta={col.align || "left"}>
 							{typeof col.header === "function" ? col.header({ data: timeEntries }) : col.header}
 						</Table.Th>
 					))}

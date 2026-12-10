@@ -152,7 +152,7 @@ export function UsersTab() {
 						<Input placeholder="Benutzer suchen…" value={search} onChange={(e) => setSearch(e.currentTarget.value)} leftSection={<Icon name="search" size={16} />} leftSectionPointerEvents="none" clearable onClear={() => setSearch("")} clearButtonLabel="Suche löschen" />
 					</div>
 
-					<Table highlightOnHover withTableBorder verticalSpacing="sm">
+					<Table withTableBorder verticalSpacing="sm">
 						<Table.Thead>
 							<Table.Tr>
 								<Table.Th>Benutzer</Table.Th>
