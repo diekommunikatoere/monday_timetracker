@@ -8,8 +8,6 @@
 //   - Time math and timer lifecycle (start, pause, resume, park, finalize, reset)
 //     execute in the atomic `timer_*` Postgres RPC functions defined in
 //     `025_timer_functions.sql`. TypeScript only drives the control flow.
-//   - Time entries are cached in Redis under the `time_entry:` prefix with a
-//     300 s TTL. Every write must invalidate via `cacheHelper.clearPattern("time_entry:*")`.
 //   - Soft-delete is a real workflow: `softDeleteTimeEntry` marks a row with
 //     `deleted_at` and writes a `hard_delete:<id>` key to Redis (5 s TTL).
 //     The cleanup cron drains that queue. Undo cancels the Redis key within
@@ -336,76 +334,22 @@ export async function upsertMondayItemsBatch(items: MondayItemData[]) {
 	console.log(`[upsertMondayItemsBatch] Completed ${items.length} items`);
 }
 
-/** Cache TTL for time-entry reads, in **seconds** (5 minutes). */
-const CACHE_TTL = 300; // 5 minutes
-/** Redis key prefix for all time-entry cache entries. */
-const CACHE_PREFIX = "time_entry:";
-
-/**
- * Fetch every `time_entry` row (all users, all boards).
- *
- * Results are cached under `time_entry:all` for {@link CACHE_TTL} seconds.
- * Uses keyset pagination on `created_at` with 1 000-row batches to work around
- * Supabase's per-query row cap. Returns a flat array of raw DB rows
- * (not the display-ready {@link FrontendTimeEntry} shape).
- *
- * **Admin-only** — do not expose this to non-admin routes; it returns all users'
- * data without any user-id filtering.
- *
- * @returns All `time_entry` rows, sorted by `created_at` ascending.
- */
-export async function getAllTimeEntries(): Promise<TimeEntry[]> {
-	const cacheKey = `${CACHE_PREFIX}all`;
-
-	// Try cache first
-	const cached = await cacheHelper.get<TimeEntry[]>(cacheKey);
-	if (cached) {
-		return cached;
-	}
-
-	// Fetch from database using keyset pagination for better performance with large datasets
-	const result = await fetchAllWithKeyset(supabaseAdmin, "time_entry", "created_at", "*", { batchSize: 1000 });
-
-	if (!result.success) {
-		console.error("Error fetching time entries:", result.error);
-		throw new Error(result.error || "Failed to fetch time entries");
-	}
-
-	// Cache the result
-	await cacheHelper.set(cacheKey, result.data, CACHE_TTL);
-
-	return result.data;
-}
-
 /**
  * Fetch a single `time_entry` row by its UUID.
  *
- * Results are cached under `time_entry:<id>` for {@link CACHE_TTL} seconds.
  * Returns the raw DB row (not the display-ready {@link FrontendTimeEntry} shape).
- * Returns `null` (rather than throwing) when the entry is not found.
+ * Returns `null` (rather than throwing) when the entry is not found or on any error.
  *
  * @param id - The `time_entry.id` UUID to fetch.
  * @returns The raw `time_entry` row, or `null` if not found.
  */
 export async function getTimeEntryById(id: string): Promise<TimeEntry | null> {
-	const cacheKey = `${CACHE_PREFIX}${id}`;
-
-	// Try cache first
-	const cached = await cacheHelper.get<TimeEntry>(cacheKey);
-	if (cached) {
-		return cached;
-	}
-
-	// Fetch from database
 	const { data, error } = await supabaseAdmin.from("time_entry").select("*").eq("id", id).single();
 
 	if (error) {
 		console.error(`Error fetching time entry ${id}:`, error);
 		return null;
 	}
-
-	// Cache the result
-	await cacheHelper.set(cacheKey, data, CACHE_TTL);
 
 	return data;
 }
@@ -488,7 +432,6 @@ async function assertAssignableUser(actorId: string, targetUserId: string): Prom
  *    This prevents the subitems board from being registered as a tracked board.
  * 3. Upserts `monday_board` (top-level items only) and `monday_item` dimension rows.
  * 4. Rounds `duration` via `roundDuration` before writing.
- * 5. Invalidates all `time_entry:*` cache entries.
  *
  * Sets `created_by` / `updated_by` to `actorId`. `entry.user_id` (the owner) may differ from
  * the actor only when `options.canManageOthers` is set, in which case the target must be a
@@ -558,33 +501,7 @@ export async function insertTimeEntry(entry: TimeEntryInsert & DimensionMetadata
 		throw error;
 	}
 
-	// Invalidate cache
-	await cacheHelper.clearPattern(`${CACHE_PREFIX}*`);
-	await cacheHelper.del(`${CACHE_PREFIX}all`);
-
 	return data;
-}
-/**
- * Permanently delete a `time_entry` row and evict its cache entries.
- *
- * This is an immediate hard delete — there is no undo window. For the
- * reversible soft-delete + undo workflow, use {@link softDeleteTimeEntry} instead.
- * Ownership is **not** verified here; the caller must check `user_id` if needed.
- *
- * @param id     - The `time_entry.id` UUID to delete.
- * @param userId - Unused in the current implementation (kept for API symmetry).
- */
-export async function deleteTimeEntry(id: string, userId: string): Promise<void> {
-	const { error } = await supabaseAdmin.from("time_entry").delete().eq("id", id);
-
-	if (error) {
-		console.error(`Error deleting time entry ${id}:`, error);
-		throw error;
-	}
-
-	// Invalidate cache
-	await cacheHelper.del(`${CACHE_PREFIX}${id}`);
-	await cacheHelper.clearPattern(`${CACHE_PREFIX}*`);
 }
 
 /**
@@ -597,9 +514,7 @@ export async function deleteTimeEntry(id: string, userId: string): Promise<void>
  * `board_name`, `item_name`, `role_name`, etc.) — not raw DB rows. The RPC caps
  * a single call at 1 000 rows (the PostgREST/RPC limit), so this function loops
  * over `p_offset` — using the `total_count` column from the first batch to know
- * when to stop — and concatenates every batch. Results are **not** cached here
- * (per-user keys aren't worth caching; the whole set is invalidated on every
- * write anyway).
+ * when to stop — and concatenates every batch. Results are **not** cached.
  *
  * The RPC returns only `finalized` and `parked` (saved draft) entries; live
  * timers (`running`/`paused`) are excluded server-side. The entries table uses
@@ -650,7 +565,7 @@ export async function getAllUserTimeEntries(userId: string): Promise<{ entries: 
  * Update a `time_entry` row with ownership check and optional optimistic locking.
  *
  * Before writing, this function:
- * 1. Fetches the existing row (cache-first via {@link getTimeEntryById}).
+ * 1. Fetches the existing row via {@link getTimeEntryById}.
  * 2. Verifies the actor owns the entry or holds `time_entries.manage_others`
  *    (`options.canManageOthers`); otherwise throws an error with `statusCode` 403.
  * 3. If `expectedUpdatedAt` is provided, compares it to `updated_at` and throws
@@ -663,7 +578,7 @@ export async function getAllUserTimeEntries(userId: string): Promise<{ entries: 
  * 7. Whitelists the writable columns: {@link SELF_EDITABLE_TIME_ENTRY_FIELDS}, or with
  *    `canManageOthers` {@link PRIVILEGED_EDITABLE_TIME_ENTRY_FIELDS} (adds `user_id`, i.e.
  *    reassignment — the target must be a profile of the actor's monday account, else 400).
- * 8. Stamps `updated_by = actorId` and invalidates all `time_entry:*` cache entries.
+ * 8. Stamps `updated_by = actorId`.
  *
  * Returns both the old and new rows so callers can compute delta syncs (`old` is the row
  * fetched **before** the update, so the previous item/owner is never taken from the request).
@@ -770,10 +685,6 @@ export async function updateTimeEntry(id: string, updates: TimeEntryUpdate & Dim
 		throw error;
 	}
 
-	// Invalidate cache
-	await cacheHelper.del(`${CACHE_PREFIX}${id}`);
-	await cacheHelper.clearPattern(`${CACHE_PREFIX}*`);
-
 	return { old: oldEntry, new: data };
 }
 
@@ -850,10 +761,6 @@ export async function softDeleteTimeEntry(id: string, actorId: string, options: 
 		}),
 	).toString("base64");
 
-	// Invalidate cache
-	await cacheHelper.del(`${CACHE_PREFIX}${id}`);
-	await cacheHelper.clearPattern(`${CACHE_PREFIX}*`);
-
 	return { entry: data, undoToken };
 }
 
@@ -915,10 +822,6 @@ export async function restoreTimeEntry(id: string, actorId: string, undoToken: s
 	const hardDeleteKey = `hard_delete:${id}`;
 	await cacheHelper.del(hardDeleteKey);
 
-	// Invalidate cache
-	await cacheHelper.del(`${CACHE_PREFIX}${id}`);
-	await cacheHelper.clearPattern(`${CACHE_PREFIX}*`);
-
 	return data;
 }
 
@@ -928,7 +831,7 @@ export async function restoreTimeEntry(id: string, actorId: string, undoToken: s
  *
  * Called by the cleanup cron (`/api/cron/cleanup-soft-deletes`) after the undo window
  * expires, or directly when an immediate hard delete is needed. Ownership is verified
- * against `userId` before deletion. Cache is invalidated after the delete.
+ * against `userId` before deletion.
  *
  * @param id     - UUID of the time entry to permanently delete.
  * @param userId - Internal Supabase `user_profiles.id` — must match the entry's owner.
@@ -949,10 +852,6 @@ export async function hardDeleteTimeEntry(id: string, userId: string): Promise<T
 	if (error) {
 		throw error;
 	}
-
-	// Invalidate cache
-	await cacheHelper.del(`${CACHE_PREFIX}${id}`);
-	await cacheHelper.clearPattern(`${CACHE_PREFIX}*`);
 
 	return entry;
 }

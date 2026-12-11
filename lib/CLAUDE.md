@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 |---|---|
 | `database.ts` | Time-entry and timer CRUD, soft-delete lifecycle, board/item upsert |
 | `database/users.ts` | monday-to-Supabase user identity bridge (`findOrCreateUserByMondayId`) |
-| `redis.ts` | `cacheHelper` wrapper (get/set/del/clearPattern/keys) + raw `redis` client |
+| `redis.ts` | `cacheHelper` wrapper (get/set/del/clearPattern/keys) + raw `redis` client for monday API caches, `hard_delete:*`, and `sync_queue:*` |
 | `monday.ts` | monday GraphQL API client — board/task queries, item details |
 | `monday-auth.ts` | JWT verification (`verifyMondayJwt`) |
 | `monday/client.ts` | `createMondayClient()` — the only `ApiClient` factory; pins every call to `MONDAY_API_VERSION` |
@@ -45,14 +45,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Monday IDs ≠ Supabase UUIDs
 `verifyMondayJwt` returns `userId` / `accountId` that are **monday IDs** (integers as strings). Internal DB operations use `user_profiles.id` (a UUID). Always resolve via `getUserProfileByMondayId` or `findOrCreateUserByMondayId` from `database/users.ts` before touching time entries.
-
-### Cache invalidation after every write
-After any write to `time_entry`, call both:
-```ts
-await cacheHelper.del(`${CACHE_PREFIX}${id}`);        // per-entry
-await cacheHelper.clearPattern(`${CACHE_PREFIX}*`);   // list caches
-```
-`CACHE_PREFIX = "time_entry:"`, TTL is 300 s. Skipping this causes stale reads that survive across requests.
 
 ### Time math lives in Postgres, not TypeScript
 Elapsed time and all timer state transitions are handled by RPC functions — `timer_start`, `timer_pause`, `timer_resume`, `timer_park`, `timer_finalize`, `timer_reset`, `get_active_timers` (2-table model; see root `CLAUDE.md`'s Timer architecture). Do not reimplement this logic in TypeScript. The older `finalize_segment`/`finalize_time_entry`/`get_timer_session_with_elapsed`/`soft_reset_timer` RPCs were dropped in the timer redesign (`supabase/migrations/030_timer_rls_realtime_drop_session.sql`) — their TS result types still linger in `types/database/database.types.ts` but are dead (see `types/CLAUDE.md`).

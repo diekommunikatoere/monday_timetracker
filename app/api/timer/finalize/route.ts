@@ -7,15 +7,14 @@
 // needed.
 //
 // timer_finalize consolidates the legacy finalize_time_entry + finalize_draft RPCs.
-// Column sync (write-back to monday) and Redis cache invalidation are TS-side concerns
-// the RPC does not handle, so they stay here — and are skipped entirely for asDraft,
-// since a parked row doesn't feed monday totals.
+// Column sync (write-back to monday) is a TS-side concern the RPC does not handle,
+// so it stays here — and is skipped entirely for asDraft, since a parked row doesn't
+// feed monday totals.
 import { NextRequest, NextResponse } from "next/server";
 
 import { syncAfterFinalize } from "@/lib/columnSync";
 import { getUserProfileByMondayId } from "@/lib/database/users";
 import { verifyMondayJwt } from "@/lib/monday-auth";
-import { cacheHelper } from "@/lib/redis";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 interface FinalizeRequest {
@@ -104,10 +103,6 @@ export async function POST(request: NextRequest) {
 				console.error("[ColumnSync] Background sync after finalize failed:", syncError);
 			});
 		}
-
-		// Invalidate the time-entry caches so the finalized row reads fresh.
-		await cacheHelper.del(`time_entry:${entryId}`);
-		await cacheHelper.clearPattern("time_entry:*");
 
 		return NextResponse.json({ success: true, entry });
 	} catch (error) {

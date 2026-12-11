@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { clearBudgetBoardItemsCache, getItemDetails } from "@/lib/monday";
-import { cacheHelper } from "@/lib/redis";
 import { sentinel } from "@/lib/sentinel";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
@@ -31,7 +30,6 @@ async function repointTimeEntriesToBoard(itemIds: string[], boardId: string): Pr
 		return 0;
 	}
 
-	if (data.length > 0) await cacheHelper.clearPattern("time_entry:*");
 	return data.length;
 }
 
