@@ -3,7 +3,6 @@
 import { createHash } from "crypto";
 
 import { ClientError } from "@mondaydotcomorg/api";
-import { NextRequest } from "next/server";
 
 import { upsertMondayBoard, upsertMondayItem, upsertMondayItemsBatch } from "./database";
 import { createMondayClient } from "./monday/client";
@@ -918,34 +917,6 @@ export async function getBatchBoardTasks(boardIds: string[]): Promise<Map<string
 export async function invalidateAllBoardCaches(): Promise<void> {
 	await cacheHelper.clearPattern("monday:boards:*");
 	console.log("[invalidateAllBoardCaches] Cleared all monday caches");
-}
-
-/**
- * Parses the legacy `monday-context` request header and returns the decoded context data.
- *
- * **Deprecated path** — only used by `/api/sync/board/[boardId]`. All other routes
- * should use the JWT-based pattern via {@link verifyMondayJwt} in `lib/monday-auth.ts`.
- *
- * @param request - The incoming Next.js request with a `monday-context` header.
- * @returns The `data` field of the decoded context object.
- * @throws If the header is absent or the JSON is invalid / missing `user.id` or `account.id`.
- */
-export async function getMondayContext(request: NextRequest) {
-	const contextHeader = request.headers.get("monday-context");
-	if (!contextHeader) {
-		throw new Error("No monday context provided");
-	}
-
-	try {
-		const context = JSON.parse(contextHeader);
-		// Validate essential fields based on authentication guidelines
-		if (!context.data?.user?.id || !context.data?.account?.id) {
-			throw new Error("Invalid monday context: missing user or account data");
-		}
-		return context.data;
-	} catch (error) {
-		throw new Error("Failed to parse monday context", { cause: error });
-	}
 }
 
 /**

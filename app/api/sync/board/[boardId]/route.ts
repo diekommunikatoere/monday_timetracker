@@ -1,16 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
+import { withCaller } from "@/lib/caller";
 import { syncItemColumns, getBoardConfig } from "@/lib/columnSync";
-import { getMondayContext } from "@/lib/monday";
-import { verifyMondayJwt } from "@/lib/monday-auth";
 import { fetchAllWithKeyset } from "@/lib/supabase/pagination";
 import { supabaseAdmin } from "@/lib/supabase/server";
-
-interface Props {
-	params: Promise<{
-		boardId: string;
-	}>;
-}
 
 // Cap how many items a single call will attempt, so a board with thousands of
 // items can't make one call run long enough to hit a platform/request timeout.
@@ -31,28 +24,10 @@ const DEFAULT_PAGE_SIZE = 100;
  * first page synced no matter how many times this is called, since re-calling
  * without a cursor always restarts from the same beginning.
  */
-export async function POST(request: NextRequest, { params }: Props) {
-	try {
-		// Validate session
-		const authHeader = request.headers.get("authorization");
-		if (!authHeader) {
-			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-		}
-
-		const session = verifyMondayJwt(authHeader);
-		if (!session.isValid) {
-			return NextResponse.json({ error: "Invalid session" }, { status: 401 });
-		}
-
-		// Get the Supabase user ID from the Monday user ID
-		const { data: userProfile, error: userError } = await supabaseAdmin.from("user_profiles").select("id").eq("monday_user_id", session.userId).single();
-
-		if (userError || !userProfile) {
-			console.error("Error fetching user profile:", userError);
-			return NextResponse.json({ error: "User not found" }, { status: 404 });
-		}
-
-		const { boardId } = await params;
+export const POST = withCaller(
+	async (request, caller, ctx: RouteContext<"/api/sync/board/[boardId]">) => {
+		const userProfile = await caller.profile();
+		const { boardId } = await ctx.params;
 
 		// Check if board config exists and sync is enabled
 		const boardConfig = await getBoardConfig(boardId);
@@ -206,25 +181,17 @@ export async function POST(request: NextRequest, { params }: Props) {
 			done: pageExhausted,
 			nextCursor,
 		});
-	} catch (error) {
-		console.error("Error in bulk sync endpoint:", error);
-		return NextResponse.json({ error: error instanceof Error ? error.message : "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
 
 /**
  * GET /api/sync/board/:boardId
  * Get sync statistics and recent history for a board
  */
-export async function GET(request: NextRequest, { params }: Props) {
-	try {
-		// Authenticate user from Monday context
-		const context = await getMondayContext(request);
-		if (!context?.user?.id) {
-			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-		}
-
-		const { boardId } = await params;
+export const GET = withCaller(
+	async (request, _caller, ctx: RouteContext<"/api/sync/board/[boardId]">) => {
+		const { boardId } = await ctx.params;
 		const { searchParams } = new URL(request.url);
 		const limit = Math.min(Math.max(parseInt(searchParams.get("limit") || "50", 10) || 50, 1), 200);
 
@@ -284,8 +251,6 @@ export async function GET(request: NextRequest, { params }: Props) {
 			},
 			recentHistory: syncHistory || [],
 		});
-	} catch (error) {
-		console.error("Error in sync status endpoint:", error);
-		return NextResponse.json({ error: error instanceof Error ? error.message : "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
