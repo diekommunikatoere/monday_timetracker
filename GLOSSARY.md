@@ -1,0 +1,26 @@
+# Glossary
+
+Domain terms for the time-entry lifecycle, permissions, sync, and core modules in this repository.
+
+## Domain terms
+
+- **Time entry**: A row in `time_entry` representing a tracked interval of work, from a live timer through a saved draft to a finalized record.
+- **Timer state**: The lifecycle state stored on `time_entry.timer_state` (`running | paused | parked | finalized`).
+- **Active timer**: A `time_entry` in state `running` or `paused`. Only one active timer is allowed per user; its run intervals live in `timer_segment`.
+- **Draft**: A `time_entry` in state `parked`. Saved but not finalized; may be partly assigned (board, item, and role are optional) and is excluded from totals and monday column sync.
+- **Finalized entry**: A `time_entry` in state `finalized`. Requires a full assignment (board, item, and role), counts toward totals, and syncs to monday board columns.
+- **Assignment**: The trio of `board_id`, `item_id`, and `role_id` linking an entry to work on monday.com. A subitem's time counts toward its parent item. "Task" is the UI's older word for item.
+- **Owner**: The user credited with the time (`time_entry.user_id`, an internal `user_profiles.id` UUID).
+- **Actor**: The user performing a write (`created_by`, `updated_by`, `deleted_by`). Differs from the owner when someone with `time_entries.manage_others` (or an admin) writes on another user's behalf.
+- **Caller**: The authenticated monday user behind an HTTP API request (verified via monday session-token JWT and resolved to a `user_profiles` row and permissions).
+- **Column sync**: Write-back of aggregated time, per-role breakdown, and remaining budget to configured monday board columns (`lib/columnSync.ts`). Runs **immediate** (inline/fire-and-forget on user time-entry mutations) or **queued** (deferred via Redis `sync_queue:*` or Sentinel Pipes for webhook-driven bursts).
+- **Soft delete**: Reversible deletion that sets `deleted_at` and `deleted_by` on `time_entry`, schedules a deferred hard delete in Redis (`hard_delete:<id>`, 5 s TTL), and returns an **undo token**.
+- **Undo token**: A short-lived base64 payload (`{ entryId, userId, exp }`) returned by soft delete that lets the actor restore the entry within the **5 s undo window**, cancelling the scheduled hard delete.
+- **Hard delete**: Permanent `DELETE` of a `time_entry` row (run by the cleanup cron after the undo window expires, or immediately when discarding a timer via `timer_reset`).
+
+## Core modules
+
+- **Caller module**: Server-side request authentication and caller-resolution wrapper (`withCaller` / `createWithCaller`) that verifies the monday JWT, loads the `user_profiles` row, and checks admin/permission gates.
+- **Time-entry writes module**: Server-side write boundary (`createTimeEntryWrites`) owning time-entry insert, update, soft-delete, restore, and validation rules.
+- **Client API module**: Shared browser HTTP client (`createApiClient`) that attaches the monday session token, sets headers, and parses `{ error }` responses uniformly.
+- **Time-entry commands module**: Client-side command boundary (`createTimeEntryCommands`) that translates UI actions and form inputs (dates, overnight windows, drafts, undoable deletes) into API calls and store updates.
