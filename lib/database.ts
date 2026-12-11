@@ -13,6 +13,7 @@
 //     The cleanup cron drains that queue. Undo cancels the Redis key within
 //     the 5 s window.
 
+import { HttpError } from "@/lib/http-error";
 import { PRIVILEGED_EDITABLE_TIME_ENTRY_FIELDS, SELF_EDITABLE_TIME_ENTRY_FIELDS } from "@/lib/permissions";
 import { cacheHelper } from "@/lib/redis";
 import { supabaseAdmin } from "@/lib/supabase/server";
@@ -396,10 +397,8 @@ export interface TimeEntryWriteOptions {
 }
 
 /** Build an `Error` carrying an HTTP `statusCode` that API routes map to a response status. */
-function httpError(message: string, statusCode: number): Error & { statusCode: number } {
-	const error: any = new Error(message);
-	error.statusCode = statusCode;
-	return error;
+function httpError(message: string, statusCode: number): HttpError {
+	return new HttpError(statusCode, message);
 }
 
 /**
