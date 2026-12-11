@@ -13,6 +13,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `redis.ts` | `cacheHelper` wrapper (get/set/del/clearPattern/keys) + raw `redis` client for monday API caches, `hard_delete:*`, and `sync_queue:*` |
 | `monday.ts` | monday GraphQL API client — board/task queries, item details |
 | `monday-auth.ts` | JWT verification (`verifyMondayJwt`) |
+| `caller/` | Route authentication wrapper (`withCaller` in `index.ts`, pure testable factory `createWithCaller` in `caller.ts`) with memoized `caller.profile()` / `caller.can()` and error mapping |
+| `http-error.ts` | `HttpError` class and `toErrorResponse` mapper (`{ error, ...extra }` or generic 500 `"Interner Serverfehler"`) |
 | `monday/client.ts` | `createMondayClient()` — the only `ApiClient` factory; pins every call to `MONDAY_API_VERSION` |
 | `monday/columnSync.ts` | monday-side column primitives — fetch/filter board columns, `updateColumnValue(WithRetry)`, column cache. Used by the `columnSync.ts` orchestrator. |
 | `monday/utils.ts` | Column-type compatibility metadata (`COMPATIBLE_COLUMN_TYPES`) |
@@ -63,9 +65,7 @@ Each item sync logs **one** `item_sync_log` row (all columns in `columns`). `tri
 
 **Undo token is not a signed JWT.** `softDeleteTimeEntry` returns a base64-encoded JSON payload `{ entryId, userId, exp }` where `userId` is the **actor** who deleted. It prevents accidental misuse but is not cryptographically verified — `restoreTimeEntry` requires the token's `userId` to equal the actor and checks the actor owns the entry or holds `time_entries.manage_others`.
 
-**Time-entry writes take an actor, not an owner.** `insertTimeEntry` / `updateTimeEntry` / `softDeleteTimeEntry` / `restoreTimeEntry` take `actorId` plus `{ canManageOthers }` (resolved by the route via `hasPermission`); they stamp `created_by`/`updated_by`/`deleted_by` with the actor and throw errors carrying `statusCode` 403/400 that routes map to responses. Reassigning (`user_id`) is only in the privileged whitelist and requires a target profile in the actor's monday account.
-
-**`getMondayContext` in `monday.ts` is deprecated.** It parses the `monday-context` header (legacy). Prefer `verifyMondayJwt` from `monday-auth.ts` for all new routes.
+**Time-entry writes take an actor, not an owner.** `insertTimeEntry` / `updateTimeEntry` / `softDeleteTimeEntry` / `restoreTimeEntry` take `actorId` plus `{ canManageOthers }` (resolved by the route via `caller.can(PERMISSIONS.MANAGE_OTHERS_ENTRIES)`); they stamp `created_by`/`updated_by`/`deleted_by` with the actor and throw `HttpError` 403/400 that `withCaller` maps to responses. Reassigning (`user_id`) is only in the privileged whitelist and requires a target profile in the actor's monday account.
 
 **`supabase/pagination.ts` keyset cursor must be unique and sorted.** Mid-pagination inserts can be missed; range pagination is safer for stable data sets.
 

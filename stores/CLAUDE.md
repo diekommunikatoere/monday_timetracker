@@ -15,7 +15,7 @@ Until this resolves, `sessionToken` is `null` and **every other store's fetch is
 
 ## Shared conventions
 
-- **Auth**: any store that hits an API reads `useMondayStore.getState().sessionToken` and sends `Authorization: Bearer <token>`. This is the JWT pattern the server verifies with `verifyMondayJwt` (see root `CLAUDE.md`) — not the `monday-context` header.
+- **Auth**: any store that hits an API reads `useMondayStore.getState().sessionToken` and sends `Authorization: Bearer <token>`. The server verifies this JWT through `withCaller` (see root `CLAUDE.md`).
 - **No auto-fetch**: stores never fetch on creation. Trigger `fetch*`/`load*` actions from a component `useEffect`.
 - **Selectors**: select narrow slices — `useStore((s) => s.value)` — to avoid needless re-renders. For object/multi-field selections use `useShallow` (see `timerStore`'s selector hooks) or you'll get re-render loops.
 - **User-facing strings are German** in the timer/entries stores (e.g. `"Unzugeordneter Zeiteintrag"`). Match that when adding messages.

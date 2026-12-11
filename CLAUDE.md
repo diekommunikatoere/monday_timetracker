@@ -18,36 +18,38 @@ npm run build       # next build  — also the typecheck gate (noEmitOnError + s
 npm run start        # production server
 npm run lint         # oxlint (npm run lint:fix to auto-fix)
 npm run fmt          # oxfmt (npm run fmt:check for CI-style check-only)
+npm test             # vitest run (unit tests in node environment; npm run test:watch for watch mode)
 npm run expose      # mapps tunnel:create -p 8301  (monday Apps CLI tunnel for live widget testing)
 npm run db:migrate  # supabase db push  (apply migrations to the linked Supabase project)
 npm run db:migrate-remote  # supabase db push --remote
 npm run storybook   # storybook dev -p 6006  (local UI workshop; build-storybook for static compile check)
 ```
 
-Linting/formatting migrated from ESLint/Prettier to oxc (`oxlint` + `oxfmt`, config in `.oxlintrc.json` / `.oxfmtrc.json`); see `.git-blame-ignore-revs` for the repo-wide reformat commit. Storybook (`@storybook/nextjs-vite`) covers visual/a11y stories under `stories/components/ui/` (excluded from `next build` via `tsconfig.json`); Vitest (`@storybook/addon-vitest` + unit tests) is planned as a follow-up, so `npm run build` + `npm run build-storybook` remain the compile gates for now. Migrations live in `supabase/migrations/` and are applied with the Supabase CLI (`supabase db push` / `supabase db reset` locally, `supabase migration new <name>` to create).
+Linting/formatting migrated from ESLint/Prettier to oxc (`oxlint` + `oxfmt`, config in `.oxlintrc.json` / `.oxfmtrc.json`); see `.git-blame-ignore-revs` for the repo-wide reformat commit. Unit tests run with Vitest (`npm test`, configured in `vitest.config.ts`, `node` environment) using in-memory adapters and fake `fetch`. Storybook (`@storybook/nextjs-vite`) covers visual/a11y stories under `stories/components/ui/` (excluded from `next build` via `tsconfig.json`). `npm test`, `npm run build`, and `npm run build-storybook` are the test/compile gates. Migrations live in `supabase/migrations/` and are applied with the Supabase CLI (`supabase db push` / `supabase db reset` locally, `supabase migration new <name>` to create).
 
 > Note: `SETUP.md` and `.github/copilot-instructions.md` describe a local Docker-Compose + local-Supabase workflow and npm scripts (`db:reset`, `redis:gui`, `services:start`, etc.) that **no longer exist** in `package.json`. Treat those docs as historical. `.env.local` points at a **remote** Supabase project and a `REDIS_URL`; there is no `docker-compose.yml`.
 
 ## Authentication (read this before touching any API route)
 
-The app has **no auth of its own** — identity comes from monday.com. The actual current mechanism is a **signed JWT session token**, not the `monday-context` header that older docs describe:
+The app has **no auth of its own** — identity comes from monday.com via a **signed JWT session token**:
 
 - **Client**: gets the token via `monday.get("sessionToken")` (see `stores/mondayStore.ts`) and sends every API request with `Authorization: Bearer <sessionToken>`.
-- **Server**: `verifyMondayJwt(authHeader)` in [lib/monday-auth.ts](lib/monday-auth.ts) verifies it with `MONDAY_SIGNING_SECRET` and returns `{ userId, accountId, isAdmin, isValid }`. `userId`/`accountId` are the **monday** IDs.
-- Routes then resolve the internal Supabase user with `getUserProfileByMondayId(session.userId)` / `findOrCreateUserByMondayId(...)` from [lib/database/users.ts](lib/database/users.ts), and operate on data by the internal `user_profiles.id`.
-- **Admin routes** additionally gate on `session.isAdmin` (403 otherwise).
+- **Server**: wrap every user/admin route handler with `withCaller(handler, { admin? })` from [lib/caller/index.ts](lib/caller/index.ts) (built on `verifyMondayJwt` in [lib/monday-auth.ts](lib/monday-auth.ts)). It checks the `Authorization` header (401), verifies the JWT with `MONDAY_SIGNING_SECRET` (401), enforces `{ admin: true }` (403), and maps thrown errors via `toErrorResponse` in [lib/http-error.ts](lib/http-error.ts) (`HttpError` → its status + `{ error, ...extra }`; unexpected errors → 500 `"Interner Serverfehler"`).
+- Inside the handler, `caller.mondayUserId` / `caller.accountId` are the **monday** IDs; call `await caller.profile()` (memoized, throws 404 if missing) for the internal `user_profiles` row, and `await caller.can(PERMISSIONS.…)` (memoized; admins always `true`) for permission checks. Throw `new HttpError(status, message)` for HTTP error responses.
 
 The standard route preamble (copy this shape — see [app/api/time-entries/route.ts](app/api/time-entries/route.ts)):
 
 ```typescript
-const authHeader = request.headers.get("authorization");
-if (!authHeader) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-const session = verifyMondayJwt(authHeader);
-if (!session.isValid) return NextResponse.json({ error: "Invalid session" }, { status: 401 });
-const userProfile = await getUserProfileByMondayId(session.userId);
+export const GET = withCaller(async (request, caller) => {
+	const userProfile = await caller.profile();
+	if (!(await caller.can(PERMISSIONS.MANAGE_OTHERS_ENTRIES))) {
+		throw new HttpError(403, "Keine Berechtigung");
+	}
+	// dynamic routes receive `ctx: RouteContext<"/api/...">` as the 3rd arg
+});
 ```
 
-The older `getMondayContext(request)` (parses the `monday-context` header) still exists in [lib/monday.ts](lib/monday.ts) but is used by only one route (`/api/sync/board/[boardId]`). Prefer the JWT pattern. Webhook (`/api/webhooks/monday`) and cron routes are **not** user-authenticated — see below.
+Webhook (`/api/webhooks/monday`) and cron routes are **not** user-authenticated — see below.
 
 ### Permissions
 
