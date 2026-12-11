@@ -1,39 +1,21 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
+import { withCaller } from "@/lib/caller";
 import { queueItemSync } from "@/lib/columnSync";
 import { restoreTimeEntry } from "@/lib/database";
-import { hasPermission } from "@/lib/database/permissions";
-import { getUserProfileByMondayId } from "@/lib/database/users";
-import { verifyMondayJwt } from "@/lib/monday-auth";
 import { PERMISSIONS } from "@/lib/permissions";
 
 /**
  * POST /api/time-entries/[id]/undo
  * Restore a soft-deleted time entry
  */
-export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export const POST = withCaller(async (request, caller, ctx: RouteContext<"/api/time-entries/[id]/undo">) => {
+	const userProfile = await caller.profile();
+	const userId = userProfile.id;
+	const canManageOthers = await caller.can(PERMISSIONS.MANAGE_OTHERS_ENTRIES);
+
 	try {
-		// Validate session
-		const authHeader = request.headers.get("authorization");
-		if (!authHeader) {
-			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-		}
-
-		const session = verifyMondayJwt(authHeader);
-		if (!session.isValid) {
-			return NextResponse.json({ error: "Invalid session" }, { status: 401 });
-		}
-
-		// Get user profile
-		const userProfile = await getUserProfileByMondayId(session.userId);
-		if (!userProfile) {
-			return NextResponse.json({ error: "User not found" }, { status: 404 });
-		}
-
-		const userId = userProfile.id;
-		const canManageOthers = await hasPermission(userProfile, session.isAdmin, PERMISSIONS.MANAGE_OTHERS_ENTRIES);
-
-		const { id } = await params;
+		const { id } = await ctx.params;
 		const body = await request.json();
 		const { undoToken } = body;
 
@@ -59,4 +41,4 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 		console.error("[API] Error restoring time entry:", error);
 		return NextResponse.json({ error: error.message || "Failed to restore time entry" }, { status: error.statusCode === 403 ? 403 : 400 });
 	}
-}
+});

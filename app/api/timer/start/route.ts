@@ -9,52 +9,32 @@
 // existing timer instead of creating a new one. This supersedes the "pause any running timer
 // and start a new one" behavior 025 originally shipped, which is meant to return once the
 // multi-timer O2 confirm dialog exists.
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
-import { getUserProfileByMondayId } from "@/lib/database/users";
-import { verifyMondayJwt } from "@/lib/monday-auth";
+import { withCaller } from "@/lib/caller";
+import { HttpError } from "@/lib/http-error";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
-export async function POST(request: NextRequest) {
+export const POST = withCaller(async (request, caller) => {
 	console.log("[API /timer/start] Received start timer request");
-	try {
-		// Validate session
-		const authHeader = request.headers.get("authorization");
-		if (!authHeader) {
-			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+	const userProfile = await caller.profile();
+
+	const requestBody = await request.json().catch(() => ({}));
+	const { boardId, itemId, roleId } = requestBody;
+
+	const { data: entry, error } = await supabaseAdmin.rpc("timer_start", {
+		p_user_id: userProfile.id,
+		p_board_id: boardId || undefined,
+		p_item_id: itemId || undefined,
+		p_role_id: roleId || undefined,
+	});
+
+	if (error) {
+		if (error.message?.includes("ACTIVE_TIMER_EXISTS")) {
+			throw new HttpError(409, "Es läuft bereits ein Timer.");
 		}
-
-		const session = verifyMondayJwt(authHeader);
-		if (!session.isValid) {
-			return NextResponse.json({ error: "Invalid session" }, { status: 401 });
-		}
-
-		// Get user profile
-		const userProfile = await getUserProfileByMondayId(session.userId);
-		if (!userProfile) {
-			return NextResponse.json({ error: "User profile not found" }, { status: 404 });
-		}
-
-		const requestBody = await request.json().catch(() => ({}));
-		const { boardId, itemId, roleId } = requestBody;
-
-		const { data: entry, error } = await supabaseAdmin.rpc("timer_start", {
-			p_user_id: userProfile.id,
-			p_board_id: boardId || undefined,
-			p_item_id: itemId || undefined,
-			p_role_id: roleId || undefined,
-		});
-
-		if (error) {
-			if (error.message?.includes("ACTIVE_TIMER_EXISTS")) {
-				return NextResponse.json({ error: "Es läuft bereits ein Timer." }, { status: 409 });
-			}
-			throw error;
-		}
-
-		return NextResponse.json({ entry });
-	} catch (error) {
-		console.error("[API /timer/start] Error starting timer:", error);
-		return NextResponse.json({ error: "Failed to start timer" }, { status: 500 });
+		throw error;
 	}
-}
+
+	return NextResponse.json({ entry });
+});
