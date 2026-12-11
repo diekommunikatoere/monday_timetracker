@@ -1,19 +1,15 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
+import { withCaller } from "@/lib/caller";
 import { upsertMondayBoard } from "@/lib/database";
-import { requireAdmin } from "@/lib/monday-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 /**
  * GET /api/admin/boards
  * Fetch all board configurations, ordered by display sort order.
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function GET(request: NextRequest) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
+export const GET = withCaller(
+	async (request) => {
 		const { searchParams } = new URL(request.url);
 		const boardId = searchParams.get("boardId");
 
@@ -71,22 +67,16 @@ export async function GET(request: NextRequest) {
 			boards: boardsWithStatus || [],
 			count: boards?.length || 0,
 		});
-	} catch (error) {
-		console.error("Error in GET /api/admin/boards:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
 
 /**
  * POST /api/admin/boards
  * Create or update a board configuration (upsert)
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function POST(request: NextRequest) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
+export const POST = withCaller(
+	async (request) => {
 		const body = await request.json();
 		const { board_id, board_name, workspace_id, sync_enabled, display_enabled, sort_order, settings } = body;
 
@@ -126,21 +116,16 @@ export async function POST(request: NextRequest) {
 			success: true,
 			board,
 		});
-	} catch (error) {
-		console.error("Error in POST /api/admin/boards:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
 
 /**
  * PATCH /api/admin/boards
  * Update an existing board configuration
  */
-export async function PATCH(request: NextRequest) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
+export const PATCH = withCaller(
+	async (request) => {
 		const body = await request.json();
 		const { board_id, sync_enabled, display_enabled, sort_order, settings } = body;
 
@@ -169,22 +154,16 @@ export async function PATCH(request: NextRequest) {
 			success: true,
 			board,
 		});
-	} catch (error) {
-		console.error("Error in PATCH /api/admin/boards:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
 
 /**
  * DELETE /api/admin/boards
  * Delete a board configuration
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function DELETE(request: NextRequest) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
+export const DELETE = withCaller(
+	async (request) => {
 		const { searchParams } = new URL(request.url);
 		const boardId = searchParams.get("boardId");
 
@@ -203,8 +182,6 @@ export async function DELETE(request: NextRequest) {
 			success: true,
 			message: "Board configuration deleted successfully",
 		});
-	} catch (error) {
-		console.error("Error in DELETE /api/admin/boards:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);

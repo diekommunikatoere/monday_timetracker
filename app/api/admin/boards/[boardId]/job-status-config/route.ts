@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
+import { withCaller } from "@/lib/caller";
 import { upsertMondayBoard } from "@/lib/database";
-import { requireAdmin } from "@/lib/monday-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 import type { JobBoardSettings } from "@/types/abrechnung";
@@ -22,12 +22,9 @@ import type { JobBoardSettings } from "@/types/abrechnung";
  *
  * Body: `{ board_name, workspace_id?, status_column_id }`.
  */
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ boardId: string }> }) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
-		const { boardId } = await params;
+export const PATCH = withCaller(
+	async (request, _caller, ctx: RouteContext<"/api/admin/boards/[boardId]/job-status-config">) => {
+		const { boardId } = await ctx.params;
 		const body = await request.json();
 		const { board_name, workspace_id, status_column_id } = body as {
 			board_name?: string;
@@ -89,11 +86,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 		}
 
 		return NextResponse.json({ success: true, board });
-	} catch (error) {
-		console.error("Error in PATCH /api/admin/boards/[boardId]/job-status-config:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
 
 /**
  * DELETE /api/admin/boards/[boardId]/job-status-config
@@ -103,12 +98,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
  * often also a tracked time-tracking board, and the row carries `board_selectable`, group
  * config, and its `column_sync_config` children (FK `ON DELETE CASCADE`).
  */
-export async function DELETE(request: NextRequest, { params }: { params: Promise<{ boardId: string }> }) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
-		const { boardId } = await params;
+export const DELETE = withCaller(
+	async (_request, _caller, ctx: RouteContext<"/api/admin/boards/[boardId]/job-status-config">) => {
+		const { boardId } = await ctx.params;
 
 		// jsonb `||` merge (see update_board_config) needs an actual JSON null to clear the
 		// key's value — JobBoardSettings' optional-property type can't express that literal,
@@ -132,8 +124,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 		// keys already change (and therefore miss) via the jobStatusHash in the cache key —
 		// see lib/monday.ts's budgetBoardItemsCacheKey.
 		return NextResponse.json({ success: true, board: data });
-	} catch (error) {
-		console.error("Error in DELETE /api/admin/boards/[boardId]/job-status-config:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);

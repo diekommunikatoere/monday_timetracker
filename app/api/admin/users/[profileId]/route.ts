@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
-import { requireAdmin } from "@/lib/monday-auth";
+import { withCaller } from "@/lib/caller";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 /**
@@ -9,12 +9,9 @@ import { supabaseAdmin } from "@/lib/supabase/server";
  * Updates `is_active` on a `user_profiles` row in the caller's monday account.
  * Admin only.
  */
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ profileId: string }> }) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
-		const { profileId } = await params;
+export const PATCH = withCaller(
+	async (request, caller, ctx: RouteContext<"/api/admin/users/[profileId]">) => {
+		const { profileId } = await ctx.params;
 		if (!profileId) {
 			return NextResponse.json({ error: "User profile ID is required" }, { status: 400 });
 		}
@@ -31,7 +28,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 			return NextResponse.json({ error: "Failed to look up user" }, { status: 500 });
 		}
 
-		if (!existing || existing.monday_account_id !== auth.accountId) {
+		if (!existing || existing.monday_account_id !== caller.accountId) {
 			return NextResponse.json({ error: "User not found" }, { status: 404 });
 		}
 
@@ -54,8 +51,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 			success: true,
 			user,
 		});
-	} catch (error) {
-		console.error("Error in PATCH /api/admin/users/[profileId]:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);

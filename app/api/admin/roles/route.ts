@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
-import { requireAdmin } from "@/lib/monday-auth";
+import { withCaller } from "@/lib/caller";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 import type { RoleInsert, RoleUpdate } from "@/types/database";
@@ -8,13 +8,9 @@ import type { RoleInsert, RoleUpdate } from "@/types/database";
 /**
  * GET /api/admin/roles
  * Fetch all roles (optionally filter by active status)
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function GET(request: NextRequest) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
+export const GET = withCaller(
+	async (request) => {
 		const { searchParams } = new URL(request.url);
 		const activeOnly = searchParams.get("active") === "true";
 
@@ -36,22 +32,16 @@ export async function GET(request: NextRequest) {
 			roles: roles || [],
 			count: roles?.length || 0,
 		});
-	} catch (error) {
-		console.error("Error in GET /api/admin/roles:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
 
 /**
  * POST /api/admin/roles
  * Create a new role
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function POST(request: NextRequest) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
+export const POST = withCaller(
+	async (request) => {
 		const body = await request.json();
 		const { name, description, hourly_rate, color_hex, is_active } = body;
 
@@ -86,22 +76,16 @@ export async function POST(request: NextRequest) {
 			success: true,
 			role,
 		});
-	} catch (error) {
-		console.error("Error in POST /api/admin/roles:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
 
 /**
  * PATCH /api/admin/roles
  * Update an existing role
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function PATCH(request: NextRequest) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
+export const PATCH = withCaller(
+	async (request) => {
 		const body = await request.json();
 		const { id, name, description, hourly_rate, color_hex, is_active } = body;
 
@@ -140,22 +124,16 @@ export async function PATCH(request: NextRequest) {
 			success: true,
 			role,
 		});
-	} catch (error) {
-		console.error("Error in PATCH /api/admin/roles:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
 
 /**
  * DELETE /api/admin/roles
  * Delete a role (soft delete by setting is_active to false, or hard delete)
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function DELETE(request: NextRequest) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
+export const DELETE = withCaller(
+	async (request) => {
 		const { searchParams } = new URL(request.url);
 		const id = searchParams.get("id");
 		const hardDelete = searchParams.get("hard") === "true";
@@ -198,8 +176,6 @@ export async function DELETE(request: NextRequest) {
 			success: true,
 			message: hardDelete ? "Role deleted" : "Role deactivated",
 		});
-	} catch (error) {
-		console.error("Error in DELETE /api/admin/roles:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);

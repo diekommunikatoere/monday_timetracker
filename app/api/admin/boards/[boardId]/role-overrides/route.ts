@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
-import { requireAdmin } from "@/lib/monday-auth";
+import { withCaller } from "@/lib/caller";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 import type { BoardRoleOverrideInsert, BoardRoleOverrideUpdate } from "@/types/database";
@@ -8,14 +8,10 @@ import type { BoardRoleOverrideInsert, BoardRoleOverrideUpdate } from "@/types/d
 /**
  * GET /api/admin/boards/[boardId]/role-overrides
  * Fetch all role overrides for a specific board
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function GET(request: NextRequest, { params }: { params: Promise<{ boardId: string }> }) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
-		const { boardId } = await params;
+export const GET = withCaller(
+	async (_request, _caller, ctx: RouteContext<"/api/admin/boards/[boardId]/role-overrides">) => {
+		const { boardId } = await ctx.params;
 
 		// Fetch role overrides with role details
 		const { data: overrides, error } = await supabaseAdmin
@@ -47,23 +43,17 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 			overrides: overrides || [],
 			count: overrides?.length || 0,
 		});
-	} catch (error) {
-		console.error("Error in GET /api/admin/boards/[boardId]/role-overrides:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
 
 /**
  * POST /api/admin/boards/[boardId]/role-overrides
  * Create a new role override for a board
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function POST(request: NextRequest, { params }: { params: Promise<{ boardId: string }> }) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
-		const { boardId } = await params;
+export const POST = withCaller(
+	async (request, _caller, ctx: RouteContext<"/api/admin/boards/[boardId]/role-overrides">) => {
+		const { boardId } = await ctx.params;
 		const body = await request.json();
 		const { role_id, hourly_rate, is_enabled } = body;
 
@@ -108,23 +98,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 			success: true,
 			override,
 		});
-	} catch (error) {
-		console.error("Error in POST /api/admin/boards/[boardId]/role-overrides:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
 
 /**
  * PATCH /api/admin/boards/[boardId]/role-overrides
  * Update an existing role override
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ boardId: string }> }) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
-		const { boardId } = await params;
+export const PATCH = withCaller(
+	async (request, _caller, ctx: RouteContext<"/api/admin/boards/[boardId]/role-overrides">) => {
+		const { boardId } = await ctx.params;
 		const body = await request.json();
 		const { role_id, hourly_rate, is_enabled } = body;
 
@@ -151,23 +135,17 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 			success: true,
 			override,
 		});
-	} catch (error) {
-		console.error("Error in PATCH /api/admin/boards/[boardId]/role-overrides:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
 
 /**
  * DELETE /api/admin/boards/[boardId]/role-overrides
  * Delete a role override
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function DELETE(request: NextRequest, { params }: { params: Promise<{ boardId: string }> }) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
-		const { boardId } = await params;
+export const DELETE = withCaller(
+	async (request, _caller, ctx: RouteContext<"/api/admin/boards/[boardId]/role-overrides">) => {
+		const { boardId } = await ctx.params;
 		const { searchParams } = new URL(request.url);
 		const roleId = searchParams.get("roleId");
 
@@ -186,8 +164,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 			success: true,
 			message: "Role override deleted",
 		});
-	} catch (error) {
-		console.error("Error in DELETE /api/admin/boards/[boardId]/role-overrides:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);

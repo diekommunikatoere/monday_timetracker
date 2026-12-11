@@ -1,7 +1,7 @@
 import { ApiClient } from "@mondaydotcomorg/api";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
-import { requireAdmin } from "@/lib/monday-auth";
+import { withCaller } from "@/lib/caller";
 import { createMondayClient } from "@/lib/monday/client";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
@@ -10,14 +10,10 @@ import type { MondayGroupInsert } from "@/types/database";
 /**
  * GET /api/admin/boards/[boardId]/groups
  * Fetch groups for a specific board from monday API, upsert into DB, return with sync status
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function GET(request: NextRequest, { params }: { params: Promise<{ boardId: string }> }) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
-		const { boardId } = await params;
+export const GET = withCaller(
+	async (_request, _caller, ctx: RouteContext<"/api/admin/boards/[boardId]/groups">) => {
+		const { boardId } = await ctx.params;
 		const token = process.env.MONDAY_API_TOKEN;
 		if (!token) {
 			return NextResponse.json({ error: "MONDAY_API_TOKEN is not set" }, { status: 500 });
@@ -116,23 +112,17 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 			})),
 			count: groupsToUpsert.length,
 		});
-	} catch (error) {
-		console.error("Error in GET /api/admin/boards/[boardId]/groups:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
 
 /**
  * PATCH /api/admin/boards/[boardId]/groups
  * Update sync_enabled for a specific group
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ boardId: string }> }) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
-		const { boardId } = await params;
+export const PATCH = withCaller(
+	async (request, _caller, ctx: RouteContext<"/api/admin/boards/[boardId]/groups">) => {
+		const { boardId } = await ctx.params;
 		const body = await request.json();
 		const { groupId, sync_enabled } = body;
 
@@ -166,8 +156,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 				sync_enabled: data.sync_enabled,
 			},
 		});
-	} catch (error) {
-		console.error("Error in PATCH /api/admin/boards/[boardId]/groups:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);

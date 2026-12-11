@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
+import { withCaller } from "@/lib/caller";
 import { upsertMondayBoard } from "@/lib/database";
 import { clearBudgetBoardItemsCache } from "@/lib/monday";
-import { requireAdmin } from "@/lib/monday-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 import type { BudgetBoardSettings, BudgetBoardStatus } from "@/lib/abrechnung";
@@ -15,12 +15,9 @@ import type { BudgetBoardSettings, BudgetBoardStatus } from "@/lib/abrechnung";
  * tab. Returns `exists: false` (still 200) for a board with no `board_config` row yet,
  * since that's the normal state before a budget board has been configured for the first time.
  */
-export async function GET(request: NextRequest, { params }: { params: Promise<{ boardId: string }> }) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
-		const { boardId } = await params;
+export const GET = withCaller(
+	async (_request, _caller, ctx: RouteContext<"/api/admin/boards/[boardId]/budget-config">) => {
+		const { boardId } = await ctx.params;
 
 		const { data, error } = await supabaseAdmin.from("board_config").select("board_id, settings, monday_board(name, workspace_id)").eq("board_id", boardId).maybeSingle();
 
@@ -43,11 +40,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 			isBudgetBoard: !!settings.budget_board_status,
 			settings,
 		});
-	} catch (error) {
-		console.error("Error in GET /api/admin/boards/[boardId]/budget-config:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
 
 /**
  * PATCH /api/admin/boards/[boardId]/budget-config
@@ -65,12 +60,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
  *
  * Body: `{ board_name, workspace_id?, budget_board_status, label?, job_relation_column_id, agency_budget_column_id, agency_cost_column_id, status_column_id, third_party_relation_column_id?, third_party_budget_column_id?, third_party_cost_column_id? }`.
  */
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ boardId: string }> }) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
-		const { boardId } = await params;
+export const PATCH = withCaller(
+	async (request, _caller, ctx: RouteContext<"/api/admin/boards/[boardId]/budget-config">) => {
+		const { boardId } = await ctx.params;
 		const body = await request.json();
 		const { board_name, workspace_id, budget_board_status, label, job_relation_column_id, third_party_relation_column_id, agency_budget_column_id, third_party_budget_column_id, agency_cost_column_id, third_party_cost_column_id, status_column_id } = body as {
 			board_name?: string;
@@ -159,8 +151,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 		await clearBudgetBoardItemsCache(boardId);
 
 		return NextResponse.json({ success: true, board });
-	} catch (error) {
-		console.error("Error in PATCH /api/admin/boards/[boardId]/budget-config:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
