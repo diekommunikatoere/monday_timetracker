@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api-client/client";
 
 import { createTimeEntryCommands } from "./timeEntryCommands";
 
+import type { ToastAction } from "@/components/providers/ToastProvider";
 import type { TimeEntry } from "@/types/time-entry";
 
 const entry: TimeEntry = {
@@ -28,11 +29,11 @@ const entry: TimeEntry = {
 const form = { date: new Date(2026, 11, 10), startTime: "09:00", endTime: "10:00", duration: "01:00", comment: "" };
 const task = { boardId: "board", boardName: "Board", itemId: "task", itemName: "Task" };
 
-function setup() {
+function setup(hasSession = true) {
 	const post = vi.fn<(path: string, body?: unknown) => Promise<unknown>>();
 	const patch = vi.fn<(path: string, body?: unknown) => Promise<unknown>>();
 	const remove = vi.fn<(path: string) => Promise<unknown>>();
-	const notify = vi.fn();
+	const notify = vi.fn<(message: string, type: string, duration: number, action?: ToastAction) => void>();
 	const refreshLists = vi.fn();
 	const commands = createTimeEntryCommands({
 		api: {
@@ -41,7 +42,7 @@ function setup() {
 			delete: async <T>(path: string) => (await remove(path)) as T,
 			get: vi.fn(),
 			put: vi.fn(),
-			hasSession: () => true,
+			hasSession: () => hasSession,
 		},
 		notify,
 		refreshLists,
@@ -49,12 +50,136 @@ function setup() {
 	return { commands, post, patch, remove, notify, refreshLists };
 }
 
+function requests({ commands, post, patch, remove }: ReturnType<typeof setup>) {
+	const draft = { ...entry, timer_state: "parked" } as const;
+	const assignment = { form, task, roleId: "role" };
+	return {
+		createManual: { run: () => commands.createManual({ ...assignment, ownerId: "owner", asDraft: false }), transport: post },
+		saveTimer: { run: () => commands.saveTimer({ ...assignment, entryId: entry.id, asDraft: false }), transport: post },
+		update: { run: () => commands.update(entry, assignment), transport: patch },
+		updateDraft: { run: () => commands.update(draft, { form, roleId: null }), transport: patch },
+		reschedule: { run: () => commands.reschedule(entry, new Date(entry.start_time), new Date(entry.end_time)), transport: patch },
+		remove: { run: () => commands.remove(entry), transport: remove },
+		removeMany: { run: () => commands.removeMany([entry.id]), transport: post },
+	};
+}
+
 describe("time-entry commands", () => {
-	it("keeps a selected task when creating a manual draft without a role", async () => {
+	it.each(["createManual", "saveTimer", "update", "updateDraft", "reschedule", "remove", "removeMany"] as const)("%s does not send requests without a session", async (operation) => {
+		const harness = setup(false);
+		const { run, transport } = requests(harness)[operation];
+		expect(await run()).toEqual({ ok: false, error: "Keine Sitzung" });
+		expect(transport).not.toHaveBeenCalled();
+		expect(harness.notify).not.toHaveBeenCalled();
+	});
+
+	it("validates duration before assignment without sending a request", async () => {
 		const { commands, post } = setup();
+		const input = { form, ownerId: "owner", asDraft: false };
+		expect(await commands.createManual({ ...input, form: { ...form, duration: "00:00" } })).toEqual({ ok: false, error: "Bitte gib eine Dauer an" });
+		expect(await commands.createManual(input)).toEqual({ ok: false, error: "Bitte wähle eine Aufgabe und Rolle aus" });
+		expect(post).not.toHaveBeenCalled();
+	});
+
+	it.each(["createManual", "saveTimer"] as const)("%s confirms a finalized save and starts the refresh before resolving", async (operation) => {
+		const harness = setup();
+		const order: string[] = [];
+		harness.refreshLists.mockImplementation(() => order.push("refresh"));
+		const result = await requests(harness)
+			[operation].run()
+			.then((outcome) => {
+				order.push("resolve");
+				return outcome;
+			});
+		expect(result).toEqual({ ok: true });
+		expect(harness.notify).toHaveBeenCalledWith("Zeiteintrag gespeichert.", "positive", 2000);
+		expect(order).toEqual(["refresh", "resolve"]);
+	});
+
+	it.each(["createManual", "saveTimer", "update", "updateDraft", "reschedule", "remove"] as const)("%s reports permission denial", async (operation) => {
+		const harness = setup();
+		const { run, transport } = requests(harness)[operation];
+		transport.mockRejectedValue(new ApiError(403, "Forbidden", null));
+		expect(await run()).toEqual({ ok: false, error: "Keine Berechtigung" });
+		expect(harness.notify).toHaveBeenCalledWith("Keine Berechtigung", "negative", 3000);
+		expect(harness.refreshLists).toHaveBeenCalledTimes(operation === "reschedule" ? 1 : 0);
+	});
+
+	it.each([
+		["createManual", "Fehler beim Speichern", "Fehler beim Speichern"],
+		["saveTimer", "Fehler beim Speichern", "Fehler beim Speichern des Zeiteintrags"],
+		["update", "Fehler beim Aktualisieren", "Fehler beim Aktualisieren"],
+		["reschedule", "Fehler beim Aktualisieren", "Fehler beim Aktualisieren"],
+		["remove", "Fehler beim Löschen", "Fehler beim Löschen"],
+		["removeMany", "Fehler beim Löschen", "Fehler beim Löschen"],
+	] as const)("%s uses the operation-specific fallback on failure", async (operation, toast, error) => {
+		const harness = setup();
+		const { run, transport } = requests(harness)[operation];
+		transport.mockRejectedValue(new Error("offline"));
+		expect(await run()).toEqual({ ok: false, error });
+		expect(harness.notify).toHaveBeenCalledWith(toast, "negative", 2000);
+		expect(harness.refreshLists).toHaveBeenCalledTimes(operation === "reschedule" ? 1 : 0);
+	});
+
+	it("updates a finalized assignment, sending the owner only on reassignment", async () => {
+		const { commands, patch, notify } = setup();
+		const input = { form, task, roleId: "role" };
+
+		await commands.update(entry, { ...input, ownerId: entry.user_id });
+		await commands.update(entry, { ...input, ownerId: "new-owner" });
+
+		const body = { board_id: "board", item_id: "task", role_id: "role", expectedUpdatedAt: entry.updated_at };
+		expect(patch).toHaveBeenNthCalledWith(1, "/api/time-entries/entry", expect.objectContaining(body));
+		expect(patch.mock.calls[0][1]).not.toHaveProperty("user_id");
+		expect(patch).toHaveBeenNthCalledWith(2, "/api/time-entries/entry", expect.objectContaining({ ...body, user_id: "new-owner" }));
+		expect(notify).toHaveBeenCalledWith("Zeiteintrag aktualisiert", "positive", 2000);
+	});
+
+	it("updates only the comment, role and times on a draft, with the version", async () => {
+		const harness = setup();
+		expect(await requests(harness).updateDraft.run()).toEqual({ ok: true });
+		expect(harness.patch).toHaveBeenCalledWith("/api/time-entries/entry", {
+			id: "entry",
+			comment: "",
+			role_id: null,
+			start_time: new Date(2026, 11, 10, 9).toISOString(),
+			end_time: new Date(2026, 11, 10, 10).toISOString(),
+			duration: 3600,
+			expectedUpdatedAt: entry.updated_at,
+		});
+	});
+
+	it("returns the edit conflict without refreshing a still-open form", async () => {
+		const harness = setup();
+		harness.patch.mockRejectedValue(new ApiError(409, "Stale", null));
+		expect(await requests(harness).update.run()).toEqual({ ok: false, error: "Dieser Eintrag wurde von einem anderen Benutzer geändert." });
+		expect(harness.notify).toHaveBeenCalledWith("Konflikt erkannt", "negative", 3000);
+		expect(harness.refreshLists).not.toHaveBeenCalled();
+	});
+
+	it.each([false, true])("offers undo and handles restoration (failure: %s)", async (fail) => {
+		const { commands, remove, post, notify, refreshLists } = setup();
+		remove.mockResolvedValue({ undoToken: "token" });
+		if (fail) post.mockRejectedValue(new ApiError(403, "Forbidden", null));
+
+		expect(await commands.remove(entry)).toEqual({ ok: true });
+		expect(remove).toHaveBeenCalledWith("/api/time-entries/entry");
+		expect(notify).toHaveBeenCalledWith("Eintrag gelöscht", "warning", 5000, expect.objectContaining({ actionLabel: "Rückgängig" }));
+		expect(refreshLists).toHaveBeenCalledOnce();
+		const action = notify.mock.calls[0][3];
+		if (!action) throw new Error("Missing undo action");
+		await action.onAction();
+		expect(post).toHaveBeenCalledWith("/api/time-entries/entry/undo", { undoToken: "token" });
+		expect(notify).toHaveBeenLastCalledWith(...(fail ? (["Fehler beim Wiederherstellen", "negative", 2000] as const) : (["Eintrag wiederhergestellt", "positive", 2000] as const)));
+		expect(refreshLists).toHaveBeenCalledTimes(fail ? 1 : 2);
+	});
+
+	it("keeps a selected task when creating a manual draft without a role", async () => {
+		const { commands, post, notify } = setup();
 
 		expect(await commands.createManual({ form, task, ownerId: "owner", asDraft: true })).toEqual({ ok: true });
 		expect(post).toHaveBeenCalledWith("/api/time-entries/manual", expect.objectContaining({ ...task, taskName: "Task", asDraft: true }));
+		expect(notify).toHaveBeenCalledWith("Entwurf gespeichert.", "positive", 2000);
 	});
 
 	it.each([
