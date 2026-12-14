@@ -411,7 +411,7 @@ export default function BoardConfigPage() {
 		} catch (err) {
 			notifications.show({
 				title: "Sync fehlgeschlagen",
-				message: errorMessage(err, "Board-Synchronisierung fehlgeschlagen"),
+				message: err instanceof ApiError ? errorMessage(err, "Board-Synchronisierung fehlgeschlagen") : err instanceof Error ? err.message : "Board-Synchronisierung fehlgeschlagen",
 				color: "red",
 			});
 		} finally {
