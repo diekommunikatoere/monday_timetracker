@@ -9,9 +9,8 @@ import { getCurrentTimeString, addSecondsToTimeString, subtractSecondsFromTimeSt
 /**
  * The editable values for a single time-entry form.
  *
- * Note the unit convention: `date`, `startTime`, `endTime`, and `duration` are
- * all in the **form's local timezone** and formatted as `"HH:MM"` wall-clock /
- * duration strings (not ISO timestamps and not seconds). The DB column
+ * `date` is a local calendar day. `startTime` and `endTime` are local wall-clock
+ * values, and `duration` is elapsed time; all three use `"HH:MM"`. The DB column
  * `time_entry.duration` is in **seconds**, so the conversion happens outside
  * this hook — see `durationToSeconds` / `secondsToDuration` in `lib/time`.
  * {@link TimeEntryFormFields} renders these fields.

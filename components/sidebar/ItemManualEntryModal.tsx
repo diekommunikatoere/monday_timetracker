@@ -57,20 +57,12 @@ export interface ItemManualEntryModalProps {
  * active-only); the incoming `roleId` prop is adopted once and kept in local
  * state, re-syncing only when it is unset/empty.
  *
- * On save it builds the payload from the form — `duration` is converted with
- * `durationToSeconds` to **seconds**, `date` to an ISO string, and the
- * `HH:MM` start/end times combined with the date into full **ISO 8601**
- * timestamps — and POSTs to `/api/time-entries/manual`, attaching the monday
- * `context` (`rawContext` from `useMondayStore`, falling back to
- * `monday.get("context")`) and the `sessionToken` as a bearer token. On success
- * it calls `refetch` on `useItemTimeEntriesStore`, shows a toast, and closes.
+ * The manual-entry command saves the form with the sidebar's task. The modal
+ * displays inline errors and closes only after success.
  *
  * Users holding `time_entries.manage_others` (monday admins implicitly) additionally get a
  * {@link UserSelect} (defaulting to themselves) to book the entry in someone else's name; the
  * chosen id is sent as `userId` and a hint names the target when it isn't the caller.
- *
- * Reads from: `useUserStore` (Supabase user id), `useMondayStore` (context +
- * session token), `useItemTimeEntriesStore` (refetch), `useToast`.
  *
  * @param props - Component props.
  * @returns A {@link Modal} titled "Zeit eintragen" with the form fields and save/cancel buttons.

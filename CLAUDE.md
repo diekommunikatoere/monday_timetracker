@@ -120,7 +120,7 @@ Principles: **queue what's stale, never what changed** (an entry means "recomput
 
 ## Client state (Zustand, not hooks)
 
-State lives in `stores/*.ts` — Zustand stores that **replaced** an older top-level `hooks/` directory (now deleted; per-feature hooks that survive live co-located under `components/.../hooks/`). Stores don't auto-fetch; trigger fetches from `useEffect`. Shared browser HTTP uses `api` in `lib/api-client/`, which reads `useMondayStore.getState().sessionToken` and attaches the Bearer token; the remaining time-entry UI requests move to the commands module in phase 05. See [stores/CLAUDE.md](stores/CLAUDE.md) for the full per-store reference.
+State lives in `stores/*.ts` — Zustand stores that **replaced** an older top-level `hooks/` directory (now deleted; per-feature hooks that survive live co-located under `components/.../hooks/`). Stores don't auto-fetch; trigger fetches from `useEffect`. Shared browser HTTP uses `api` in `lib/api-client/`, which reads `useMondayStore.getState().sessionToken` and attaches the Bearer token. See [components/CLAUDE.md](components/CLAUDE.md#time-entry-writes-and-actions) for time-entry UI writes and [stores/CLAUDE.md](stores/CLAUDE.md) for the per-store reference.
 
 - `mondayStore` — boots the monday SDK: fetches context + session token in parallel, calls `/api/auth/monday-user`, populates `userStore`. Entry point for the whole app.
 - `userStore` — monday user + Supabase profile + theme (theme persisted to localStorage **and** the DB via `/api/user/theme`) + `dashboardViewMode` (table/calendar).

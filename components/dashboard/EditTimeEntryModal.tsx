@@ -56,17 +56,8 @@ interface EditTimeEntryModalProps {
  * "Neu zugewiesen: <Alt> → <Neu>" once the owner is changed; `user_id` is sent only when changed.
  * The role is kept on reassignment and stays editable.
  *
- * On save it PATCHes `/api/time-entries/:id` with the new fields — `duration`
- * back to **seconds** via `durationToSeconds`, start/end combined into **ISO 8601**
- * — and sends `expectedUpdatedAt` (`entry.updated_at`) for optimistic-concurrency
- * control. A `409` response is surfaced as a conflict toast and the save is
- * aborted without closing; a `403` (permission revoked mid-session) shows "Keine Berechtigung";
- * other errors set the inline error. On success it
- * `refetch`es `useTimeEntriesStore` for the current user, calls `onSaved`, and
- * closes.
- *
- * Reads from: `useTimeEntriesStore` (refetch), `useUserStore` (Supabase user),
- * `useMondayStore` (session token), `useToast`.
+ * The update command submits the entry version for optimistic concurrency.
+ * The modal displays inline errors and closes only after success.
  *
  * @param props - Component props.
  * @returns A {@link Modal} titled "Zeiteintrag bearbeiten" with the form and update/cancel buttons.

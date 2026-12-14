@@ -52,19 +52,8 @@ interface EditDraftEntryModalProps {
  *
  * Seeding and save/conflict handling mirror {@link EditTimeEntryModal}: on
  * open it splits `start_time`/`end_time` (ISO 8601) into a date + `HH:MM`
- * strings and converts `duration` (seconds) via `secondsToDuration`. On save
- * it PATCHes `/api/time-entries/:id` with `comment`, `role_id` (optional),
- * `duration` (back to seconds), `start_time`/`end_time` (recombined to ISO
- * 8601), and `expectedUpdatedAt` (`entry.updated_at`) for optimistic-concurrency
- * control — no `board_id`/`item_id` are sent, and the PATCH route only requires
- * `role_id` when the entry is `finalized` (see `app/api/time-entries/[id]/route.ts`),
- * so leaving it unset on a parked entry is valid. A `409` response is surfaced
- * as a conflict toast and the save is aborted without closing; other errors
- * set the inline error. On success it `refetch`es `useTimeEntriesStore` for
- * the current user, calls `onSaved`, and closes.
- *
- * Reads from: `useTimeEntriesStore` (refetch), `useUserStore` (Supabase user),
- * `useMondayStore` (session token), `useToast`.
+ * strings and converts `duration` (seconds) via `secondsToDuration`. The update
+ * command leaves the board and task unchanged and allows an empty role.
  *
  * @param props - Component props.
  * @returns A {@link Modal} titled "Entwurf bearbeiten" with the reduced form and update/cancel buttons.
