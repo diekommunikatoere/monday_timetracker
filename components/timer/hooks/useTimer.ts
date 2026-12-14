@@ -3,6 +3,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 
+import { api } from "@/lib/api-client";
 import { useHydration } from "@/lib/store-utils";
 import { supabase } from "@/lib/supabase/client";
 import { useModalStore } from "@/stores/modalStore";
@@ -43,8 +44,7 @@ function pickActiveTimer(timers: ActiveTimer[]): ActiveTimer | null {
  *  - Runs a 1-second tick that recomputes elapsed time locally as
  *    `baseElapsedTime + (Date.now() - syncedAt)` (all values in **milliseconds**;
  *    the RPC reports `elapsed_seconds`, converted to ms here).
- *  - Wraps every timer API call (`start`/`pause`/`resume`/`park`/`reset`) with a
- *    `Bearer sessionToken` auth header and a JSON body.
+ *  - Sends every timer API call through the shared client API module.
  *  - Auto-saves the comment (debounced 500 ms) onto the active entry via
  *    `PATCH /api/timer/comment`.
  *
@@ -98,36 +98,9 @@ export function useTimer(): UseTimerReturn {
 	// Helper Functions
 	// ============================================
 
-	/** JSON API call with the bearer session token. */
-	const apiCall = useCallback(
-		async <T>(url: string, options: RequestInit = {}): Promise<T> => {
-			if (!sessionToken) {
-				console.warn(`[TimerHook] Skipping API call to ${url} because sessionToken is missing`);
-				throw new Error("Session token not available. Please wait for initialization.");
-			}
-
-			const response = await fetch(url, {
-				...options,
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-					...options.headers,
-				},
-			});
-
-			if (!response.ok) {
-				const errorData = await response.json().catch(() => ({}));
-				throw new Error(errorData.error || `API call failed: ${response.status}`);
-			}
-
-			return response.json().catch(() => ({}) as T);
-		},
-		[sessionToken],
-	);
-
 	/** Fetch the authoritative active timer and sync the store to it. */
 	const loadActiveTimer = useCallback(async () => {
-		const data = await apiCall<ActiveTimersResponse>("/api/timer");
+		const data = await api.get<ActiveTimersResponse>("/api/timer");
 		const active = pickActiveTimer(data.timers ?? []);
 
 		if (!active) {
@@ -152,7 +125,7 @@ export function useTimer(): UseTimerReturn {
 			if (serverComment !== localComment) store.setComment(serverComment);
 			lastSavedCommentRef.current = serverComment;
 		}
-	}, [apiCall]);
+	}, [sessionToken]);
 
 	// ============================================
 	// Initial Load
@@ -259,10 +232,7 @@ export function useTimer(): UseTimerReturn {
 
 		const handle = setTimeout(() => {
 			const sent = comment;
-			apiCall("/api/timer/comment", {
-				method: "PATCH",
-				body: JSON.stringify({ entryId, comment: sent }),
-			})
+			api.patch("/api/timer/comment", { entryId, comment: sent })
 				.then(() => {
 					lastSavedCommentRef.current = sent;
 				})
@@ -270,7 +240,7 @@ export function useTimer(): UseTimerReturn {
 		}, 500);
 
 		return () => clearTimeout(handle);
-	}, [hydrated, entryId, comment, apiCall]);
+	}, [hydrated, entryId, comment, sessionToken]);
 
 	// ============================================
 	// Core Actions (Internal)
@@ -284,10 +254,7 @@ export function useTimer(): UseTimerReturn {
 			store.setSaving(true);
 			store.setError(null);
 
-			await apiCall("/api/timer/park", {
-				method: "POST",
-				body: JSON.stringify({ entryId, entryComment: comment }),
-			});
+			await api.post("/api/timer/park", { entryId, entryComment: comment });
 
 			store.reset();
 
@@ -299,7 +266,7 @@ export function useTimer(): UseTimerReturn {
 		} finally {
 			store.setSaving(false);
 		}
-	}, [entryId, comment, userProfile?.id, apiCall, refetchTimeEntries]);
+	}, [entryId, comment, userProfile?.id, sessionToken, refetchTimeEntries]);
 
 	// ============================================
 	// Timer Actions
@@ -312,10 +279,7 @@ export function useTimer(): UseTimerReturn {
 				try {
 					store.setError(null);
 
-					const data = await apiCall<{ entry: TimeEntryRow }>("/api/timer/start", {
-						method: "POST",
-						body: JSON.stringify({}),
-					});
+					const data = await api.post<{ entry: TimeEntryRow }>("/api/timer/start", {});
 
 					// Fresh timer: clear any stale comment, bind the new entry, reset elapsed.
 					store.setComment("");
@@ -346,10 +310,7 @@ export function useTimer(): UseTimerReturn {
 					const sync = useTimerStore.getState()._serverSync;
 					const frozen = sync ? sync.baseElapsedTime + (Date.now() - sync.syncedAt) : useTimerStore.getState().elapsedTime;
 
-					await apiCall("/api/timer/pause", {
-						method: "POST",
-						body: JSON.stringify({ entryId }),
-					});
+					await api.post("/api/timer/pause", { entryId });
 
 					store.setElapsedTime(frozen);
 					store.updateServerSync(frozen);
@@ -368,10 +329,7 @@ export function useTimer(): UseTimerReturn {
 				try {
 					store.setError(null);
 
-					await apiCall("/api/timer/resume", {
-						method: "POST",
-						body: JSON.stringify({ entryId }),
-					});
+					await api.post("/api/timer/resume", { entryId });
 
 					// A new segment starts now; continue ticking from the current elapsed.
 					store.updateServerSync(useTimerStore.getState().elapsedTime);
@@ -397,10 +355,7 @@ export function useTimer(): UseTimerReturn {
 					store.setSaving(true);
 					store.setError(null);
 
-					await apiCall("/api/timer/reset", {
-						method: "POST",
-						body: JSON.stringify({ entryId: id }),
-					});
+					await api.post("/api/timer/reset", { entryId: id });
 
 					store.reset();
 				} catch (err: any) {
@@ -440,7 +395,7 @@ export function useTimer(): UseTimerReturn {
 				store.setComment(newComment);
 			},
 		}),
-		[entryId, comment, status, apiCall, loadActiveTimer, openTimerSave, openEmptyCommentConfirmation, closeEmptyCommentConfirmation, performPark],
+		[entryId, comment, status, sessionToken, loadActiveTimer, openTimerSave, openEmptyCommentConfirmation, closeEmptyCommentConfirmation, performPark],
 	);
 
 	// ============================================
