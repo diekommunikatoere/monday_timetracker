@@ -5,6 +5,7 @@ import { Table, Center, Loader, Text, Box, LoadingOverlay } from "@mantine/core"
 import { useMemo } from "react";
 
 import { ColumnDef } from "@/components/ui/tables/types";
+import { isDraft } from "@/lib/time-entry-state";
 import { TimeEntry } from "@/types/time-entry";
 
 import styles from "@/components/styles/ui/tables/Table.module.css";
@@ -47,7 +48,7 @@ export interface TimeEntryTableProps {
  * shows a centered `Loader`; a `loading` refetch with existing rows keeps the
  * table mounted and dims it with a `LoadingOverlay` instead, so pagination
  * doesn't collapse/restore the surrounding layout. Draft rows
- * (`entry.timer_state !== "finalized"`) are highlighted, and selected rows get a stronger
+ * (parked entries) are highlighted, and selected rows get a stronger
  * highlight via the row-state classes in `Table.module.css`.
  *
  * @param props - {@link TimeEntryTableProps}.
@@ -132,7 +133,7 @@ export function TimeEntryTable({ timeEntries, columns, loading, error, selectedI
 			</Table.Thead>
 			<Table.Tbody>
 				{timeEntries.map((entry, rowIndex) => (
-					<Table.Tr key={entry.id} className={selectedIds.includes(entry.id) ? styles.selected : entry.timer_state !== "finalized" ? styles.highlighted : undefined}>
+					<Table.Tr key={entry.id} className={selectedIds.includes(entry.id) ? styles.selected : isDraft(entry) ? styles.highlighted : undefined}>
 						{visibleColumns.map((col) => (
 							<Table.Td key={col.id} ta={col.align || "left"} style={{ lineHeight: 1, width: col.width, maxWidth: col.maxWidth, minWidth: col.minWidth }}>
 								{col.cell({ row: entry, index: rowIndex })}

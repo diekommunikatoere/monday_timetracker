@@ -1,6 +1,7 @@
 // components/shared/time-entries/columns/TaskCell.tsx
 import { Flex, Text, Badge } from "@mantine/core";
 
+import { isDraft } from "@/lib/time-entry-state";
 import { TimeEntry } from "@/types/time-entry";
 
 import { EntryEditLockIcon } from "../EditLockMenuItem";
@@ -26,7 +27,7 @@ interface TaskCellProps {
 /**
  * Table cell renderer for the **task** column in the dashboard view.
  *
- * Shows a `DRAFT` badge when `entry.timer_state !== "finalized"`, then the task name
+ * Shows a `DRAFT` badge for parked entries, then the task name
  * preferring `entry.item_name` and falling back to `entry.task_name` (or `"-"`), followed
  * by the italic parent-item name when present. Renders an embedded
  * {@link TimeEntryRowMenu} on the right that gates its own edit/delete items by
@@ -39,7 +40,7 @@ export function TaskCell({ entry, onEdit, onDelete, onSaveDraft, style }: TaskCe
 	return (
 		<Flex align="center" justify="space-between" gap="xs" style={style}>
 			<Flex justify={"start"} align={"center"} columnGap="xs" rowGap="2px" wrap="wrap">
-				{entry.timer_state !== "finalized" && (
+				{isDraft(entry) && (
 					<Badge size="xs" style={{ backgroundColor: "var(--theme--primary-subtle)", color: "var(--theme--foreground)" }}>
 						DRAFT
 					</Badge>

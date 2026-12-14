@@ -4,6 +4,7 @@ import { ActionIcon, Menu } from "@mantine/core";
 import { useState } from "react";
 
 import { Icon } from "@/components";
+import { isDraft, isFinalized } from "@/lib/time-entry-state";
 import { useUserStore } from "@/stores/userStore";
 import { TimeEntry } from "@/types/time-entry";
 
@@ -18,9 +19,9 @@ import { EditLockMenuItem } from "./EditLockMenuItem";
  *
  * @typeParam T - Row shape; must expose `id`, `user_id`, and optional `timer_state`.
  * @property entry       - The row to render the menu for.
- * @property onEdit      - Optional edit handler; only shown when the user has `canEdit` **and** the entry is `finalized` or `parked`. A plain field edit never changes `timer_state`, and that's only safe once a timer is fully detached — a `paused` entry is still live/segment-governed (`duration`/`end_time` are `NULL` until park or finalize recomputes them from segments), so it's deliberately excluded here; use `onSaveDraft` for it instead.
+ * @property onEdit      - Optional edit handler; shown for finalized or parked entries when the user has `canEdit`. Live timers are not editable here.
  * @property onDelete    - Optional delete handler; only shown when the user has `canDelete`.
- * @property onSaveDraft - Optional finalize handler; only shown (as "Speichern") for draft entries (`timer_state !== "finalized"`, i.e. `running`/`paused`/`parked`) when the user has `canEdit`.
+ * @property onSaveDraft - Optional finalize handler; only shown (as "Speichern") for parked entries when the user has `canEdit`.
  * @property style       - Optional inline style applied to the trigger `ActionIcon`.
  */
 export interface TimeEntryRowMenuProps<T> {
@@ -55,12 +56,12 @@ export function TimeEntryRowMenu<T extends { id: string; user_id: string; timer_
 		currentUserId,
 	});
 
-	const isDraft = entry.timer_state !== undefined && entry.timer_state !== "finalized";
+	const draft = isDraft(entry);
 	// Editable via plain field PATCH: finalized (always) or parked (fully detached from
 	// the live timer). paused/running entries are still segment-governed — their
 	// duration/end_time are NULL until park/finalize recomputes them — so a direct edit
 	// would seed garbage and be silently discarded on the next timer transition.
-	const isEditable = entry.timer_state === undefined || entry.timer_state === "finalized" || entry.timer_state === "parked";
+	const isEditable = entry.timer_state === undefined || isFinalized(entry) || draft;
 
 	const [opened, setOpened] = useState(false);
 
@@ -77,7 +78,7 @@ export function TimeEntryRowMenu<T extends { id: string; user_id: string; timer_
 			</Menu.Target>
 
 			<Menu.Dropdown>
-				{isDraft && onSaveDraft && canEdit ? (
+				{draft && onSaveDraft && canEdit ? (
 					<>
 						<EditLockMenuItem
 							entryId={entry.id}

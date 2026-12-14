@@ -6,6 +6,7 @@ import { Menu } from "@mantine/core";
 import { Icon } from "@/components";
 import { useTimeEntryPermissions } from "@/components/shared/hooks/useTimeEntryPermissions";
 import { EditLockMenuItem } from "@/components/shared/time-entries/EditLockMenuItem";
+import { isDraft, isFinalized } from "@/lib/time-entry-state";
 import { useUserStore } from "@/stores/userStore";
 import { TimeEntry } from "@/types/time-entry";
 
@@ -50,8 +51,8 @@ export function CalendarEventContextMenu({ entry, position, onClose, onEdit, onS
 		return null;
 	}
 
-	const isDraft = entry.timer_state !== "finalized";
-	const isEditable = entry.timer_state === "finalized" || entry.timer_state === "parked";
+	const draft = isDraft(entry);
+	const isEditable = isFinalized(entry) || draft;
 
 	return (
 		<Menu opened onClose={onClose} width={180} position="bottom-start" withinPortal>
@@ -60,7 +61,7 @@ export function CalendarEventContextMenu({ entry, position, onClose, onEdit, onS
 			</Menu.Target>
 
 			<Menu.Dropdown>
-				{isDraft && canEdit ? (
+				{draft && canEdit ? (
 					<>
 						<EditLockMenuItem
 							entryId={entry.id}
