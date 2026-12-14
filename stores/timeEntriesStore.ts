@@ -88,7 +88,7 @@ interface TimeEntriesState {
 	 * last fetch). Call after saving/editing/deleting a draft to refresh the table;
 	 * the filtered view + page-clamping recompute automatically since they derive
 	 * from `allEntries`. */
-	refetch: (userId: string) => Promise<void>;
+	refetch: (userId?: string) => Promise<void>;
 	/** Set the current page (over the filtered result set). */
 	setPage: (page: number) => void;
 	/** Set the page size and reset to page 1. */
@@ -152,8 +152,8 @@ export const useTimeEntriesStore = create<TimeEntriesState>()(
 			setLoading: (loading) => set({ loading }),
 			setError: (error) => set({ error }),
 
-			refetch: async (userId: string) => {
-				await get().fetchTimeEntries(userId);
+			refetch: async (userId = get()._lastUserId) => {
+				if (userId) await get().fetchTimeEntries(userId);
 			},
 
 			setPage: (page: number) => set({ page }),

@@ -20,7 +20,7 @@ export type ToastType = "normal" | "positive" | "negative" | "warning" | "dark";
  * @property actionLabel - Button text shown to the user.
  * @property onAction    - Callback fired on click; the toast is dismissed afterwards.
  */
-interface ToastAction {
+export interface ToastAction {
 	actionLabel: string;
 	onAction: () => void;
 }
