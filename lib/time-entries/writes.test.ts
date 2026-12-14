@@ -458,6 +458,34 @@ describe("createTimeEntryWrites", () => {
 			await w2.update(actor, "e2", { comment: "draft edit" });
 			expect(q2).not.toHaveBeenCalled();
 		});
+
+		it("allows patching a finalized entry with times only without resending board/item/role", async () => {
+			const { writes } = makeHarness({
+				rows: [makeRow({ id: "e1", user_id: "user-1", timer_state: "finalized", board_id: "board-1", item_id: "item-1", role_id: "role-1" })],
+			});
+			const { actor } = makeActor({ id: "user-1" });
+
+			const updated = await writes.update(actor, "e1", {
+				start_time: "2026-06-15T11:00:00.000Z",
+				end_time: "2026-06-15T12:00:00.000Z",
+				duration: 3600,
+			});
+
+			expect(updated.board_id).toBe("board-1");
+			expect(updated.item_id).toBe("item-1");
+			expect(updated.role_id).toBe("role-1");
+			expect(updated.start_time).toBe("2026-06-15T11:00:00.000Z");
+		});
+
+		it("rejects clearing role_id or item_id on a finalized entry with 400", async () => {
+			const { writes } = makeHarness({
+				rows: [makeRow({ id: "e1", user_id: "user-1", timer_state: "finalized", board_id: "board-1", item_id: "item-1", role_id: "role-1" })],
+			});
+			const { actor } = makeActor({ id: "user-1" });
+
+			await expectHttpError(writes.update(actor, "e1", { role_id: null }), 400, "Ungültige Rollen-ID.");
+			await expectHttpError(writes.update(actor, "e1", { item_id: null }), 400, "Ungültige Aufgaben- oder Board-ID.");
+		});
 	});
 
 	describe("finalize", () => {

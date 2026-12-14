@@ -159,10 +159,14 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 		}
 
 		if (oldEntry.timer_state === "finalized") {
-			if (!fields.board_id || !fields.item_id) {
+			const mergedBoardId = "board_id" in fields ? fields.board_id : oldEntry.board_id;
+			const mergedItemId = "item_id" in fields ? fields.item_id : oldEntry.item_id;
+			const mergedRoleId = "role_id" in fields ? fields.role_id : oldEntry.role_id;
+
+			if (!mergedBoardId || !mergedItemId) {
 				throw new HttpError(400, "Ungültige Aufgaben- oder Board-ID.");
 			}
-			if (!fields.role_id) {
+			if (!mergedRoleId) {
 				throw new HttpError(400, "Ungültige Rollen-ID.");
 			}
 		}
