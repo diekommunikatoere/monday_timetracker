@@ -1,0 +1,75 @@
+"use client";
+
+import { useCallback, useState } from "react";
+
+import EditDraftEntryModal from "@/components/dashboard/EditDraftEntryModal";
+import EditTimeEntryModal from "@/components/dashboard/EditTimeEntryModal";
+import SaveTimerModal from "@/components/dashboard/SaveTimerModal";
+import { isDraft } from "@/lib/time-entry-state";
+import { ceilToMinute, formatTimeString, secondsToDuration, subtractSecondsFromTimeString } from "@/lib/utils";
+import { useUserStore } from "@/stores/userStore";
+
+import DeleteConfirmationDialog from "../time-entries/DeleteConfirmationDialog";
+import { useTimeEntryCommands } from "./useTimeEntryCommands";
+
+import type { TimeEntry } from "@/types/time-entry";
+
+function draftInitialData(entry: TimeEntry) {
+	const duration = ceilToMinute(entry.duration ?? 0);
+	const endTime = entry.end_time ? formatTimeString(new Date(entry.end_time)) : undefined;
+	return {
+		entryId: entry.id,
+		taskSelection: {
+			boardId: entry.board_id || "",
+			boardName: entry.board_name || "",
+			itemId: entry.item_id || "",
+			itemName: entry.item_name || "",
+			parentItemId: entry.parent_item_id ?? undefined,
+			parentItemName: entry.parent_item_name ?? undefined,
+		},
+		roleId: entry.role_id || "",
+		roleName: entry.role_name || "",
+		comment: entry.comment || "",
+		date: entry.start_time ? new Date(entry.start_time) : new Date(),
+		duration: secondsToDuration(duration),
+		startTime: endTime ? subtractSecondsFromTimeString(endTime, duration) : entry.start_time ? formatTimeString(new Date(entry.start_time)) : undefined,
+		endTime,
+	};
+}
+
+type DeleteRequest = { entry: TimeEntry } | { ids: string[]; onDone?: () => void };
+
+export function useTimeEntryActions() {
+	const commands = useTimeEntryCommands();
+	const userId = useUserStore((state) => state.supabaseUser?.id);
+	const [editing, edit] = useState<TimeEntry | null>(null);
+	const [assigning, assign] = useState<TimeEntry | null>(null);
+	const [deleting, setDeleting] = useState<DeleteRequest | null>(null);
+
+	const remove = useCallback((entry: TimeEntry) => setDeleting({ entry }), []);
+	const removeMany = useCallback((ids: string[], onDone?: () => void) => {
+		if (ids.length > 0) setDeleting({ ids, onDone });
+	}, []);
+
+	const confirmDelete = async () => {
+		if (!deleting) return;
+		setDeleting(null);
+		if ("entry" in deleting) {
+			await commands.remove(deleting.entry);
+		} else if ((await commands.removeMany(deleting.ids)).ok) {
+			deleting.onDone?.();
+		}
+	};
+
+	const owner = deleting && "entry" in deleting && deleting.entry.user_id !== userId ? deleting.entry.user_name || "Unbekannter Benutzer" : undefined;
+	const closeEdit = () => edit(null);
+	const dialogs = (
+		<>
+			{editing && (isDraft(editing) ? <EditDraftEntryModal show onClose={closeEdit} entry={editing} /> : <EditTimeEntryModal show onClose={closeEdit} entry={editing} />)}
+			{assigning && <SaveTimerModal show onClose={() => assign(null)} initialData={draftInitialData(assigning)} />}
+			{deleting && <DeleteConfirmationDialog show onConfirm={confirmDelete} onCancel={() => setDeleting(null)} count={"ids" in deleting ? deleting.ids.length : 1} ownerName={owner} />}
+		</>
+	);
+
+	return { edit, assign, remove, removeMany, dialogs };
+}

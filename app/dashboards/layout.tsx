@@ -4,9 +4,7 @@ import { useEffect } from "react";
 
 import { ErrorState, LoadingState } from "@/components";
 import { useLiveTimeEntries } from "@/components/dashboard/hooks/useLiveTimeEntries";
-import TimeEntriesTable from "@/components/dashboard/TimeEntriesTable";
 import TimerDashboardHeader from "@/components/dashboard/TimerDashboardHeader";
-import { TimeEntriesProvider } from "@/contexts/TimeEntriesContext";
 import { useMondayStore } from "@/stores/mondayStore";
 import { useTimeEntriesStore } from "@/stores/timeEntriesStore";
 import { useUserStore } from "@/stores/userStore";
@@ -14,7 +12,7 @@ import { useUserStore } from "@/stores/userStore";
 export default function DashboardsLayout(props: LayoutProps<"/dashboards">) {
 	// Get user and time entries state
 	const userId = useUserStore((state) => state.supabaseUser?.id);
-	const { fetchTimeEntries, refetch } = useTimeEntriesStore();
+	const { fetchTimeEntries } = useTimeEntriesStore();
 
 	// Initialize Monday context (which sets up user authentication)
 	const { initializeMondayContext, isLoading: mondayLoading, error: mondayError } = useMondayStore();
@@ -50,19 +48,17 @@ export default function DashboardsLayout(props: LayoutProps<"/dashboards">) {
 	}
 
 	return (
-		<TimeEntriesProvider refetch={() => refetch(userId!)}>
-			<div id="dashboard-app">
-				<TimerDashboardHeader />
-				{mondayError ? (
-					<ErrorState message={mondayError} />
-				) : mondayLoading ? (
-					<LoadingState />
-				) : (
-					<div id="dashboard-content" style={{ flex: 1, minHeight: 0, width: "100%", display: "flex", flexDirection: "column" }}>
-						{props.children}
-					</div>
-				)}
-			</div>
-		</TimeEntriesProvider>
+		<div id="dashboard-app">
+			<TimerDashboardHeader />
+			{mondayError ? (
+				<ErrorState message={mondayError} />
+			) : mondayLoading ? (
+				<LoadingState />
+			) : (
+				<div id="dashboard-content" style={{ flex: 1, minHeight: 0, width: "100%", display: "flex", flexDirection: "column" }}>
+					{props.children}
+				</div>
+			)}
+		</div>
 	);
 }
