@@ -64,7 +64,7 @@ export function getTimeEntryPermissions(entry: TimeEntry, currentUserId: string 
 /**
  * Columns a user may change on their OWN time entry. System-managed columns
  * (user_id, timer_state, deleted_*, synced_to_monday, created_*, updated_*, id)
- * are intentionally excluded — see updateTimeEntry in lib/database.ts.
+ * are intentionally excluded — see `update()` in lib/time-entries/writes.ts.
  */
 export const SELF_EDITABLE_TIME_ENTRY_FIELDS = ["board_id", "item_id", "role_id", "comment", "duration", "start_time", "end_time"] as const satisfies readonly TimeEntryColumn[];
 

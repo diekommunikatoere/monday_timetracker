@@ -32,8 +32,8 @@ type TimeEntryWithRole = FrontendTimeEntry;
  *
  * Only call this for **top-level** (non-subitems) boards. Subitems boards must
  * never be registered here because they would then be fetched as tracked boards
- * by the sync logic. The `insertTimeEntry` / `updateTimeEntry` callers enforce
- * this guard by checking `parent_item_id` before calling.
+ * by the sync logic. `insert` / `update` in `lib/time-entries/supabase-repository.ts`
+ * enforce this guard by checking `parent_item_id` before calling.
  *
  * @param id          - The monday board ID string.
  * @param name        - Display name for the board.
