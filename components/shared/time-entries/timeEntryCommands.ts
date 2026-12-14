@@ -41,13 +41,14 @@ function formTimes(form: TimeEntryFormValues) {
 }
 
 function assignment(task?: TaskSelection | null) {
+	if (task === undefined) return {};
 	return {
-		boardId: task?.boardId,
+		boardId: task?.boardId || null,
 		boardName: task?.boardName,
-		itemId: task?.itemId,
+		itemId: task?.itemId || null,
 		itemName: task?.itemName,
-		parentItemId: task?.parentItemId,
-		parentItemName: task?.parentItemName,
+		parentItemId: task?.parentItemId || null,
+		parentItemName: task?.parentItemName || null,
 	};
 }
 
@@ -82,8 +83,8 @@ export function createTimeEntryCommands({ api, notify, refreshLists }: { api: Ap
 			try {
 				await api.post("/api/time-entries/manual", {
 					userId: ownerId,
-					taskName: asDraft ? undefined : task?.itemName,
-					...assignment(asDraft ? undefined : task),
+					taskName: task?.itemName,
+					...assignment(task),
 					roleId,
 					comment: form.comment,
 					date: form.date.toISOString(),
@@ -104,10 +105,8 @@ export function createTimeEntryCommands({ api, notify, refreshLists }: { api: Ap
 			try {
 				await api.post("/api/timer/finalize", {
 					entryId,
-					taskName: asDraft ? undefined : task?.itemName || "Unbenannter Zeit-Eintrag",
-					...assignment(asDraft ? undefined : task),
-					parentItemId: asDraft ? undefined : task?.parentItemId || null,
-					parentItemName: asDraft ? undefined : task?.parentItemName || null,
+					taskName: asDraft ? task?.itemName : task?.itemName || "Unbenannter Zeit-Eintrag",
+					...assignment(task),
 					roleId,
 					comment: form.comment,
 					...formTimes(form),

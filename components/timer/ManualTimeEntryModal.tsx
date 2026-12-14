@@ -155,14 +155,10 @@ export function ManualTimeEntryModal({ show, onClose, initialRange }: ManualTime
 						],
 						onAdjust: handlers.adjustDuration,
 					}}
-					taskSelector={
-						asDraft
-							? undefined
-							: {
-									show: true,
-									node: <TaskItemSelector onSelectionChange={setSelectedTask} />,
-								}
-					}
+					taskSelector={{
+						show: true,
+						node: <TaskItemSelector onSelectionChange={setSelectedTask} />,
+					}}
 					roleSelector={{
 						show: true,
 						roles,

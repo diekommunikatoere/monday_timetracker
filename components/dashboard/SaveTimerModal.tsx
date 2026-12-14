@@ -96,7 +96,8 @@ interface SaveTimerModalProps {
  * @returns A {@link Modal} titled "Zeiteintrag speichern" with the shared time-entry form, a {@link TaskItemSelector}, and save/cancel buttons.
  */
 export default function SaveTimerModal({ show, onClose, initialData }: SaveTimerModalProps) {
-	const [selectedTask, setSelectedTask] = useState<TaskSelection | null>(null);
+	const [taskChange, setTaskChange] = useState<TaskSelection>();
+	const selectedTask = taskChange ?? initialData?.taskSelection;
 	const [isSaving, setIsSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [asDraft, setAsDraft] = useState(false);
@@ -146,9 +147,9 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 		if (!show) return;
 		setError(null);
 		setAsDraft(false);
+		setTaskChange(undefined);
 
 		if (initialData) {
-			setSelectedTask(initialData.taskSelection || null);
 			setSelectedRoleId(initialData.roleId || "");
 			setLocalComment(initialData.comment || "");
 			const date = initialData.date || new Date();
@@ -166,7 +167,6 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 			}
 		} else {
 			// Live timer: snapshot the (paused) elapsed time, end at "now", end-locked.
-			setSelectedTask(null);
 			setSelectedRoleId("");
 			setLocalComment("");
 			const ceiled = ceilToMinute(Math.floor(useTimerStore.getState().elapsedTime / 1000));
@@ -188,7 +188,13 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 		setIsSaving(true);
 		setError(null);
 		try {
-			const result = await commands.saveTimer({ entryId: activeEntryId, form: { ...values, comment }, task: selectedTask, roleId: selectedRoleId || undefined, asDraft });
+			const result = await commands.saveTimer({
+				entryId: activeEntryId,
+				form: { ...values, comment },
+				task: asDraft ? taskChange : selectedTask,
+				roleId: selectedRoleId || undefined,
+				asDraft,
+			});
 			if (result.ok === true) {
 				if (!initialData) resetTimer();
 				onClose();
@@ -248,29 +254,10 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 						],
 						onAdjust: handlers.adjustDuration,
 					}}
-					taskSelector={
-						asDraft
-							? undefined
-							: {
-									show: true,
-									node: (
-										<TaskItemSelector
-											disabled={isReadOnly}
-											onSelectionChange={setSelectedTask}
-											initialValues={
-												selectedTask
-													? {
-															boardId: selectedTask.boardId,
-															boardName: selectedTask.boardName,
-															itemId: selectedTask.itemId,
-															itemName: selectedTask.itemName,
-														}
-													: undefined
-											}
-										/>
-									),
-								}
-					}
+					taskSelector={{
+						show: true,
+						node: <TaskItemSelector disabled={isReadOnly} onSelectionChange={setTaskChange} initialValues={selectedTask} />,
+					}}
 					roleSelector={{
 						show: true,
 						roles,

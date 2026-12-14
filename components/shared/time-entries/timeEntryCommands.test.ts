@@ -25,6 +25,8 @@ const entry: TimeEntry = {
 	created_at: "2026-12-10T10:00:00Z",
 	updated_at: "2026-12-10T10:00:00Z",
 };
+const form = { date: new Date(2026, 11, 10), startTime: "09:00", endTime: "10:00", duration: "01:00", comment: "" };
+const task = { boardId: "board", boardName: "Board", itemId: "task", itemName: "Task" };
 
 function setup() {
 	const post = vi.fn<(path: string, body?: unknown) => Promise<unknown>>();
@@ -48,6 +50,32 @@ function setup() {
 }
 
 describe("time-entry commands", () => {
+	it("keeps a selected task when creating a manual draft without a role", async () => {
+		const { commands, post } = setup();
+
+		expect(await commands.createManual({ form, task, ownerId: "owner", asDraft: true })).toEqual({ ok: true });
+		expect(post).toHaveBeenCalledWith("/api/time-entries/manual", expect.objectContaining({ ...task, taskName: "Task", asDraft: true }));
+	});
+
+	it.each([
+		{ task: undefined, boardId: undefined, itemId: undefined },
+		{ task: null, boardId: null, itemId: null },
+		{ task: { boardId: "board", boardName: "Board" }, boardId: "board", itemId: null },
+	])("distinguishes untouched, cleared, and board-only draft assignments ($boardId)", async ({ task, boardId, itemId }) => {
+		const { commands, post } = setup();
+
+		expect(await commands.saveTimer({ entryId: entry.id, form, task, asDraft: true })).toEqual({ ok: true });
+		const [path, body] = post.mock.calls[0];
+		expect(path).toBe("/api/timer/finalize");
+		expect(body).toHaveProperty("asDraft", true);
+		if (boardId === undefined) {
+			expect(body).not.toHaveProperty("boardId");
+			expect(body).not.toHaveProperty("itemId");
+		} else {
+			expect(body).toMatchObject({ boardId, itemId });
+		}
+	});
+
 	it("reschedules a finalized entry with only the new interval and version", async () => {
 		const { commands, patch, notify, refreshLists } = setup();
 
