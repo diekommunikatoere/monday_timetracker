@@ -168,10 +168,6 @@ export default function TimeEntriesTable({ onRefetch }: TimeEntriesTableProps) {
 		setEditingDraftEntry(null);
 	};
 
-	const handleEditSaved = () => {
-		onRefetch();
-	};
-
 	// Delete handlers
 	const handleDelete = async (entry: TimeEntry) => {
 		setDeleteCount(1);
@@ -333,8 +329,8 @@ export default function TimeEntriesTable({ onRefetch }: TimeEntriesTableProps) {
 						: undefined
 				}
 			/>
-			{editingEntry && <EditTimeEntryModal show={showEditModal} onClose={handleCloseEditModal} entry={editingEntry} onSaved={handleEditSaved} />}
-			{editingDraftEntry && <EditDraftEntryModal show={showEditDraftModal} onClose={handleCloseEditDraftModal} entry={editingDraftEntry} onSaved={handleEditSaved} />}
+			{editingEntry && <EditTimeEntryModal show={showEditModal} onClose={handleCloseEditModal} entry={editingEntry} />}
+			{editingDraftEntry && <EditDraftEntryModal show={showEditDraftModal} onClose={handleCloseEditDraftModal} entry={editingDraftEntry} />}
 			<DeleteConfirmationDialog show={showDeleteConfirmation} onConfirm={handleConfirmDelete} onCancel={handleCancelDelete} count={deleteCount} />
 			<BulkActionButtons selectedIds={selectedIds} onBulkDelete={handleBulkDelete} onClearSelection={() => setSelectedIds([])} />
 		</>

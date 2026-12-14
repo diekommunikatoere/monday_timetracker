@@ -4,12 +4,9 @@
 import { Button, Group, Flex, Text, Modal } from "@mantine/core";
 import { useState, useEffect } from "react";
 
-import { useToast } from "@/components/providers/ToastProvider";
-import { getMondaySdk } from "@/lib/monday-browser-sdk";
+import { useTimeEntryCommands } from "@/components/shared/hooks/useTimeEntryCommands";
 import { PERMISSIONS } from "@/lib/permissions/keys";
-import { combineDateAndTime, durationToSeconds, getCurrentTimeString } from "@/lib/utils";
-import { useItemTimeEntriesStore } from "@/stores/itemTimeEntriesStore";
-import { useMondayStore } from "@/stores/mondayStore";
+import { getCurrentTimeString } from "@/lib/utils";
 import { useUserStore } from "@/stores/userStore";
 
 import { useAssignableUsers } from "../shared/hooks/useAssignableUsers";
@@ -92,9 +89,6 @@ export function ItemManualEntryModal({ show, onClose, itemId, boardId, itemName,
 	// Roles (alphabetical, active-only) — shared fetch, see useRoles.
 	const { roles, isLoading: loadingRoles } = useRoles();
 
-	const { refetch } = useItemTimeEntriesStore();
-	const { showToast } = useToast();
-	const { rawContext, sessionToken } = useMondayStore();
 	const userProfile = useUserStore((state) => state.supabaseUser);
 	const dirty = show && (values.duration !== "00:00" || values.comment !== "");
 	useEntryEditSession(null, show, dirty);
@@ -119,58 +113,22 @@ export function ItemManualEntryModal({ show, onClose, itemId, boardId, itemName,
 	const targetUserId = selectedUserId ?? userProfile?.id ?? null;
 	const targetUserName = users.find((user) => user.id === targetUserId)?.name ?? "Unbekannter Benutzer";
 
-	const handleSave = async () => {
-		if (!userProfile?.id || !targetUserId) return;
+	const commands = useTimeEntryCommands();
 
-		const durationSeconds = durationToSeconds(values.duration);
-		if (durationSeconds === 0) {
-			setError("Bitte geben Sie eine Dauer ein");
+	const handleSave = async () => {
+		if (!targetUserId) {
+			setError("Bitte wähle einen Benutzer aus");
 			return;
 		}
-
 		setIsSaving(true);
 		setError(null);
-
 		try {
-			const context = rawContext || (await getMondaySdk().get("context"));
-			const startTimeIso = combineDateAndTime(values.date, values.startTime);
-			const endTimeIso = combineDateAndTime(values.date, values.endTime);
-
-			const response = await fetch("/api/time-entries/manual", {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					"monday-context": JSON.stringify(context),
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify({
-					userId: targetUserId,
-					taskName: itemName,
-					comment: values.comment,
-					boardId: boardId,
-					boardName: boardName,
-					itemId: itemId,
-					itemName: itemName,
-					parentItemId: parentItemId,
-					parentItemName: parentItemName,
-					roleId: selectedRoleId,
-					duration: durationSeconds,
-					date: values.date.toISOString(),
-					startTime: startTimeIso,
-					endTime: endTimeIso,
-				}),
-			});
-
-			if (!response.ok) {
-				const errorData = await response.json();
-				throw new Error(errorData.error || "Failed to save time entry");
+			const result = await commands.createManual({ form: values, task: { itemId, boardId, itemName, boardName, parentItemId, parentItemName }, roleId: selectedRoleId, ownerId: targetUserId, asDraft: false });
+			if (result.ok === true) {
+				onClose();
+			} else {
+				setError(result.error);
 			}
-
-			showToast("Zeiteintrag gespeichert.", "positive", 2000);
-			refetch();
-			onClose();
-		} catch (err: any) {
-			setError(err.message || "Fehler beim Speichern");
 		} finally {
 			setIsSaving(false);
 		}

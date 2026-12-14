@@ -127,7 +127,6 @@ export default function ItemViewPage() {
 						setEditingEntry(null);
 					}}
 					entry={editingEntry}
-					onSaved={() => refetch()}
 				/>
 			)}
 		</Flex>

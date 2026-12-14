@@ -5,12 +5,11 @@ import { Alert, Button, Flex, Text, Group, Modal } from "@mantine/core";
 import { useState, useEffect, useMemo } from "react";
 
 import { Icon } from "@/components";
-import { useToast } from "@/components/providers/ToastProvider";
+import { useTimeEntryCommands } from "@/components/shared/hooks/useTimeEntryCommands";
 import TaskItemSelector, { TaskSelection } from "@/components/shared/TaskItemSelector";
+import { hasAssignment } from "@/components/shared/time-entries/timeEntryCommands";
 import { PERMISSIONS } from "@/lib/permissions/keys";
-import { combineDateAndTime, durationToSeconds, secondsToDuration } from "@/lib/utils";
-import { useMondayStore } from "@/stores/mondayStore";
-import { useTimeEntriesStore } from "@/stores/timeEntriesStore";
+import { secondsToDuration } from "@/lib/utils";
 import { useUserStore } from "@/stores/userStore";
 import { TimeEntry } from "@/types/time-entry";
 
@@ -30,13 +29,11 @@ import "@mantine/dates/styles.css";
  * @property show     - Controls {@link Modal} visibility.
  * @property onClose  - Closes the modal (cancel / after a successful save).
  * @property entry    - The existing {@link TimeEntry} to edit; its fields seed the form when the modal opens.
- * @property onSaved  - Fired after a successful PATCH so the parent can refresh.
  */
 interface EditTimeEntryModalProps {
 	show: boolean;
 	onClose: () => void;
 	entry: TimeEntry;
-	onSaved: () => void;
 }
 
 /**
@@ -74,7 +71,7 @@ interface EditTimeEntryModalProps {
  * @param props - Component props.
  * @returns A {@link Modal} titled "Zeiteintrag bearbeiten" with the form and update/cancel buttons.
  */
-export default function EditTimeEntryModal({ show, onClose, entry, onSaved }: EditTimeEntryModalProps) {
+export default function EditTimeEntryModal({ show, onClose, entry }: EditTimeEntryModalProps) {
 	const [selectedTask, setSelectedTask] = useState<TaskSelection | null>(null);
 	const [selectedRoleId, setSelectedRoleId] = useState<string>("");
 	const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
@@ -83,11 +80,7 @@ export default function EditTimeEntryModal({ show, onClose, entry, onSaved }: Ed
 
 	const { values, anchor, durationLocked, handlers } = useTimeEntryForm({ initialAnchor: "none" });
 	const { roles, isLoading: loadingRoles } = useRoles();
-
-	const { refetch } = useTimeEntriesStore();
-	const { showToast } = useToast();
 	const userProfile = useUserStore((state) => state.supabaseUser);
-	const { sessionToken } = useMondayStore();
 
 	const canManageOthers = useHasPermission(PERMISSIONS.MANAGE_OTHERS_ENTRIES);
 	const { users, isLoading: loadingUsers } = useAssignableUsers();
@@ -150,68 +143,19 @@ export default function EditTimeEntryModal({ show, onClose, entry, onSaved }: Ed
 	const { takenOverBy, connectionLost } = useEntryEditSession(entry?.id, show, dirty);
 	const isReadOnly = Boolean(takenOverBy);
 
+	const commands = useTimeEntryCommands();
+
 	const handleSave = async () => {
-		if (!selectedTask || !selectedRoleId || !userProfile?.id) {
-			console.error("Cannot save: missing required data");
-			setError("Bitte wähle eine Aufgabe und Rolle aus");
-			return;
-		}
-
-		const durationSeconds = durationToSeconds(values.duration);
-		if (durationSeconds === 0) {
-			setError("Bitte gib eine Dauer an");
-			return;
-		}
-
+		if (isReadOnly) return;
 		setIsSaving(true);
 		setError(null);
-
 		try {
-			const startTimeIso = combineDateAndTime(values.date, values.startTime);
-			const endTimeIso = combineDateAndTime(values.date, values.endTime);
-
-			const response = await fetch(`/api/time-entries/${entry.id}`, {
-				method: "PATCH",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify({
-					id: entry.id,
-					comment: values.comment,
-					board_id: selectedTask.boardId,
-					item_id: selectedTask.itemId,
-					role_id: selectedRoleId,
-					duration: durationSeconds,
-					start_time: startTimeIso,
-					end_time: endTimeIso,
-					...(ownerChanged ? { user_id: selectedUserId } : {}),
-					expectedUpdatedAt: entry.updated_at,
-				}),
-			});
-
-			if (!response.ok) {
-				const errorData = await response.json();
-				if (response.status === 409) {
-					setError("Dieser Eintrag wurde von einem anderen Benutzer geändert.");
-					showToast("Konflikt erkannt", "negative", 3000);
-					return;
-				}
-				if (response.status === 403) {
-					setError("Keine Berechtigung");
-					showToast("Keine Berechtigung", "negative", 3000);
-					return;
-				}
-				throw new Error(errorData.error || "Failed to update time entry");
+			const result = await commands.update(entry, { form: values, task: selectedTask, roleId: selectedRoleId, ownerId: ownerChanged ? (selectedUserId ?? undefined) : undefined });
+			if (result.ok === true) {
+				onClose();
+			} else {
+				setError(result.error);
 			}
-
-			showToast("Zeiteintrag aktualisiert", "positive", 2000);
-			refetch(userProfile.id);
-			onSaved();
-			onClose();
-		} catch (err: any) {
-			setError(err.message || "Fehler beim Aktualisieren");
-			showToast("Fehler beim Aktualisieren", "negative", 2000);
 		} finally {
 			setIsSaving(false);
 		}
@@ -334,7 +278,7 @@ export default function EditTimeEntryModal({ show, onClose, entry, onSaved }: Ed
 							<Button variant="outline" onClick={onClose}>
 								Abbrechen
 							</Button>
-							<Button onClick={handleSave} disabled={!selectedTask?.itemId || !selectedTask?.boardId || !selectedRoleId || isSaving} loading={isSaving}>
+							<Button onClick={handleSave} disabled={!hasAssignment(selectedTask, selectedRoleId) || isSaving} loading={isSaving}>
 								Aktualisieren
 							</Button>
 						</>

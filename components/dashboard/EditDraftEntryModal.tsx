@@ -5,11 +5,8 @@ import { Alert, Button, Flex, Text, Group, Modal } from "@mantine/core";
 import { useState, useEffect, useMemo } from "react";
 
 import { Icon } from "@/components";
-import { useToast } from "@/components/providers/ToastProvider";
-import { combineDateAndTime, durationToSeconds, secondsToDuration } from "@/lib/utils";
-import { useMondayStore } from "@/stores/mondayStore";
-import { useTimeEntriesStore } from "@/stores/timeEntriesStore";
-import { useUserStore } from "@/stores/userStore";
+import { useTimeEntryCommands } from "@/components/shared/hooks/useTimeEntryCommands";
+import { secondsToDuration } from "@/lib/utils";
 import { TimeEntry } from "@/types/time-entry";
 
 import { useEntryEditSession } from "../shared/hooks/useEntryEditSession";
@@ -25,13 +22,11 @@ import "@mantine/dates/styles.css";
  * @property show     - Controls {@link Modal} visibility.
  * @property onClose  - Closes the modal (cancel / after a successful save).
  * @property entry    - The existing **parked** (`timer_state === "parked"`) {@link TimeEntry} to edit; its fields seed the form when the modal opens.
- * @property onSaved  - Fired after a successful PATCH so the parent can refresh.
  */
 interface EditDraftEntryModalProps {
 	show: boolean;
 	onClose: () => void;
 	entry: TimeEntry;
-	onSaved: () => void;
 }
 
 /**
@@ -74,18 +69,13 @@ interface EditDraftEntryModalProps {
  * @param props - Component props.
  * @returns A {@link Modal} titled "Entwurf bearbeiten" with the reduced form and update/cancel buttons.
  */
-export default function EditDraftEntryModal({ show, onClose, entry, onSaved }: EditDraftEntryModalProps) {
+export default function EditDraftEntryModal({ show, onClose, entry }: EditDraftEntryModalProps) {
 	const [isSaving, setIsSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [selectedRoleId, setSelectedRoleId] = useState<string>("");
 
 	const { values, anchor, durationLocked, handlers } = useTimeEntryForm({ initialAnchor: "none" });
 	const { roles, isLoading: loadingRoles } = useRoles();
-
-	const { refetch } = useTimeEntriesStore();
-	const { showToast } = useToast();
-	const userProfile = useUserStore((state) => state.supabaseUser);
-	const { sessionToken } = useMondayStore();
 
 	// Initialize form with entry data
 	useEffect(() => {
@@ -123,59 +113,19 @@ export default function EditDraftEntryModal({ show, onClose, entry, onSaved }: E
 	const { takenOverBy, connectionLost } = useEntryEditSession(entry?.id, show, dirty);
 	const isReadOnly = Boolean(takenOverBy);
 
+	const commands = useTimeEntryCommands();
+
 	const handleSave = async () => {
-		if (!userProfile?.id) {
-			console.error("Cannot save: missing user profile");
-			return;
-		}
-
-		const durationSeconds = durationToSeconds(values.duration);
-		if (durationSeconds === 0) {
-			setError("Bitte gib eine Dauer an");
-			return;
-		}
-
+		if (isReadOnly) return;
 		setIsSaving(true);
 		setError(null);
-
 		try {
-			const startTimeIso = combineDateAndTime(values.date, values.startTime);
-			const endTimeIso = combineDateAndTime(values.date, values.endTime);
-
-			const response = await fetch(`/api/time-entries/${entry.id}`, {
-				method: "PATCH",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify({
-					id: entry.id,
-					comment: values.comment,
-					role_id: selectedRoleId || null,
-					duration: durationSeconds,
-					start_time: startTimeIso,
-					end_time: endTimeIso,
-					expectedUpdatedAt: entry.updated_at,
-				}),
-			});
-
-			if (!response.ok) {
-				const errorData = await response.json();
-				if (response.status === 409) {
-					setError("Dieser Eintrag wurde von einem anderen Benutzer geändert.");
-					showToast("Konflikt erkannt", "negative", 3000);
-					return;
-				}
-				throw new Error(errorData.error || "Failed to update time entry");
+			const result = await commands.update(entry, { form: values, roleId: selectedRoleId || null });
+			if (result.ok === true) {
+				onClose();
+			} else {
+				setError(result.error);
 			}
-
-			showToast("Zeiteintrag aktualisiert", "positive", 2000);
-			refetch(userProfile.id);
-			onSaved();
-			onClose();
-		} catch (err: any) {
-			setError(err.message || "Fehler beim Aktualisieren");
-			showToast("Fehler beim Aktualisieren", "negative", 2000);
 		} finally {
 			setIsSaving(false);
 		}

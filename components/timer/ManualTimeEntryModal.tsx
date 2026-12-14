@@ -4,16 +4,14 @@
 import { Button, Group, Flex, Text, Switch, Modal } from "@mantine/core";
 import { useState, useEffect } from "react";
 
-import { useToast } from "@/components/providers/ToastProvider";
 import { useEntryEditSession } from "@/components/shared/hooks/useEntryEditSession";
 import { useRoles } from "@/components/shared/hooks/useRoles";
+import { useTimeEntryCommands } from "@/components/shared/hooks/useTimeEntryCommands";
 import { useTimeEntryForm } from "@/components/shared/hooks/useTimeEntryForm";
 import TaskItemSelector, { TaskSelection } from "@/components/shared/TaskItemSelector";
+import { hasAssignment } from "@/components/shared/time-entries/timeEntryCommands";
 import { TimeEntryFormFields } from "@/components/shared/time-entries/TimeEntryFormFields";
-import { getMondaySdk } from "@/lib/monday-browser-sdk";
-import { calculateDurationBetweenTimes, combineDateAndTime, durationToSeconds, getCurrentTimeString, secondsToDuration } from "@/lib/utils";
-import { useMondayStore } from "@/stores/mondayStore";
-import { useTimeEntriesStore } from "@/stores/timeEntriesStore";
+import { calculateDurationBetweenTimes, getCurrentTimeString, secondsToDuration } from "@/lib/utils";
 import { useUserStore } from "@/stores/userStore";
 
 /**
@@ -77,9 +75,6 @@ export function ManualTimeEntryModal({ show, onClose, initialRange }: ManualTime
 	const { values, anchor, durationLocked, handlers } = useTimeEntryForm({ initialAnchor: "end" });
 	const { roles, isLoading: loadingRoles } = useRoles();
 
-	const { refetch } = useTimeEntriesStore();
-	const { rawContext, sessionToken } = useMondayStore();
-	const { showToast } = useToast();
 	const userProfile = useUserStore((state) => state.supabaseUser);
 	const dirty = show && (values.duration !== "00:00" || values.comment !== "" || Boolean(selectedTask?.itemId) || Boolean(selectedRoleId));
 	useEntryEditSession(null, show, dirty);
@@ -102,70 +97,22 @@ export function ManualTimeEntryModal({ show, onClose, initialRange }: ManualTime
 		}
 	}, [show, initialRange]); // eslint-disable-line react-hooks/exhaustive-deps
 
+	const commands = useTimeEntryCommands();
+
 	const handleSave = async () => {
 		if (!userProfile?.id) {
-			console.error("Cannot save: missing user profile");
 			setError("Bitte wähle eine Aufgabe und Rolle aus");
 			return;
 		}
-
-		// A draft only needs a duration; a finalized entry still needs a task + role.
-		if (!asDraft && (!selectedTask?.itemId || !selectedTask?.boardId || !selectedRoleId)) {
-			console.error("Cannot save: missing required data");
-			setError("Bitte wähle eine Aufgabe und Rolle aus");
-			return;
-		}
-
-		const durationSeconds = durationToSeconds(values.duration);
-		if (durationSeconds === 0) {
-			setError("Bitte gib eine Dauer an");
-			return;
-		}
-
 		setIsSaving(true);
 		setError(null);
-
 		try {
-			const context = rawContext || (await getMondaySdk().get("context"));
-			const startTimeIso = combineDateAndTime(values.date, values.startTime);
-			const endTimeIso = combineDateAndTime(values.date, values.endTime);
-
-			const response = await fetch("/api/time-entries/manual", {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					"monday-context": JSON.stringify(context),
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify({
-					userId: userProfile.id,
-					taskName: asDraft ? undefined : selectedTask?.itemName,
-					comment: values.comment,
-					boardId: asDraft ? undefined : selectedTask?.boardId,
-					boardName: asDraft ? undefined : selectedTask?.boardName,
-					itemId: asDraft ? undefined : selectedTask?.itemId,
-					itemName: asDraft ? undefined : selectedTask?.itemName,
-					parentItemId: asDraft ? undefined : selectedTask?.parentItemId,
-					parentItemName: asDraft ? undefined : selectedTask?.parentItemName,
-					roleId: selectedRoleId || undefined,
-					duration: durationSeconds,
-					date: values.date.toISOString(),
-					startTime: startTimeIso,
-					endTime: endTimeIso,
-					asDraft,
-				}),
-			});
-
-			if (!response.ok) {
-				const errorData = await response.json();
-				throw new Error(errorData.error || "Failed to save time entry");
+			const result = await commands.createManual({ form: values, task: selectedTask, roleId: selectedRoleId || undefined, ownerId: userProfile.id, asDraft });
+			if (result.ok === true) {
+				onClose();
+			} else {
+				setError(result.error);
 			}
-
-			showToast(asDraft ? "Entwurf gespeichert." : "Zeiteintrag gespeichert.", "positive", 2000);
-			refetch(userProfile.id);
-			onClose();
-		} catch (err: any) {
-			setError(err.message || "Fehler beim Speichern");
 		} finally {
 			setIsSaving(false);
 		}
@@ -232,7 +179,7 @@ export function ManualTimeEntryModal({ show, onClose, initialRange }: ManualTime
 						<Button variant="outline" onClick={onClose}>
 							Abbrechen
 						</Button>
-						<Button onClick={handleSave} disabled={(!asDraft && (!selectedTask?.itemId || !selectedTask?.boardId || !selectedRoleId)) || isSaving} loading={isSaving}>
+						<Button onClick={handleSave} disabled={(!asDraft && !hasAssignment(selectedTask, selectedRoleId)) || isSaving} loading={isSaving}>
 							Speichern
 						</Button>
 					</Group>

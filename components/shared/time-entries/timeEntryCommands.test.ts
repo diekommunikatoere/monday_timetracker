@@ -2,16 +2,21 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createTimeEntryCommands } from "./timeEntryCommands";
 
-import type { ApiClient } from "@/lib/api-client/client";
-
 function setup() {
-	const post = vi.fn<ApiClient["post"]>();
-	const patch = vi.fn<ApiClient["patch"]>();
-	const remove = vi.fn<ApiClient["delete"]>();
+	const post = vi.fn<(path: string, body?: unknown) => Promise<unknown>>();
+	const patch = vi.fn<(path: string, body?: unknown) => Promise<unknown>>();
+	const remove = vi.fn<(path: string) => Promise<unknown>>();
 	const notify = vi.fn();
 	const refreshLists = vi.fn();
 	const commands = createTimeEntryCommands({
-		api: { post, patch, delete: remove, get: vi.fn(), put: vi.fn(), hasSession: () => true },
+		api: {
+			post: async <T>(path: string, body?: unknown) => (await post(path, body)) as T,
+			patch: async <T>(path: string, body?: unknown) => (await patch(path, body)) as T,
+			delete: async <T>(path: string) => (await remove(path)) as T,
+			get: vi.fn(),
+			put: vi.fn(),
+			hasSession: () => true,
+		},
 		notify,
 		refreshLists,
 	});

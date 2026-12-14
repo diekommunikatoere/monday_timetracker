@@ -5,11 +5,10 @@ import { Alert, Button, Flex, Text, Group, Switch, Modal } from "@mantine/core";
 import { useState, useEffect, useMemo } from "react";
 
 import { Icon } from "@/components";
-import { useToast } from "@/components/providers/ToastProvider";
+import { useTimeEntryCommands } from "@/components/shared/hooks/useTimeEntryCommands";
 import TaskItemSelector, { TaskSelection } from "@/components/shared/TaskItemSelector";
-import { ceilToMinute, combineDateAndTime, durationToSeconds, secondsToDuration, getCurrentTimeString, subtractSecondsFromTimeString } from "@/lib/utils";
-import { useMondayStore } from "@/stores/mondayStore";
-import { useTimeEntriesStore } from "@/stores/timeEntriesStore";
+import { hasAssignment } from "@/components/shared/time-entries/timeEntryCommands";
+import { ceilToMinute, durationToSeconds, secondsToDuration, getCurrentTimeString, subtractSecondsFromTimeString } from "@/lib/utils";
 import { useTimerStore } from "@/stores/timerStore";
 import { useUserStore } from "@/stores/userStore";
 
@@ -109,9 +108,6 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 	const { roles, isLoading: loadingRoles } = useRoles();
 
 	// Store selectors
-	const { refetch } = useTimeEntriesStore();
-	const { sessionToken } = useMondayStore();
-	const { showToast } = useToast();
 	const userProfile = useUserStore((state) => state.supabaseUser);
 
 	// Timer store — a live timer is a non-finalized time_entry, tracked by entryId.
@@ -179,90 +175,25 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 		}
 	}, [show, initialData]); // eslint-disable-line react-hooks/exhaustive-deps
 
+	const commands = useTimeEntryCommands();
+
 	const handleSave = async () => {
-		// Reopening a draft (initialData) finalizes that entry; otherwise finalize the live timer.
 		const activeEntryId = initialData?.entryId || entryId;
-
+		if (isReadOnly) return;
 		if (!activeEntryId || !userProfile?.id) {
-			console.error("Cannot save: missing required data", { entryId: activeEntryId, userId: userProfile?.id });
 			setError("Bitte wähle eine Aufgabe und Rolle aus");
 			return;
 		}
-
-		// A draft only needs a duration; a finalized entry still needs a task + role.
-		if (!asDraft && (!selectedTask || !selectedRoleId)) {
-			console.error("Cannot save: missing required data", { selectedTask });
-			setError("Bitte wähle eine Aufgabe und Rolle aus");
-			return;
-		}
-
-		const durationSeconds = durationToSeconds(values.duration);
-		if (durationSeconds === 0) {
-			setError("Bitte gib eine Dauer an");
-			return;
-		}
-
 		setIsSaving(true);
 		setError(null);
-
 		try {
-			// Use actual task name from selection, with fallback
-			const taskName = selectedTask?.itemName || "Unbenannter Zeit-Eintrag";
-
-			// Build full ISO date-time strings from date + time inputs.
-			// Derive the end from start + duration so it can never invert and crosses midnight correctly.
-			const startTimeIso = combineDateAndTime(values.date, values.startTime);
-			const endTimeIso = new Date(new Date(startTimeIso).getTime() + durationSeconds * 1000).toISOString();
-
-			// Finalize via the atomic timer_finalize RPC. It closes the open segment, sets
-			// duration/start/end + assignment columns, and sets timer_state ('finalized', or
-			// 'parked' when asDraft) in one transaction — no separate soft-reset/session cleanup needed.
-			const response = await fetch("/api/timer/finalize", {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify({
-					entryId: activeEntryId,
-					taskName: asDraft ? undefined : taskName,
-					comment,
-					boardId: asDraft ? undefined : selectedTask?.boardId,
-					boardName: asDraft ? undefined : selectedTask?.boardName,
-					itemId: asDraft ? undefined : selectedTask?.itemId,
-					itemName: asDraft ? undefined : selectedTask?.itemName,
-					parentItemId: asDraft ? undefined : selectedTask?.parentItemId || null,
-					parentItemName: asDraft ? undefined : selectedTask?.parentItemName || null,
-					roleId: selectedRoleId || undefined,
-					duration: durationSeconds,
-					startTime: startTimeIso,
-					endTime: endTimeIso,
-					asDraft,
-				}),
-			});
-
-			if (!response.ok) {
-				const errorData = await response.json();
-				throw new Error(errorData.error || "Failed to save time entry");
+			const result = await commands.saveTimer({ entryId: activeEntryId, form: { ...values, comment }, task: selectedTask, roleId: selectedRoleId || undefined, asDraft });
+			if (result.ok === true) {
+				if (!initialData) resetTimer();
+				onClose();
+			} else {
+				setError(result.error);
 			}
-
-			showToast(asDraft ? "Entwurf gespeichert." : "Zeiteintrag gespeichert.", "positive", 2000);
-
-			// Only clear the live timer when saving it directly (no initialData). When initialData
-			// is present we are finalizing a draft row from the entries table, not the live timer.
-			// A live timer saved as a draft still needs its local state cleared either way.
-			if (!initialData) {
-				resetTimer();
-			}
-
-			// Refetch time entries to show the new one
-			refetch(userProfile.id);
-
-			onClose();
-		} catch (err: any) {
-			console.error("Error saving time entry:", err);
-			setError(err.message || "Fehler beim Speichern des Zeiteintrags");
-			showToast("Fehler beim Speichern", "negative", 2000);
 		} finally {
 			setIsSaving(false);
 		}
@@ -362,7 +293,7 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 							<Button variant="outline" onClick={onClose}>
 								Abbrechen
 							</Button>
-							<Button onClick={handleSave} disabled={(!asDraft && (!selectedTask?.itemId || !selectedTask?.boardId || !selectedRoleId)) || isSaving} loading={isSaving}>
+							<Button onClick={handleSave} disabled={(!asDraft && !hasAssignment(selectedTask, selectedRoleId)) || isSaving} loading={isSaving}>
 								{isSaving ? "Speichern..." : "Speichern"}
 							</Button>
 						</Group>

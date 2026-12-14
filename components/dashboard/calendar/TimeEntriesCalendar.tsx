@@ -121,10 +121,6 @@ export function TimeEntriesCalendar() {
 		[handleEdit],
 	);
 
-	const handleEditSaved = useCallback(() => {
-		refetch();
-	}, [refetch]);
-
 	const handleOpenSaveModal = useCallback((entry: TimeEntry) => {
 		setSelectedDraft(entry);
 		setShowSaveModal(true);
@@ -449,8 +445,8 @@ export function TimeEntriesCalendar() {
 						: undefined
 				}
 			/>
-			{editingEntry && <EditTimeEntryModal show={showEditModal} onClose={() => setShowEditModal(false)} entry={editingEntry} onSaved={handleEditSaved} />}
-			{editingDraftEntry && <EditDraftEntryModal show={showEditDraftModal} onClose={() => setShowEditDraftModal(false)} entry={editingDraftEntry} onSaved={handleEditSaved} />}
+			{editingEntry && <EditTimeEntryModal show={showEditModal} onClose={() => setShowEditModal(false)} entry={editingEntry} />}
+			{editingDraftEntry && <EditDraftEntryModal show={showEditDraftModal} onClose={() => setShowEditDraftModal(false)} entry={editingDraftEntry} />}
 			<DeleteConfirmationDialog show={showDeleteConfirmation} onConfirm={handleConfirmDelete} onCancel={handleCancelDelete} count={1} />
 			<ManualTimeEntryModal show={showManualEntryModal} onClose={() => setShowManualEntryModal(false)} initialRange={manualEntryInitialRange ?? undefined} />
 		</>
