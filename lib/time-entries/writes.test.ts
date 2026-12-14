@@ -237,6 +237,35 @@ describe("createTimeEntryWrites", () => {
 			expect(queue).not.toHaveBeenCalled();
 		});
 
+		it("keeps sent board, item, role, and dimensions on a manual draft without syncing", async () => {
+			const { writes, syncNow, lastDims } = makeHarness();
+			const { actor } = makeActor();
+
+			const created = await writes.create(actor, {
+				userId: "user-1",
+				asDraft: true,
+				boardId: "board-1",
+				boardName: "Board One",
+				itemId: "item-1",
+				itemName: "Item One",
+				roleId: "role-1",
+				startTime: "2026-06-15T09:00:00.000Z",
+				endTime: "2026-06-15T10:00:00.000Z",
+			});
+
+			expect(created.timer_state).toBe("parked");
+			expect(created.board_id).toBe("board-1");
+			expect(created.item_id).toBe("item-1");
+			expect(created.role_id).toBe("role-1");
+			expect(lastDims.at(-1)).toEqual({
+				boardName: "Board One",
+				itemName: "Item One",
+				parentItemId: undefined,
+				parentItemName: undefined,
+			});
+			expect(syncNow).not.toHaveBeenCalled();
+		});
+
 		it("rejects end <= start with 400", async () => {
 			const { writes } = makeHarness();
 			const { actor } = makeActor();
@@ -490,7 +519,9 @@ describe("createTimeEntryWrites", () => {
 
 	describe("finalize", () => {
 		it("rejects non-draft finalize without item or role with 400", async () => {
-			const { writes } = makeHarness({ rows: [makeRow({ id: "t1", user_id: "user-1", timer_state: "running" })] });
+			const { writes } = makeHarness({
+				rows: [makeRow({ id: "t1", user_id: "user-1", timer_state: "running", board_id: null, item_id: null, role_id: null })],
+			});
 			const { actor } = makeActor({ id: "user-1" });
 
 			await expectHttpError(writes.finalize(actor, { entryId: "t1", boardId: "board-1", roleId: "role-1" }), 400, "Ungültige Aufgaben- oder Board-ID.");
@@ -514,6 +545,67 @@ describe("createTimeEntryWrites", () => {
 			});
 			expect(syncNow).toHaveBeenCalledTimes(1);
 			expect(syncNow).toHaveBeenCalledWith([finalized], "user-1");
+		});
+
+		it("keeps stored assignment and comment when fields are undefined and clears them when null", async () => {
+			const { writes } = makeHarness({
+				rows: [
+					makeRow({
+						id: "t1",
+						user_id: "user-1",
+						timer_state: "running",
+						board_id: "board-1",
+						item_id: "item-1",
+						role_id: "role-1",
+						comment: "existing note",
+					}),
+				],
+			});
+			const { actor } = makeActor({ id: "user-1" });
+
+			const kept = await writes.finalize(actor, { entryId: "t1", asDraft: true });
+			expect(kept.board_id).toBe("board-1");
+			expect(kept.item_id).toBe("item-1");
+			expect(kept.role_id).toBe("role-1");
+			expect(kept.comment).toBe("existing note");
+
+			const cleared = await writes.finalize(actor, {
+				entryId: "t1",
+				asDraft: true,
+				boardId: null,
+				itemId: null,
+				roleId: null,
+				comment: null,
+			});
+			expect(cleared.board_id).toBeNull();
+			expect(cleared.item_id).toBeNull();
+			expect(cleared.role_id).toBeNull();
+			expect(cleared.comment).toBeNull();
+		});
+
+		it("allows finalizing a pre-assigned timer when assignment fields are omitted", async () => {
+			const { writes, syncNow } = makeHarness({
+				rows: [
+					makeRow({
+						id: "t1",
+						user_id: "user-1",
+						timer_state: "running",
+						board_id: "board-1",
+						item_id: "item-1",
+						role_id: "role-1",
+						comment: "pre-assigned",
+					}),
+				],
+			});
+			const { actor } = makeActor({ id: "user-1" });
+
+			const finalized = await writes.finalize(actor, { entryId: "t1" });
+			expect(finalized.timer_state).toBe("finalized");
+			expect(finalized.board_id).toBe("board-1");
+			expect(finalized.item_id).toBe("item-1");
+			expect(finalized.role_id).toBe("role-1");
+			expect(finalized.comment).toBe("pre-assigned");
+			expect(syncNow).toHaveBeenCalledTimes(1);
 		});
 	});
 

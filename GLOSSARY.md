@@ -7,7 +7,7 @@ Domain terms for the time-entry lifecycle, permissions, sync, and core modules i
 - **Time entry**: A row in `time_entry` representing a tracked interval of work, from a live timer through a saved draft to a finalized record.
 - **Timer state**: The lifecycle state stored on `time_entry.timer_state` (`running | paused | parked | finalized`).
 - **Active timer**: A `time_entry` in state `running` or `paused`. Only one active timer is allowed per user; its run intervals live in `timer_segment`.
-- **Draft**: A `time_entry` in state `parked`. Saved but not finalized; may be partly assigned (board, item, and role are optional) and is excluded from totals and monday column sync.
+- **Draft**: A `time_entry` in state `parked`. Saved but not finalized; may be partly assigned (board, item, and role are all optional, and manual drafts keep whatever assignment was sent). On every write, an omitted field (`undefined`) keeps the stored value and `null` clears it. Excluded from totals and monday column sync.
 - **Finalized entry**: A `time_entry` in state `finalized`. Requires a full assignment (board, item, and role), counts toward totals, and syncs to monday board columns.
 - **Assignment**: The trio of `board_id`, `item_id`, and `role_id` linking an entry to work on monday.com. A subitem's time counts toward its parent item. "Task" is the UI's older word for item.
 - **Owner**: The user credited with the time (`time_entry.user_id`, an internal `user_profiles.id` UUID).

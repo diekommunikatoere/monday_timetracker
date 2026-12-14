@@ -80,21 +80,19 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 			finalEndTime = new Date(startDate.getTime() + finalDuration * 1000).toISOString();
 		}
 
-		const dims: Dimensions = input.asDraft
-			? {}
-			: {
-					boardName: input.boardName,
-					itemName: input.itemName,
-					parentItemId: input.parentItemId,
-					parentItemName: input.parentItemName,
-				};
+		const dims: Dimensions = {
+			boardName: input.boardName,
+			itemName: input.itemName,
+			parentItemId: input.parentItemId,
+			parentItemName: input.parentItemName,
+		};
 
 		const created = await repository.insert(
 			{
 				user_id: input.userId,
 				comment: input.comment || null,
-				board_id: input.asDraft ? null : (input.boardId ?? null),
-				item_id: input.asDraft ? null : (input.itemId ?? null),
+				board_id: input.boardId || null,
+				item_id: input.itemId || null,
 				role_id: input.roleId || null,
 				duration: finalDuration,
 				start_time: finalStartTime,
@@ -189,18 +187,31 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 			throw new HttpError(400, "Missing entryId in request body");
 		}
 
-		if (!input.asDraft) {
-			if (!input.boardId || !input.itemId) {
+		const existing = await repository.findById(input.entryId);
+		const owned = existing && existing.user_id === actor.id ? existing : null;
+
+		const merged: FinalizeTimerInput = owned
+			? {
+					...input,
+					boardId: input.boardId !== undefined ? input.boardId : owned.board_id,
+					itemId: input.itemId !== undefined ? input.itemId : owned.item_id,
+					roleId: input.roleId !== undefined ? input.roleId : owned.role_id,
+					comment: input.comment !== undefined ? input.comment : owned.comment,
+				}
+			: input;
+
+		if (!merged.asDraft) {
+			if (!merged.boardId || !merged.itemId) {
 				throw new HttpError(400, "Ungültige Aufgaben- oder Board-ID.");
 			}
-			if (!input.roleId) {
+			if (!merged.roleId) {
 				throw new HttpError(400, "Ungültige Rollen-ID.");
 			}
 		}
 
-		const entry = await repository.finalize(input, actor.id);
+		const entry = await repository.finalize(merged, actor.id);
 
-		if (!input.asDraft && entry.timer_state === "finalized") {
+		if (!merged.asDraft && entry.timer_state === "finalized") {
 			sync.syncNow([entry], actor.id);
 		}
 
