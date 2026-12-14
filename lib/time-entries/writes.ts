@@ -169,6 +169,18 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 			}
 		}
 
+		if (fields.start_time !== undefined || fields.end_time !== undefined) {
+			const start = Date.parse(fields.start_time ?? oldEntry.start_time);
+			const endTime = fields.end_time === undefined ? oldEntry.end_time : fields.end_time;
+			const end = endTime === null ? null : Date.parse(endTime);
+			if (!Number.isFinite(start) || (end !== null && !Number.isFinite(end))) {
+				throw new HttpError(400, "Ungültiges Start- oder Endzeitformat.");
+			}
+			if (end !== null && end <= start) {
+				throw new HttpError(400, "Die Endzeit muss nach der Startzeit liegen.");
+			}
+		}
+
 		if (fields.duration !== undefined && fields.duration !== null) {
 			fields.duration = roundDuration(fields.duration);
 		}

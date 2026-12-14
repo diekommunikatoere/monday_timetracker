@@ -396,6 +396,15 @@ describe("createTimeEntryWrites", () => {
 	});
 
 	describe("update", () => {
+		it("rejects an end-only edit that inverts the stored interval", async () => {
+			const row = makeRow();
+			const { writes, queue } = makeHarness({ rows: [row] });
+			const { actor } = makeActor();
+
+			await expectHttpError(writes.update(actor, row.id, { end_time: "2026-06-15T08:59:00Z" }), 400, "Die Endzeit muss nach der Startzeit liegen.");
+			expect(queue).not.toHaveBeenCalled();
+		});
+
 		it("returns 404 for unknown id", async () => {
 			const { writes } = makeHarness();
 			const { actor } = makeActor();
