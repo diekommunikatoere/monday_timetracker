@@ -7,6 +7,7 @@ import Fuse, { type FuseResult } from "fuse.js";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 
 import { Icon } from "@/components";
+import { ApiError, api } from "@/lib/api-client";
 import { supabase } from "@/lib/supabase/client";
 import { useMondayStore } from "@/stores/mondayStore";
 
@@ -168,15 +169,12 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 	const fetchTasks = useCallback(
 		async (boardId: string): Promise<TaskGroupsResponse> => {
 			const params = new URLSearchParams({ boardId });
-			const response = await fetch(`/api/tasks?${params}`, {
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-			if (!response.ok) {
-				throw new Error("Failed to fetch tasks");
+			try {
+				return await api.get<TaskGroupsResponse>(`/api/tasks?${params}`);
+			} catch (err) {
+				if (err instanceof ApiError) throw new Error("Failed to fetch tasks");
+				throw err;
 			}
-			return response.json();
 		},
 		[sessionToken],
 	);
@@ -186,18 +184,10 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 		async (boardId: string): Promise<boolean> => {
 			try {
 				// First, invalidate the Redis cache on the server
-				const response = await fetch(`/api/tasks/refresh?boardId=${boardId}`, {
-					method: "POST",
-					headers: {
-						Authorization: `Bearer ${sessionToken}`,
-					},
-				});
-				if (!response.ok) {
-					throw new Error("Failed to invalidate cache");
-				}
+				await api.post(`/api/tasks/refresh?boardId=${boardId}`);
 				return true;
 			} catch (error) {
-				console.error("Error refreshing tasks:", error);
+				console.error("Error refreshing tasks:", error instanceof ApiError ? new Error("Failed to invalidate cache") : error);
 				return false;
 			}
 		},
@@ -269,17 +259,13 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 	} = useQuery({
 		queryKey: ["boards", "display"],
 		queryFn: async (): Promise<DropdownOption[]> => {
-			const response = await fetch("/api/boards", {
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-
-			if (!response.ok) {
-				throw new Error("Failed to fetch boards");
+			let data: { error?: string; boards?: DropdownOption[] };
+			try {
+				data = await api.get<typeof data>("/api/boards");
+			} catch (err) {
+				if (err instanceof ApiError) throw new Error("Failed to fetch boards");
+				throw err;
 			}
-
-			const data = await response.json();
 
 			if (data.error) {
 				throw new Error(data.error);
@@ -302,20 +288,13 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 	const { data: contextBoards = [] } = useQuery({
 		queryKey: ["boards", "context", missingContextIds],
 		queryFn: async (): Promise<DropdownOption[]> => {
-			const response = await fetch("/api/connectedBoards", {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify({ boardIds: missingContextIds }),
-			});
-
-			if (!response.ok) {
-				throw new Error("Failed to fetch boards");
+			let data: { error?: string; boards?: Array<{ label: string; value: string | number }> };
+			try {
+				data = await api.post<typeof data>("/api/connectedBoards", { boardIds: missingContextIds });
+			} catch (err) {
+				if (err instanceof ApiError) throw new Error("Failed to fetch boards");
+				throw err;
 			}
-
-			const data = await response.json();
 
 			if (data.error) {
 				throw new Error(data.error);

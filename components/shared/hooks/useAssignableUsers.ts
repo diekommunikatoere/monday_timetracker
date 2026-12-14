@@ -3,6 +3,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { ApiError, api } from "@/lib/api-client";
 import { PERMISSIONS } from "@/lib/permissions/keys";
 import { useMondayStore } from "@/stores/mondayStore";
 
@@ -37,10 +38,13 @@ export function useAssignableUsers() {
 	const { data: users = [], isLoading } = useQuery({
 		queryKey: ["assignable-users"],
 		queryFn: async (): Promise<AssignableUser[]> => {
-			const response = await fetch("/api/users", { headers: { Authorization: `Bearer ${sessionToken}` } });
-			if (!response.ok) throw new Error("Benutzer konnten nicht geladen werden");
-			const { users } = await response.json();
-			return users;
+			try {
+				const { users } = await api.get<{ users: AssignableUser[] }>("/api/users");
+				return users;
+			} catch (err) {
+				if (err instanceof ApiError) throw new Error("Benutzer konnten nicht geladen werden");
+				throw err;
+			}
 		},
 		enabled: canManageOthers && !!sessionToken,
 		staleTime: 5 * 60 * 1000,

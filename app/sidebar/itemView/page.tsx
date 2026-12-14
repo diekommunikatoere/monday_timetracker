@@ -9,6 +9,7 @@ import EditTimeEntryModal from "@/components/dashboard/EditTimeEntryModal";
 import { ItemManualEntryModal } from "@/components/sidebar/ItemManualEntryModal";
 import { ItemSidebarHeader } from "@/components/sidebar/ItemSidebarHeader";
 import { ItemTimeEntriesView } from "@/components/sidebar/ItemTimeEntriesView";
+import { ApiError, api } from "@/lib/api-client";
 import { formatDuration } from "@/lib/utils";
 import { useItemTimeEntriesStore } from "@/stores/itemTimeEntriesStore";
 import { useMondayStore } from "@/stores/mondayStore";
@@ -56,17 +57,10 @@ export default function ItemViewPage() {
 			if (!itemId || !sessionToken) return;
 			setLoadingDetails(true);
 			try {
-				const response = await fetch(`/api/tasks/details?itemId=${itemId}`, {
-					headers: {
-						Authorization: `Bearer ${sessionToken}`,
-					},
-				});
-				if (response.ok) {
-					const data = await response.json();
-					setItemDetails(data);
-				}
+				const data = await api.get(`/api/tasks/details?itemId=${itemId}`);
+				setItemDetails(data);
 			} catch (err) {
-				console.error("Error fetching item details:", err);
+				if (!(err instanceof ApiError)) console.error("Error fetching item details:", err);
 			} finally {
 				setLoadingDetails(false);
 			}
