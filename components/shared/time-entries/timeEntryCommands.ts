@@ -152,7 +152,6 @@ export function createTimeEntryCommands({ api, notify, refreshLists }: { api: Ap
 					end_time: end.toISOString(),
 					duration: Math.round((end.getTime() - start.getTime()) / 1000),
 					expectedUpdatedAt: entry.updated_at,
-					...(isFinalized(entry) ? { board_id: entry.board_id, item_id: entry.item_id, role_id: entry.role_id } : {}),
 				});
 				notify("Zeiteintrag aktualisiert", "positive", 2000);
 				return { ok: true };

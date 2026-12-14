@@ -1,6 +1,30 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { ApiError } from "@/lib/api-client/client";
+
 import { createTimeEntryCommands } from "./timeEntryCommands";
+
+import type { TimeEntry } from "@/types/time-entry";
+
+const entry: TimeEntry = {
+	id: "entry",
+	user_id: "owner",
+	task_name: "Task",
+	start_time: "2026-12-10T09:00:00Z",
+	end_time: "2026-12-10T10:00:00Z",
+	duration: 3600,
+	board_id: "board",
+	board_name: "Board",
+	item_id: "task",
+	item_name: "Task",
+	role_id: "role",
+	role_name: "Role",
+	timer_state: "finalized",
+	comment: null,
+	synced_to_monday: false,
+	created_at: "2026-12-10T10:00:00Z",
+	updated_at: "2026-12-10T10:00:00Z",
+};
 
 function setup() {
 	const post = vi.fn<(path: string, body?: unknown) => Promise<unknown>>();
@@ -24,6 +48,32 @@ function setup() {
 }
 
 describe("time-entry commands", () => {
+	it("reschedules a finalized entry with only the new interval and version", async () => {
+		const { commands, patch, notify, refreshLists } = setup();
+
+		expect(await commands.reschedule(entry, new Date("2026-12-10T14:00:00Z"), new Date("2026-12-10T14:30:00Z"))).toEqual({ ok: true });
+		expect(patch).toHaveBeenCalledWith("/api/time-entries/entry", {
+			start_time: "2026-12-10T14:00:00.000Z",
+			end_time: "2026-12-10T14:30:00.000Z",
+			duration: 1800,
+			expectedUpdatedAt: entry.updated_at,
+		});
+		expect(notify).toHaveBeenCalledWith("Zeiteintrag aktualisiert", "positive", 2000);
+		expect(refreshLists).toHaveBeenCalledOnce();
+	});
+
+	it("refreshes the calendar after a conflicting move", async () => {
+		const { commands, patch, notify, refreshLists } = setup();
+		patch.mockRejectedValue(new ApiError(409, "Stale", null));
+
+		expect(await commands.reschedule(entry, new Date(entry.start_time), new Date(entry.end_time))).toEqual({
+			ok: false,
+			error: "Dieser Eintrag wurde von einem anderen Benutzer geändert.",
+		});
+		expect(notify).toHaveBeenCalledWith("Konflikt erkannt", "negative", 3000);
+		expect(refreshLists).toHaveBeenCalledOnce();
+	});
+
 	it("saves a manual draft from 23:00 to 01:00 on consecutive local days", async () => {
 		const { commands, post } = setup();
 
