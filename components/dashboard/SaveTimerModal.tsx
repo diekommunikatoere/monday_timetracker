@@ -180,7 +180,7 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 				entryId: activeEntryId,
 				form: { ...values, comment },
 				task: asDraft ? taskChange : selectedTask,
-				roleId: selectedRoleId || undefined,
+				roleId: selectedRoleId || null,
 				asDraft,
 			});
 			if (result.ok === true) {
