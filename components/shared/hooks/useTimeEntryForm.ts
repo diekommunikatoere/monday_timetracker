@@ -149,12 +149,15 @@ export function useTimeEntryForm(options: UseTimeEntryFormOptions = {}) {
 				const durationSeconds = durationToSeconds(duration);
 				setEndTime(addSecondsToTimeString(val, durationSeconds));
 			} else {
-				// Recompute the duration; the end stays put.
+				// Recompute the duration; the end stays put, so the start may move to the other day.
+				if (val > endTime !== startTime > endTime) {
+					setDate((day) => startDayOf(endDayOf(day, startTime, endTime), val, endTime));
+				}
 				const newDurationSeconds = calculateDurationBetweenTimes(val, endTime);
 				setDuration(secondsToDuration(Math.max(0, newDurationSeconds)));
 			}
 		},
-		[endTime, duration, durationLocked],
+		[startTime, endTime, duration, durationLocked],
 	);
 
 	const handleEndTimeChange = useCallback(
