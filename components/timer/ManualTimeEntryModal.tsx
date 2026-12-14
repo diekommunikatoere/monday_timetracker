@@ -37,28 +37,12 @@ interface ManualTimeEntryModalProps {
  * (no running timer session required).
  *
  * Wraps the shared {@link TimeEntryFormFields} driven by {@link useTimeEntryForm},
- * and adds a `TaskItemSelector` (sub-items only) so the user picks a monday.com
- * task to attach the entry to. On save it POSTs to `/api/time-entries/manual`
- * with the monday `rawContext` (falling back to `monday.get("context")`) in the
- * `monday-context` header and the `sessionToken` as a Bearer token.
- *
- * **"Als Entwurf speichern" toggle:** switches the modal into draft mode, which
- * hides the `TaskItemSelector` (board/task) and relaxes validation to only
- * require a duration — no board/task, and role stays optional. Role is always
- * rendered as a standalone `RoleSelector` (via {@link useRoles}), independent of
- * the toggle. The request is sent with `asDraft: true`, which the API inserts as
- * a `parked` row (skipping the monday column sync).
- *
-
- * **Units:** the on-screen `duration` is an `"HH:MM"` string; it is converted to
- * **seconds** via {@link durationToSeconds} before being sent as `duration`.
- * `startTime`/`endTime` are combined with the date via {@link combineDateAndTime}
- * into ISO timestamps. The `date` is sent as a full ISO string.
+ * with task and role pickers. **"Als Entwurf speichern"** makes both pickers
+ * optional and saves a parked entry without monday column sync.
  *
  * The form is reset every time the modal opens (see the `useEffect` on `show`).
- * Errors from a missing task, a zero duration, or a failed API call are surfaced
- * inline in red text. After a successful save it shows a toast, refetches the
- * user's time entries through `useTimeEntriesStore`, and calls `onClose`.
+ * The manual-entry command handles validation and saving. The modal displays
+ * inline errors and closes only after success.
  *
  * @param props.show    - Whether the modal is open.
  * @param props.onClose - Close handler invoked on dismiss / successful save.
@@ -157,7 +141,7 @@ export function ManualTimeEntryModal({ show, onClose, initialRange }: ManualTime
 					}}
 					taskSelector={{
 						show: true,
-						node: <TaskItemSelector onSelectionChange={setSelectedTask} />,
+						node: <TaskItemSelector required={!asDraft} onSelectionChange={setSelectedTask} />,
 					}}
 					roleSelector={{
 						show: true,

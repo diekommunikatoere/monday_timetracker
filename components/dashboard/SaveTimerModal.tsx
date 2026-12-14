@@ -76,21 +76,9 @@ interface SaveTimerModalProps {
  * `timer_finalize` RPC) — it closes the open segment and flips `timer_state` to
  * `finalized` in one transaction, so there is no separate soft-reset call.
  *
- * **"Als Entwurf speichern" toggle:** switches to draft mode, hiding the
- * `TaskItemSelector` (board/task) and relaxing validation to only require a
- * duration — no board/task, and role stays optional. Role is always rendered
- * as a standalone `RoleSelector` (via {@link useRoles}), independent of the
- * toggle. The finalize request is sent with `asDraft: true`, which keeps
- * `timer_state` at `parked` instead of promoting to `finalized`, and skips the
- * monday column sync.
- *
- * On save the end time is *derived* from `start + duration` (in **seconds**) to
- * guarantee it never inverts and crosses midnight correctly; `duration` is sent
- * to the API in **seconds** and start/end as full **ISO 8601** timestamps.
- * Authenticates with the bearer `sessionToken` from `useMondayStore`.
- *
- * Reads from: `useTimerStore`, `useUserStore`, `useTimeEntriesStore` (refetch),
- * `useMondayStore`, `useToast`.
+ * **"Als Entwurf speichern"** keeps the task and role pickers visible but optional.
+ * The save command keeps the entry parked and skips monday column sync in this mode.
+ * The modal displays inline command errors and closes only after a successful save.
  *
  * @param props - Component props.
  * @returns A {@link Modal} titled "Zeiteintrag speichern" with the shared time-entry form, a {@link TaskItemSelector}, and save/cancel buttons.
@@ -256,7 +244,7 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 					}}
 					taskSelector={{
 						show: true,
-						node: <TaskItemSelector disabled={isReadOnly} onSelectionChange={setTaskChange} initialValues={selectedTask} />,
+						node: <TaskItemSelector disabled={isReadOnly} required={!asDraft} onSelectionChange={setTaskChange} initialValues={selectedTask} />,
 					}}
 					roleSelector={{
 						show: true,

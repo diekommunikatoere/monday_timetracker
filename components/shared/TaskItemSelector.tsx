@@ -48,12 +48,14 @@ export interface TaskSelection {
  * @property onSelectionChange - Fired on every board/task change with the full {@link TaskSelection}.
  * @property onResetRef        - If provided, called once with a `reset()` function the parent can invoke to clear all selections.
  * @property disabled          - Disables both dropdowns and the task refresh button; defaults to `false`.
+ * @property required          - Marks the board and task as required; defaults to `true`.
  * @property initialValues     - Optional preselected board/task; reconciled against loaded data (or rendered from the supplied names as a fallback).
  */
 interface TaskItemSelectorProps {
 	onSelectionChange: (data: TaskSelection) => void;
 	onResetRef?: (resetFn: () => void) => void;
 	disabled?: boolean;
+	required?: boolean;
 	initialValues?: {
 		boardId?: string;
 		boardName?: string;
@@ -150,7 +152,7 @@ type ColorTreeNodeData = TreeNodeData & { color?: string };
  * @param props.initialValues     - Optional preselection to reconcile against loaded data.
  * @returns A vertical `Flex` of two labelled selectors (board / task) with skeleton loading and inline error text.
  */
-export default function TaskItemSelector({ onSelectionChange, onResetRef, disabled = false, initialValues }: TaskItemSelectorProps) {
+export default function TaskItemSelector({ onSelectionChange, onResetRef, disabled = false, required = true, initialValues }: TaskItemSelectorProps) {
 	// State management for selections
 	const [selectedBoard, setSelectedBoard] = useState<DropdownOption | null>(null);
 	const [selectedTask, setSelectedTask] = useState<DropdownOption | null>(null);
@@ -802,8 +804,8 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 					disabled={loadingBoards || disabled}
 					loading={loadingBoards}
 					nothingFoundMessage="Keine Boards verfügbar"
-					required
-					withAsterisk
+					required={required}
+					withAsterisk={required}
 				/>
 			</div>
 
@@ -814,10 +816,12 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 						<Flex justify="space-between" align="center" style={{ flex: 1 }}>
 							<Text size="sm" fw={500} span>
 								Aufgabe
-								<span aria-hidden="true" style={{ color: "var(--theme--destructive)", fontWeight: 600 }}>
-									{" "}
-									*
-								</span>
+								{required && (
+									<span aria-hidden="true" style={{ color: "var(--theme--destructive)", fontWeight: 600 }}>
+										{" "}
+										*
+									</span>
+								)}
 							</Text>
 							<Tooltip label="Aufgabenliste aktualisieren" position="left">
 								<ActionIcon variant="secondary" size="sm" onMouseDown={(e) => e.preventDefault()} onClick={handleRefreshTasks} disabled={disabled || isRefreshing || isFetchingTasks || !selectedBoard} aria-label="Aufgaben aktualisieren">
