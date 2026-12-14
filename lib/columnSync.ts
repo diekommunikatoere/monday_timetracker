@@ -1263,7 +1263,7 @@ async function processQueueBatch(items: SyncQueueItem[]): Promise<ItemSyncResult
  * subitem (`monday_item.parent_item_id`), otherwise the item itself. Mirrors the redirect
  * in {@link syncItemColumns}, but done up-front so queue keys dedupe per effective item.
  */
-async function resolveEffectiveSyncTarget(itemId: string, boardId: string): Promise<{ itemId: string; boardId: string }> {
+export async function resolveEffectiveSyncTarget(itemId: string, boardId: string): Promise<{ itemId: string; boardId: string }> {
 	const { data } = await supabaseAdmin.from("monday_item").select("parent_item_id").eq("id", itemId).not("parent_item_id", "is", null).maybeSingle();
 	return { itemId: data?.parent_item_id ?? itemId, boardId };
 }
