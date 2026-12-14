@@ -8,6 +8,7 @@ import { Icon } from "@/components";
 import { useTimeEntryCommands } from "@/components/shared/hooks/useTimeEntryCommands";
 import TaskItemSelector, { TaskSelection } from "@/components/shared/TaskItemSelector";
 import { hasAssignment } from "@/components/shared/time-entries/timeEntryCommands";
+import { startDayOf } from "@/lib/time/calculations";
 import { ceilToMinute, durationToSeconds, secondsToDuration, getCurrentTimeString, subtractSecondsFromTimeString } from "@/lib/utils";
 import { useTimerStore } from "@/stores/timerStore";
 import { useUserStore } from "@/stores/userStore";
@@ -161,7 +162,7 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 				const now = getCurrentTimeString();
 				const durationStr = initialData.duration || "00:00";
 				const start = subtractSecondsFromTimeString(now, durationToSeconds(durationStr));
-				handlers.reset({ date, duration: durationStr, startTime: start, endTime: now, comment: draftComment }, "end", false);
+				handlers.reset({ date: startDayOf(new Date(), start, now), duration: durationStr, startTime: start, endTime: now, comment: draftComment }, "end", false);
 			}
 		} else {
 			// Live timer: snapshot the (paused) elapsed time, end at "now", end-locked.
@@ -171,7 +172,7 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 			const ceiled = ceilToMinute(Math.floor(useTimerStore.getState().elapsedTime / 1000));
 			const now = getCurrentTimeString();
 			const start = subtractSecondsFromTimeString(now, ceiled);
-			handlers.reset({ date: new Date(), duration: secondsToDuration(ceiled), startTime: start, endTime: now, comment: "" }, "end", false);
+			handlers.reset({ date: startDayOf(new Date(), start, now), duration: secondsToDuration(ceiled), startTime: start, endTime: now, comment: "" }, "end", false);
 		}
 	}, [show, initialData]); // eslint-disable-line react-hooks/exhaustive-deps
 

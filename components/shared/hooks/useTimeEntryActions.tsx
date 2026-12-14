@@ -6,6 +6,7 @@ import EditDraftEntryModal from "@/components/dashboard/EditDraftEntryModal";
 import EditTimeEntryModal from "@/components/dashboard/EditTimeEntryModal";
 import SaveTimerModal from "@/components/dashboard/SaveTimerModal";
 import { isDraft } from "@/lib/time-entry-state";
+import { startDayOf } from "@/lib/time/calculations";
 import { ceilToMinute, formatTimeString, secondsToDuration, subtractSecondsFromTimeString } from "@/lib/utils";
 import { useUserStore } from "@/stores/userStore";
 
@@ -16,7 +17,9 @@ import type { TimeEntry } from "@/types/time-entry";
 
 function draftInitialData(entry: TimeEntry) {
 	const duration = ceilToMinute(entry.duration ?? 0);
-	const endTime = entry.end_time ? formatTimeString(new Date(entry.end_time)) : undefined;
+	const endDay = entry.end_time ? new Date(entry.end_time) : undefined;
+	const endTime = endDay && formatTimeString(endDay);
+	const startTime = endTime ? subtractSecondsFromTimeString(endTime, duration) : entry.start_time ? formatTimeString(new Date(entry.start_time)) : undefined;
 	return {
 		entryId: entry.id,
 		taskSelection: {
@@ -30,9 +33,9 @@ function draftInitialData(entry: TimeEntry) {
 		roleId: entry.role_id || "",
 		roleName: entry.role_name || "",
 		comment: entry.comment || "",
-		date: entry.start_time ? new Date(entry.start_time) : new Date(),
+		date: endDay && startTime && endTime ? startDayOf(endDay, startTime, endTime) : entry.start_time ? new Date(entry.start_time) : new Date(),
 		duration: secondsToDuration(duration),
-		startTime: endTime ? subtractSecondsFromTimeString(endTime, duration) : entry.start_time ? formatTimeString(new Date(entry.start_time)) : undefined,
+		startTime,
 		endTime,
 	};
 }

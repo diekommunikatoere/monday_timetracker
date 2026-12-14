@@ -36,7 +36,7 @@ function validate({ form, task, roleId }: FormInput, asDraft: boolean): string |
 function formTimes(form: TimeEntryFormValues) {
 	const duration = durationToSeconds(form.duration);
 	const startTime = combineDateAndTime(form.date, form.startTime);
-	const endTime = combineDateAndTime(form.date, form.endTime);
+	const endTime = new Date(Date.parse(startTime) + duration * 1000).toISOString();
 	return { startTime, endTime, duration };
 }
 
@@ -102,7 +102,6 @@ export function createTimeEntryCommands({ api, notify, refreshLists }: { api: Ap
 			const error = validate(input, asDraft);
 			if (error) return failure(error);
 			try {
-				const { startTime, duration } = formTimes(form);
 				await api.post("/api/timer/finalize", {
 					entryId,
 					taskName: asDraft ? undefined : task?.itemName || "Unbenannter Zeit-Eintrag",
@@ -111,9 +110,7 @@ export function createTimeEntryCommands({ api, notify, refreshLists }: { api: Ap
 					parentItemName: asDraft ? undefined : task?.parentItemName || null,
 					roleId,
 					comment: form.comment,
-					duration,
-					startTime,
-					endTime: new Date(Date.parse(startTime) + duration * 1000).toISOString(),
+					...formTimes(form),
 					asDraft,
 				});
 			} catch (err) {

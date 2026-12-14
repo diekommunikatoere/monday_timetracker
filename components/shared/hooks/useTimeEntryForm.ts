@@ -3,6 +3,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 
+import { endDayOf, startDayOf } from "@/lib/time/calculations";
 import { getCurrentTimeString, addSecondsToTimeString, subtractSecondsFromTimeString, calculateDurationBetweenTimes, durationToSeconds, secondsToDuration } from "@/lib/utils";
 
 /**
@@ -15,7 +16,7 @@ import { getCurrentTimeString, addSecondsToTimeString, subtractSecondsFromTimeSt
  * this hook — see `durationToSeconds` / `secondsToDuration` in `lib/time`.
  * {@link TimeEntryFormFields} renders these fields.
  *
- * @property date      - Calendar day the entry belongs to (form-level `Date`).
+ * @property date      - Local calendar day on which the entry starts.
  * @property duration  - Tracked duration as an `"HH:MM"` string; hours may exceed 23 (e.g. `"25:30"`).
  * @property startTime - Entry start time as an `"HH:MM"` 24-hour local-time string.
  * @property endTime   - Entry end time as an `"HH:MM"` 24-hour local-time string.
@@ -128,6 +129,9 @@ export function useTimeEntryForm(options: UseTimeEntryFormOptions = {}) {
 		const durationSeconds = durationToSeconds(duration);
 		if (anchor === "end") {
 			const newStartTime = subtractSecondsFromTimeString(endTime, durationSeconds);
+			if (newStartTime !== startTime && newStartTime > endTime !== startTime > endTime) {
+				setDate((day) => startDayOf(endDayOf(day, startTime, endTime), newStartTime, endTime));
+			}
 			updateSource.current = "duration";
 			setStartTime(newStartTime);
 		} else {
@@ -161,14 +165,18 @@ export function useTimeEntryForm(options: UseTimeEntryFormOptions = {}) {
 			if (durationLocked) {
 				// Window slides: keep duration, move the start with the end.
 				const durationSeconds = durationToSeconds(duration);
-				setStartTime(subtractSecondsFromTimeString(val, durationSeconds));
+				const newStartTime = subtractSecondsFromTimeString(val, durationSeconds);
+				if (newStartTime > val !== startTime > endTime) {
+					setDate((day) => startDayOf(endDayOf(day, startTime, endTime), newStartTime, val));
+				}
+				setStartTime(newStartTime);
 			} else {
 				// Recompute the duration; the start stays put.
 				const newDurationSeconds = calculateDurationBetweenTimes(startTime, val);
 				setDuration(secondsToDuration(Math.max(0, newDurationSeconds)));
 			}
 		},
-		[startTime, duration, durationLocked],
+		[startTime, endTime, duration, durationLocked],
 	);
 
 	const handleDurationChange = useCallback((val: string) => {

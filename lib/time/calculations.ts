@@ -102,6 +102,20 @@ export const calculateDurationBetweenTimes = (startTime: string, endTime: string
 	return (endTotalMinutes - startTotalMinutes) * 60; // Return seconds
 };
 
+function shiftDay(day: Date, offset: number): Date {
+	const result = new Date(day);
+	result.setDate(result.getDate() + offset);
+	return result;
+}
+
+export function endDayOf(startDay: Date, startTime: string, endTime: string): Date {
+	return endTime < startTime ? shiftDay(startDay, 1) : startDay;
+}
+
+export function startDayOf(endDay: Date, startTime: string, endTime: string): Date {
+	return endTime < startTime ? shiftDay(endDay, -1) : endDay;
+}
+
 /**
  * Parses a duration string in `"HH:MM"` format and converts it to **seconds**.
  *
