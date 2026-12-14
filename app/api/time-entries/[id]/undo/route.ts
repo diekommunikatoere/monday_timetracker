@@ -1,18 +1,14 @@
 import { NextResponse } from "next/server";
 
 import { withCaller } from "@/lib/caller";
-import { queueItemSync } from "@/lib/columnSync";
-import { restoreTimeEntry } from "@/lib/database";
-import { PERMISSIONS } from "@/lib/permissions";
+import { actorOf, timeEntryWrites } from "@/lib/time-entries";
 
 /**
  * POST /api/time-entries/[id]/undo
  * Restore a soft-deleted time entry
  */
 export const POST = withCaller(async (request, caller, ctx: RouteContext<"/api/time-entries/[id]/undo">) => {
-	const userProfile = await caller.profile();
-	const userId = userProfile.id;
-	const canManageOthers = await caller.can(PERMISSIONS.MANAGE_OTHERS_ENTRIES);
+	const actor = await actorOf(caller);
 
 	try {
 		const { id } = await ctx.params;
@@ -23,15 +19,7 @@ export const POST = withCaller(async (request, caller, ctx: RouteContext<"/api/t
 			return NextResponse.json({ error: "Missing undo token" }, { status: 400 });
 		}
 
-		// Restore the entry
-		const restoredEntry = await restoreTimeEntry(id, userId, undoToken, { canManageOthers });
-
-		// Queue sync operation (non-blocking)
-		if (restoredEntry.item_id && restoredEntry.board_id) {
-			queueItemSync(restoredEntry.item_id, restoredEntry.board_id, userId, restoredEntry.id).catch((err) => {
-				console.error("[API] Error queueing sync after undo:", err);
-			});
-		}
+		const restoredEntry = await timeEntryWrites.restore(actor, id, undoToken);
 
 		return NextResponse.json({
 			success: true,

@@ -1269,42 +1269,6 @@ export async function resolveEffectiveSyncTarget(itemId: string, boardId: string
 }
 
 /**
- * Queue column syncs after a time entry is updated.
- *
- * Queues the **old** target (resolved from `oldEntry`, i.e. the row as it was before the
- * update — never from the request body) and the **new** target. Each is first resolved to
- * its effective item (a subitem's parent, see {@link resolveEffectiveSyncTarget}) and the
- * pair is deduplicated, so:
- * - an edit that keeps the item (duration, role, comment, owner) queues that item once;
- * - moving between two subitems of the same parent queues the parent once;
- * - moving between different parents, or between a subitem and a top-level item, queues both.
- *
- * There is intentionally no "nothing relevant changed" shortcut: a role change alters the
- * time-by-role and budget columns even when the item is unchanged.
- *
- * Uses {@link queueItemSync} (debounced) rather than {@link syncItemColumns}
- * directly to absorb rapid consecutive edits.
- *
- * @param newEntry - Updated time entry object (needs `.item_id`, `.board_id`, `.id`).
- * @param oldEntry - Previous time entry object before the update.
- * @param userId   - Actor user ID forwarded to `item_sync_log` (the user who made the edit, not necessarily the entry owner).
- */
-export async function syncAfterUpdate(newEntry: any, oldEntry: any, userId: string): Promise<void> {
-	const targets = new Map<string, { itemId: string; boardId: string; timeEntryId: string }>();
-
-	for (const entry of [oldEntry, newEntry]) {
-		if (!entry?.item_id || !entry?.board_id) continue;
-		const target = await resolveEffectiveSyncTarget(entry.item_id, entry.board_id);
-		targets.set(`${target.itemId}:${target.boardId}`, { ...target, timeEntryId: entry.id });
-	}
-
-	for (const target of targets.values()) {
-		console.log(`[ColumnSync] Queueing item ${target.itemId} on board ${target.boardId} after update`);
-		await queueItemSync(target.itemId, target.boardId, userId, target.timeEntryId);
-	}
-}
-
-/**
  * Queue a column sync after a time entry is deleted (including soft-delete).
  *
  * Skips silently when the deleted entry has no `item_id` or `board_id` (e.g.
