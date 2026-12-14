@@ -607,6 +607,16 @@ describe("createTimeEntryWrites", () => {
 			expect(finalized.comment).toBe("pre-assigned");
 			expect(syncNow).toHaveBeenCalledTimes(1);
 		});
+
+		it("returns 404 for an unknown entry and 403 for another user's entry", async () => {
+			const { writes } = makeHarness({
+				rows: [makeRow({ id: "foreign-1", user_id: "owner-1", timer_state: "running" })],
+			});
+			const { actor } = makeActor({ id: "other-1", canManageOthers: true });
+
+			await expectHttpError(writes.finalize(actor, { entryId: "missing", asDraft: true }), 404, "Zeiteintrag nicht gefunden");
+			await expectHttpError(writes.finalize(actor, { entryId: "foreign-1", asDraft: true }), 403, "Keine Berechtigung");
+		});
 	});
 
 	describe("remove and restore", () => {
@@ -657,7 +667,7 @@ describe("createTimeEntryWrites", () => {
 			const { undoToken } = await harness.writes.remove(actor, "e1");
 			harness.setTime(1_700_000_005_001);
 
-			await expectHttpError(harness.writes.restore(actor, "e1", undoToken), 400);
+			await expectHttpError(harness.writes.restore(actor, "e1", undoToken), 400, "Ungültiges oder abgelaufenes Rückgängig-Token");
 		});
 
 		it("rejects another actor's undo token with 400", async () => {
@@ -666,7 +676,17 @@ describe("createTimeEntryWrites", () => {
 			const { actor: admin } = makeActor({ id: "admin-1", canManageOthers: true });
 
 			const { undoToken } = await writes.remove(owner, "e1");
-			await expectHttpError(writes.restore(admin, "e1", undoToken), 400);
+			await expectHttpError(writes.restore(admin, "e1", undoToken), 400, "Ungültiges oder abgelaufenes Rückgängig-Token");
+		});
+
+		it("returns 404 when removing or restoring an unknown entry", async () => {
+			const { writes } = makeHarness();
+			const { actor } = makeActor({ id: "user-1" });
+
+			await expectHttpError(writes.remove(actor, "missing"), 404, "Zeiteintrag nicht gefunden");
+
+			const token = Buffer.from(JSON.stringify({ entryId: "missing", userId: "user-1", exp: 1_700_000_005_000 })).toString("base64");
+			await expectHttpError(writes.restore(actor, "missing", token), 404, "Zeiteintrag nicht gefunden");
 		});
 	});
 

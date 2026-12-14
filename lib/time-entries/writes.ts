@@ -184,21 +184,24 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 
 	async function finalize(actor: Actor, input: FinalizeTimerInput): Promise<TimeEntryRow> {
 		if (!input.entryId) {
-			throw new HttpError(400, "Missing entryId in request body");
+			throw new HttpError(400, "Ungültige Eintrags-ID.");
 		}
 
 		const existing = await repository.findById(input.entryId);
-		const owned = existing && existing.user_id === actor.id ? existing : null;
+		if (!existing) {
+			throw new HttpError(404, "Zeiteintrag nicht gefunden");
+		}
+		if (existing.user_id !== actor.id) {
+			throw new HttpError(403, "Keine Berechtigung");
+		}
 
-		const merged: FinalizeTimerInput = owned
-			? {
-					...input,
-					boardId: input.boardId !== undefined ? input.boardId : owned.board_id,
-					itemId: input.itemId !== undefined ? input.itemId : owned.item_id,
-					roleId: input.roleId !== undefined ? input.roleId : owned.role_id,
-					comment: input.comment !== undefined ? input.comment : owned.comment,
-				}
-			: input;
+		const merged: FinalizeTimerInput = {
+			...input,
+			boardId: input.boardId !== undefined ? input.boardId : existing.board_id,
+			itemId: input.itemId !== undefined ? input.itemId : existing.item_id,
+			roleId: input.roleId !== undefined ? input.roleId : existing.role_id,
+			comment: input.comment !== undefined ? input.comment : existing.comment,
+		};
 
 		if (!merged.asDraft) {
 			if (!merged.boardId || !merged.itemId) {
@@ -221,7 +224,7 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 	async function remove(actor: Actor, id: string): Promise<{ entry: TimeEntryRow; undoToken: string }> {
 		const entry = await repository.findById(id);
 		if (!entry) {
-			throw new Error(`Time entry ${id} not found`);
+			throw new HttpError(404, "Zeiteintrag nicht gefunden");
 		}
 
 		if (entry.user_id !== actor.id && !(await actor.canManageOthers())) {
@@ -247,7 +250,7 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 
 	async function restore(actor: Actor, id: string, undoToken: string): Promise<TimeEntryRow> {
 		if (!undoToken) {
-			throw new HttpError(400, "Missing undo token");
+			throw new HttpError(400, "Ungültiges oder abgelaufenes Rückgängig-Token");
 		}
 
 		try {
@@ -256,12 +259,12 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 				throw new Error("Invalid or expired undo token");
 			}
 		} catch {
-			throw new HttpError(400, "Invalid undo token");
+			throw new HttpError(400, "Ungültiges oder abgelaufenes Rückgängig-Token");
 		}
 
 		const existing = await repository.findById(id);
 		if (!existing) {
-			throw new HttpError(400, "Time entry not found");
+			throw new HttpError(404, "Zeiteintrag nicht gefunden");
 		}
 
 		if (existing.user_id !== actor.id && !(await actor.canManageOthers())) {
