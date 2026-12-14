@@ -1,9 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+import { api } from "@/lib/api-client";
 import { getMondaySdk } from "@/lib/monday-browser-sdk";
-
-import { useMondayStore } from "./mondayStore";
 
 import type { PermissionKey } from "@/lib/permissions/keys";
 
@@ -158,23 +157,9 @@ export const useUserStore = create<UserState>()(
 				// Persist to database asynchronously
 				try {
 					const mondayUserId = get().mondayUser?.id;
-					if (!mondayUserId) return;
+					if (!mondayUserId || !api.hasSession()) return;
 
-					const sessionToken = useMondayStore.getState().sessionToken;
-					if (!sessionToken) return;
-
-					// Get fresh context for authentication header
-					const context = await getMondaySdk().get("context");
-
-					await fetch("/api/user/theme", {
-						method: "POST",
-						headers: {
-							"Content-Type": "application/json",
-							"monday-context": JSON.stringify(context),
-							Authorization: `Bearer ${sessionToken}`,
-						},
-						body: JSON.stringify({ theme: mondayTheme }),
-					});
+					await api.post("/api/user/theme", { theme: mondayTheme });
 				} catch (error) {
 					console.error("Failed to persist theme change:", error);
 				}
@@ -182,36 +167,6 @@ export const useUserStore = create<UserState>()(
 			setDashboardViewMode: (newMode: "table" | "calendar") => {
 				set({ dashboardViewMode: newMode });
 				console.log(`Dashboard view mode set to: ${newMode}`);
-			},
-			/**
-			 * Find or create the Supabase user for the current monday session via
-			 * `/api/auth/monday-user`, then flip `authenticated`. Not declared on
-			 * `UserState` — `mondayStore` runs this during the main boot flow.
-			 */
-			setAuthenticated: async () => {
-				const sessionToken = useMondayStore.getState().sessionToken;
-				if (!sessionToken) return;
-
-				// Find or create user in our database
-				const response = await fetch("/api/auth/monday-user", {
-					method: "POST",
-					headers: {
-						"Content-Type": "application/json",
-						Authorization: `Bearer ${sessionToken}`,
-					},
-					body: JSON.stringify({
-						email: useUserStore.getState().mondayUser?.email,
-						name: useUserStore.getState().mondayUser?.name,
-					}),
-				});
-
-				if (!response.ok) {
-					set({ authenticated: false });
-					throw new Error("Failed to authenticate user");
-				}
-
-				const { permissions } = await response.json();
-				set({ authenticated: true, permissions: permissions ?? [] });
 			},
 		}),
 		{

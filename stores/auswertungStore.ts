@@ -2,9 +2,8 @@
 
 import { create } from "zustand";
 
+import { ApiError, api } from "@/lib/api-client";
 import { addWeeks, endOfISOWeek, startOfISOWeek } from "@/lib/time/calculations";
-
-import { useMondayStore } from "./mondayStore";
 
 import type { AuswertungUserRow } from "@/types/auswertung";
 
@@ -65,9 +64,8 @@ export const useAuswertungStore = create<AuswertungState>()((set, get) => ({
 	_requestId: 0,
 
 	fetchAuswertung: async () => {
-		const sessionToken = useMondayStore.getState().sessionToken;
 		const weekStart = get().weekStart;
-		if (!sessionToken || !weekStart) return;
+		if (!api.hasSession() || !weekStart) return;
 
 		const requestId = get()._requestId + 1;
 		set({ loading: true, error: null, _requestId: requestId });
@@ -77,15 +75,7 @@ export const useAuswertungStore = create<AuswertungState>()((set, get) => ({
 			const to = endOfISOWeek(weekStart).toISOString();
 			const params = new URLSearchParams({ from, to });
 
-			const response = await fetch(`/api/analytics/auswertung?${params.toString()}`, {
-				headers: { Authorization: `Bearer ${sessionToken}` },
-			});
-
-			if (!response.ok) {
-				throw new Error("Auswertungsdaten konnten nicht geladen werden");
-			}
-
-			const data = await response.json();
+			const data = await api.get<{ users?: AuswertungUserRow[] }>(`/api/analytics/auswertung?${params.toString()}`);
 
 			// A newer request started after this one (a fast week-step) — discard
 			// this response so rapid navigation can't resolve out of order.
@@ -96,7 +86,7 @@ export const useAuswertungStore = create<AuswertungState>()((set, get) => ({
 			if (get()._requestId !== requestId) return;
 
 			set({
-				error: err instanceof Error ? err.message : "Unbekannter Fehler",
+				error: err instanceof ApiError ? "Auswertungsdaten konnten nicht geladen werden" : err instanceof Error ? err.message : "Unbekannter Fehler",
 				loading: false,
 			});
 		}

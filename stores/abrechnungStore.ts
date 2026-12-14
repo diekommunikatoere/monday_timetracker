@@ -2,9 +2,8 @@
 
 import { create } from "zustand";
 
+import { ApiError, api } from "@/lib/api-client";
 import { endOfDay, startOfDay } from "@/lib/time/calculations";
-
-import { useMondayStore } from "./mondayStore";
 
 import type { AbrechnungBoard, ArchivedBudgetPeriod } from "@/types/abrechnung";
 
@@ -147,8 +146,7 @@ export const useAbrechnungStore = create<AbrechnungState>()((set, get) => ({
 	refreshingItemIds: new Set(),
 
 	fetchActiveBudgetData: async (forceRefresh = false) => {
-		const sessionToken = useMondayStore.getState().sessionToken;
-		if (!sessionToken) return;
+		if (!api.hasSession()) return;
 
 		const requestId = get()._activeRequestId + 1;
 		set({ activeLoading: true, activeError: null, _activeRequestId: requestId });
@@ -161,15 +159,7 @@ export const useAbrechnungStore = create<AbrechnungState>()((set, get) => ({
 			if (forceRefresh) params.set("refresh", "1");
 			const query = params.toString();
 
-			const response = await fetch(`/api/analytics/abrechnung${query ? `?${query}` : ""}`, {
-				headers: { Authorization: `Bearer ${sessionToken}` },
-			});
-
-			if (!response.ok) {
-				throw new Error("Abrechnungsdaten konnten nicht geladen werden");
-			}
-
-			const data = await response.json();
+			const data = await api.get<{ boards?: AbrechnungBoard[] }>(`/api/analytics/abrechnung${query ? `?${query}` : ""}`);
 
 			// A newer request started after this one — discard this response so rapid
 			// filter changes can't resolve out of order.
@@ -180,7 +170,7 @@ export const useAbrechnungStore = create<AbrechnungState>()((set, get) => ({
 			if (get()._activeRequestId !== requestId) return;
 
 			set({
-				activeError: err instanceof Error ? err.message : "Unbekannter Fehler",
+				activeError: err instanceof ApiError ? "Abrechnungsdaten konnten nicht geladen werden" : err instanceof Error ? err.message : "Unbekannter Fehler",
 				activeLoading: false,
 			});
 		}
@@ -209,48 +199,30 @@ export const useAbrechnungStore = create<AbrechnungState>()((set, get) => ({
 	fetchArchivePeriods: async () => {
 		if (get().archivePeriodsFetched) return;
 
-		const sessionToken = useMondayStore.getState().sessionToken;
-		if (!sessionToken) return;
+		if (!api.hasSession()) return;
 
 		set({ archivePeriodsLoading: true, archivePeriodsError: null });
 		try {
-			const response = await fetch("/api/analytics/abrechnung/archive", {
-				headers: { Authorization: `Bearer ${sessionToken}` },
-			});
-
-			if (!response.ok) {
-				throw new Error("Archiv-Zeiträume konnten nicht geladen werden");
-			}
-
-			const data = await response.json();
+			const data = await api.get<{ periods?: ArchivedBudgetPeriod[] }>("/api/analytics/abrechnung/archive");
 			set({ archivePeriods: data.periods || [], archivePeriodsLoading: false, archivePeriodsFetched: true });
 		} catch (err) {
 			set({
-				archivePeriodsError: err instanceof Error ? err.message : "Unbekannter Fehler",
+				archivePeriodsError: err instanceof ApiError ? "Archiv-Zeiträume konnten nicht geladen werden" : err instanceof Error ? err.message : "Unbekannter Fehler",
 				archivePeriodsLoading: false,
 			});
 		}
 	},
 
 	selectArchivePeriod: async (boardId: string) => {
-		const sessionToken = useMondayStore.getState().sessionToken;
-		if (!sessionToken) return;
+		if (!api.hasSession()) return;
 
 		set({ selectedArchiveBoardId: boardId, selectedArchiveLoading: true, selectedArchiveError: null, selectedArchiveBoards: [] });
 		try {
-			const response = await fetch(`/api/analytics/abrechnung/archive/${boardId}`, {
-				headers: { Authorization: `Bearer ${sessionToken}` },
-			});
-
-			if (!response.ok) {
-				throw new Error("Archiv-Zeitraum konnte nicht geladen werden");
-			}
-
-			const data = await response.json();
+			const data = await api.get<{ boards?: AbrechnungBoard[] }>(`/api/analytics/abrechnung/archive/${boardId}`);
 			set({ selectedArchiveBoards: data.boards || [], selectedArchiveLoading: false });
 		} catch (err) {
 			set({
-				selectedArchiveError: err instanceof Error ? err.message : "Unbekannter Fehler",
+				selectedArchiveError: err instanceof ApiError ? "Archiv-Zeitraum konnte nicht geladen werden" : err instanceof Error ? err.message : "Unbekannter Fehler",
 				selectedArchiveLoading: false,
 			});
 		}
@@ -261,8 +233,7 @@ export const useAbrechnungStore = create<AbrechnungState>()((set, get) => ({
 	},
 
 	refreshBudgetItem: async (boardId: string, itemId: string) => {
-		const sessionToken = useMondayStore.getState().sessionToken;
-		if (!sessionToken) return;
+		if (!api.hasSession()) return;
 
 		const key = `${boardId}:${itemId}`;
 		set((state) => ({ refreshingItemIds: new Set(state.refreshingItemIds).add(key) }));
@@ -273,15 +244,7 @@ export const useAbrechnungStore = create<AbrechnungState>()((set, get) => ({
 			if (startDate) params.set("from", startOfDay(startDate).toISOString());
 			if (endDate) params.set("to", endOfDay(endDate).toISOString());
 
-			const response = await fetch(`/api/analytics/abrechnung/item?${params.toString()}`, {
-				headers: { Authorization: `Bearer ${sessionToken}` },
-			});
-
-			if (!response.ok) {
-				throw new Error("Budget-Item konnte nicht aktualisiert werden");
-			}
-
-			const data = await response.json();
+			const data = await api.get<{ item: AbrechnungBoard["items"][number] }>(`/api/analytics/abrechnung/item?${params.toString()}`);
 			const refreshedItem = data.item;
 
 			// Patch just this item into activeBoards, immutably — a full-board refetch
@@ -291,7 +254,8 @@ export const useAbrechnungStore = create<AbrechnungState>()((set, get) => ({
 				activeBoards: state.activeBoards.map((board) => (board.boardId !== boardId ? board : { ...board, items: board.items.map((item) => (item.id !== itemId ? item : refreshedItem)) })),
 			}));
 		} catch (err) {
-			console.error(`[abrechnungStore] Failed to refresh budget item ${itemId} on board ${boardId}:`, err);
+			const error = err instanceof ApiError ? "Budget-Item konnte nicht aktualisiert werden" : err;
+			console.error(`[abrechnungStore] Failed to refresh budget item ${itemId} on board ${boardId}:`, error);
 		} finally {
 			set((state) => {
 				const next = new Set(state.refreshingItemIds);

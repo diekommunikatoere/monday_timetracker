@@ -2,9 +2,8 @@
 
 import { create } from "zustand";
 
+import { ApiError, api } from "@/lib/api-client";
 import { TimeEntry } from "@/types/time-entry";
-
-import { useMondayStore } from "./mondayStore";
 
 /**
  * Time entries for a single monday item (the sidebar item view), across all users.
@@ -93,8 +92,7 @@ export const useItemTimeEntriesStore = create<ItemTimeEntriesState>()((set, get)
 		const { itemId, boardId, filters } = get();
 		if (!itemId || !boardId) return;
 
-		const sessionToken = useMondayStore.getState().sessionToken;
-		if (!sessionToken) return;
+		if (!api.hasSession()) return;
 
 		const requestId = get()._requestId + 1;
 		const isInitialLoad = !get()._hasLoaded;
@@ -108,17 +106,14 @@ export const useItemTimeEntriesStore = create<ItemTimeEntriesState>()((set, get)
 			if (filters.dateRange.start) params.append("startDate", filters.dateRange.start.toISOString());
 			if (filters.dateRange.end) params.append("endDate", filters.dateRange.end.toISOString());
 
-			const response = await fetch(`/api/items/${itemId}/time-entries?${params.toString()}`, {
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-
-			if (!response.ok) {
-				throw new Error("Fehler beim Laden der Zeiteinträge für dieses Item");
-			}
-
-			const data = await response.json();
+			const data = await api.get<{
+				entries: TimeEntry[];
+				aggregations: {
+					totalDuration: number;
+					byRole: Array<{ roleId: string; roleName: string; totalDuration: number }>;
+					byUser: Array<{ userId: string; userName: string; totalDuration: number; isActive?: boolean }>;
+				};
+			}>(`/api/items/${itemId}/time-entries?${params.toString()}`);
 
 			if (get()._requestId !== requestId) return;
 
@@ -147,7 +142,7 @@ export const useItemTimeEntriesStore = create<ItemTimeEntriesState>()((set, get)
 			if (get()._requestId !== requestId) return;
 
 			set({
-				error: err instanceof Error ? err.message : "Unbekannter Fehler",
+				error: err instanceof ApiError ? "Fehler beim Laden der Zeiteinträge für dieses Item" : err instanceof Error ? err.message : "Unbekannter Fehler",
 				loading: false,
 				refreshing: false,
 			});

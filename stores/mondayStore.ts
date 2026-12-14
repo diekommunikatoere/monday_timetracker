@@ -1,5 +1,6 @@
 import { create } from "zustand";
 
+import { ApiError, api } from "@/lib/api-client";
 import { getMondaySdk } from "@/lib/monday-browser-sdk";
 
 import { useUserStore, MondayTheme, mapMondayThemeToAppTheme } from "./userStore";
@@ -99,20 +100,15 @@ export const useMondayStore = create<MondayState>()((set, get) => ({
 			// Authenticate user through API route (creates/finds Supabase user).
 			// This also resolves the user's name/email/photos server-side via
 			// `getUserDetails` in `lib/monday.ts`.
-			const authStartTime = Date.now();
-			const response = await fetch("/api/auth/monday-user", {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-
-			if (!response.ok) {
-				throw new Error("Failed to authenticate user");
-			}
-
-			const { userProfile, permissions, mondayUser: mondayUserDetails } = await response.json();
+			const {
+				userProfile,
+				permissions,
+				mondayUser: mondayUserDetails,
+			} = await api.post<{
+				userProfile: any;
+				permissions: any[];
+				mondayUser: { email?: string | null; name?: string | null; photo_urls?: any };
+			}>("/api/auth/monday-user");
 
 			// Update user store with Supabase user + the server-resolved monday user details
 			useUserStore.setState({
@@ -142,7 +138,7 @@ export const useMondayStore = create<MondayState>()((set, get) => ({
 		} catch (err) {
 			console.error("Error initializing Monday user:", err);
 			set({
-				error: err instanceof Error ? err.message : "Unknown error",
+				error: err instanceof ApiError ? "Failed to authenticate user" : err instanceof Error ? err.message : "Unknown error",
 				isLoading: false,
 			});
 		}
