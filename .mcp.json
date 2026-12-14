@@ -3,6 +3,15 @@
 		"next-devtools": {
 			"command": "npx",
 			"args": ["-y", "next-devtools-mcp@latest"]
+		},
+		"mantine": {
+			"type": "stdio",
+			"command": "npx",
+			"args": ["-y", "@mantine/mcp-server"],
+			"tools": ["*"],
+			"env": {
+				"MANTINE_MCP_DATA_URL": "https://mantine.dev/mcp"
+			}
 		}
 	}
 }
