@@ -46,9 +46,12 @@ export function useTimeEntryActions() {
 	const commands = useTimeEntryCommands();
 	const userId = useUserStore((state) => state.supabaseUser?.id);
 	const [editing, edit] = useState<TimeEntry | null>(null);
-	const [assigning, assign] = useState<TimeEntry | null>(null);
+	const [assigning, setAssigning] = useState<{ id: string; updatedAt: string; initialData: ReturnType<typeof draftInitialData> } | null>(null);
 	const [deleting, setDeleting] = useState<DeleteRequest | null>(null);
 
+	const assign = useCallback((entry: TimeEntry) => {
+		setAssigning((current) => (current?.id === entry.id && current.updatedAt === entry.updated_at ? current : { id: entry.id, updatedAt: entry.updated_at, initialData: draftInitialData(entry) }));
+	}, []);
 	const remove = useCallback((entry: TimeEntry) => setDeleting({ entry }), []);
 	const removeMany = useCallback((ids: string[], onDone?: () => void) => {
 		if (ids.length > 0) setDeleting({ ids, onDone });
@@ -69,7 +72,7 @@ export function useTimeEntryActions() {
 	const dialogs = (
 		<>
 			{editing && (isDraft(editing) ? <EditDraftEntryModal show onClose={closeEdit} entry={editing} /> : <EditTimeEntryModal show onClose={closeEdit} entry={editing} />)}
-			{assigning && <SaveTimerModal show onClose={() => assign(null)} initialData={draftInitialData(assigning)} />}
+			{assigning && <SaveTimerModal show onClose={() => setAssigning(null)} initialData={assigning.initialData} />}
 			{deleting && <DeleteConfirmationDialog show onConfirm={confirmDelete} onCancel={() => setDeleting(null)} count={"ids" in deleting ? deleting.ids.length : 1} ownerName={owner} />}
 		</>
 	);
