@@ -8,6 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 | Sub-module | Responsibility |
 |---|---|
+| `api-client/` | Client-only browser HTTP client (`api`), wired to the monday session token from `useMondayStore`; pure tested request factory and `ApiError` live in `client.ts` |
 | `database.ts` | Time-entry reads (`getAllUserTimeEntries`, `getItemTimeEntries`, `getTimeEntryById`), cleanup/hard-delete helpers, board/item dimension upserts |
 | `time-entries/` | Time-entry write boundary: pure rules factory (`writes.ts` / `createTimeEntryWrites`), ports (`ports.ts`), Supabase repository (`supabase-repository.ts`), column-sync adapter (`column-sync-port.ts`), and wired barrel (`index.ts` exporting `timeEntryWrites` and `actorOf`) |
 | `database/users.ts` | monday-to-Supabase user identity bridge (`findOrCreateUserByMondayId`) |
@@ -39,6 +40,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `utils.ts` | Barrel: re-exports `./time` and `./permissions` |
 | `monday-browser-sdk.ts` | Lazily-constructed, memoized browser-only monday embed SDK singleton (`getMondaySdk`) — defers `mondaySdk()` construction past module load so Next.js SSR never builds the deprecated server SDK |
 | `version.ts` | `APP_VERSION` from `package.json` (build-time constant) |
+
+`api-client/index.ts` is the first `lib/` module that imports from `stores/`; it is client-only. Keep its tested factory in `client.ts` free of stores, React, Supabase, and Redis.
 
 ## Critical invariants
 

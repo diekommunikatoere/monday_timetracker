@@ -120,14 +120,14 @@ Principles: **queue what's stale, never what changed** (an entry means "recomput
 
 ## Client state (Zustand, not hooks)
 
-State lives in `stores/*.ts` — Zustand stores that **replaced** an older top-level `hooks/` directory (now deleted; per-feature hooks that survive live co-located under `components/.../hooks/`). Stores don't auto-fetch; trigger fetches from `useEffect`. Each fetching store pulls the token via `useMondayStore.getState().sessionToken`. See [stores/CLAUDE.md](stores/CLAUDE.md) for the full per-store reference.
+State lives in `stores/*.ts` — Zustand stores that **replaced** an older top-level `hooks/` directory (now deleted; per-feature hooks that survive live co-located under `components/.../hooks/`). Stores don't auto-fetch; trigger fetches from `useEffect`. Shared browser HTTP uses `api` in `lib/api-client/`, which reads `useMondayStore.getState().sessionToken` and attaches the Bearer token; the remaining time-entry UI requests move to the commands module in phase 05. See [stores/CLAUDE.md](stores/CLAUDE.md) for the full per-store reference.
 
-- `mondayStore` — boots the monday SDK: fetches context + `me` + session token in parallel, calls `/api/auth/monday-user`, populates `userStore`. Entry point for the whole app.
+- `mondayStore` — boots the monday SDK: fetches context + session token in parallel, calls `/api/auth/monday-user`, populates `userStore`. Entry point for the whole app.
 - `userStore` — monday user + Supabase profile + theme (theme persisted to localStorage **and** the DB via `/api/user/theme`) + `dashboardViewMode` (table/calendar).
 - `timerStore` — active timer state (`entryId`, elapsed time, status, in-progress comment). Pure state container; no API calls live here (that's `components/timer/hooks/useTimer.ts`). There is no separate draft store — in the 2-table model a parked/draft timer is just a `time_entry`, and the comment is auto-saved via `PATCH /api/timer/comment`.
 - `timeEntriesStore` / `itemTimeEntriesStore` — entry lists (global vs per-item).
 - `abrechnungStore` / `auswertungStore` — the two analytics dashboards (budget reconciliation / per-user weekly utilization, see App surfaces below).
-- `appStore`, `modalStore` — UI state.
+- `modalStore` — UI state.
 
 Persisted stores use `skipHydration: true` + the `useHydration()` helper in [lib/store-utils.ts](lib/store-utils.ts) to avoid SSR hydration mismatches; `components/providers/StoreProvider.tsx` (in the root layout) drives rehydration.
 

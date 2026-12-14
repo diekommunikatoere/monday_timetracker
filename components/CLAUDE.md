@@ -40,7 +40,7 @@ Time-entry tables are data-driven. The presentational [shared/time-entries/TimeE
 
 ## State, data, and side effects
 
-- Components **don't fetch** — they read Zustand stores (`@/stores/*`) and the `shared/hooks`. Kick off fetches from `useEffect`. See root CLAUDE.md for the store map.
+- Components route HTTP through `api` from `@/lib/api-client` — stores, the time-entry commands module, and React Query fetchers use the shared client instead of calling `fetch` directly. The remaining time-entry UI requests move to the commands module in phase 05. Kick off store and query fetches from `useEffect` or the query lifecycle. See root CLAUDE.md for the store map.
 - The timer subtree gets its state via React Context (`TimerProvider` exposes the `useTimer` result through `@/contexts/TimerContext`; consume with `useTimerContext`). This is the one place the app uses Context over Zustand for component state.
 - **Permissions**: [useTimeEntryPermissions](shared/hooks/useTimeEntryPermissions.ts) grants edit/delete to the entry owner (`entry.user_id === currentUserId`, the internal Supabase id) **or** to users with `time_entries.manage_others` (via [useHasPermission](shared/hooks/useHasPermission.ts); monday admins implicitly); bulk-select stays owner-only. This only drives the UI — API routes re-check. Privileged users also get a [UserSelect](shared/UserSelect.tsx) in `ItemManualEntryModal` / `EditTimeEntryModal` (fed by `useAssignableUsers`).
 - **Toasts**: `useToast().showToast(message, type?, duration?, action?)` from [ToastProvider](providers/ToastProvider.tsx); types map to Mantine notification colors.
