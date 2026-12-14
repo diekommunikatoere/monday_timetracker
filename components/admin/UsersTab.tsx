@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Icon, Input } from "@/components";
+import { api } from "@/lib/api-client";
 import { useMondayStore } from "@/stores/mondayStore";
 
 /**
@@ -51,23 +52,13 @@ export function UsersTab() {
 	const [search, setSearch] = useState("");
 	const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
 
-	const authHeaders = useMemo(
-		() => ({
-			"Content-Type": "application/json",
-			Authorization: `Bearer ${sessionToken}`,
-		}),
-		[sessionToken],
-	);
-
 	useEffect(() => {
 		if (!sessionToken) return;
 		let cancelled = false;
 
 		(async () => {
 			try {
-				const response = await fetch("/api/admin/users", { headers: authHeaders });
-				if (!response.ok) throw new Error();
-				const data = await response.json();
+				const data = await api.get<{ users?: AdminUserProfile[] }>("/api/admin/users");
 				if (!cancelled) setUsers(data.users ?? []);
 			} catch {
 				if (!cancelled) {
@@ -85,7 +76,7 @@ export function UsersTab() {
 		return () => {
 			cancelled = true;
 		};
-	}, [sessionToken, authHeaders]);
+	}, [sessionToken]);
 
 	const toggleActive = useCallback(
 		async (user: AdminUserProfile, nextActive: boolean) => {
@@ -93,15 +84,7 @@ export function UsersTab() {
 			setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, is_active: nextActive } : u)));
 
 			try {
-				const response = await fetch(`/api/admin/users/${user.id}`, {
-					method: "PATCH",
-					headers: authHeaders,
-					body: JSON.stringify({ is_active: nextActive }),
-				});
-
-				if (!response.ok) throw new Error();
-
-				const { user: updated } = await response.json();
+				const { user: updated } = await api.patch<{ user: AdminUserProfile }>(`/api/admin/users/${user.id}`, { is_active: nextActive });
 				setUsers((prev) => prev.map((u) => (u.id === user.id ? updated : u)));
 				void queryClient.invalidateQueries({ queryKey: ["assignable-users"] });
 				void queryClient.invalidateQueries({ queryKey: ["admin-all-users"] });
@@ -120,7 +103,7 @@ export function UsersTab() {
 				});
 			}
 		},
-		[authHeaders, queryClient],
+		[queryClient],
 	);
 
 	const filteredUsers = useMemo(() => {

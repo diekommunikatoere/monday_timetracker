@@ -14,6 +14,7 @@ import { PermissionsTab } from "@/components/admin/PermissionsTab";
 import { SentinelTab } from "@/components/admin/SentinelTab";
 import { UsersTab } from "@/components/admin/UsersTab";
 import { Logo } from "@/components/shared/Logo";
+import { api, errorMessage } from "@/lib/api-client";
 import { canAccessRoute } from "@/lib/permissions";
 import { useMondayStore } from "@/stores/mondayStore";
 import { useUserStore } from "@/stores/userStore";
@@ -262,21 +263,11 @@ function AdminPageContent() {
 		if (!sessionToken) return;
 
 		try {
-			const response = await fetch("/api/admin/roles", {
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Rollen konnten nicht geladen werden");
-			}
-
+			const data = await api.get<{ roles?: Role[] }>("/api/admin/roles");
 			setRoles(data.roles || []);
 		} catch (err) {
 			console.error("Error fetching roles:", err);
-			setError(err instanceof Error ? err.message : "Rollen konnten nicht geladen werden");
+			setError(errorMessage(err, "Rollen konnten nicht geladen werden"));
 		}
 	}, [sessionToken]);
 
@@ -285,21 +276,11 @@ function AdminPageContent() {
 		if (!sessionToken) return;
 
 		try {
-			const response = await fetch("/api/admin/boards", {
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Board-Konfigurationen konnten nicht geladen werden");
-			}
-
+			const data = await api.get<{ boards?: any[] }>("/api/admin/boards");
 			setAllBoardConfigs(data.boards || []);
 		} catch (err) {
 			console.error("Error fetching boards:", err);
-			setError(err instanceof Error ? err.message : "Board-Konfigurationen konnten nicht geladen werden");
+			setError(errorMessage(err, "Board-Konfigurationen konnten nicht geladen werden"));
 		}
 	}, [sessionToken]);
 
@@ -309,22 +290,12 @@ function AdminPageContent() {
 
 		setPickerLoading(true);
 		try {
-			const response = await fetch("/api/admin/monday/boards", {
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Monday-Boards konnten nicht geladen werden");
-			}
-
+			const data = await api.get<{ groups?: WorkspaceBoardGroup[] }>("/api/admin/monday/boards");
 			setPickerGroups(data.groups || []);
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Monday-Boards konnten nicht geladen werden",
+				message: errorMessage(err, "Monday-Boards konnten nicht geladen werden"),
 				color: "red",
 			});
 		} finally {
@@ -410,22 +381,9 @@ function AdminPageContent() {
 			if (!sessionToken) return;
 			setSavingBoards(true);
 			try {
-				const response = await fetch("/api/admin/boards/display", {
-					method: "PUT",
-					headers: {
-						"Content-Type": "application/json",
-						Authorization: `Bearer ${sessionToken}`,
-					},
-					body: JSON.stringify({
-						boards: list.map((b) => ({ board_id: b.board_id, board_name: b.board_name, workspace_id: b.workspace_id })),
-					}),
+				await api.put("/api/admin/boards/display", {
+					boards: list.map((b) => ({ board_id: b.board_id, board_name: b.board_name, workspace_id: b.workspace_id })),
 				});
-
-				const data = await response.json();
-
-				if (!response.ok) {
-					throw new Error(data.error || "Board-Auswahl konnte nicht gespeichert werden");
-				}
 
 				notifications.show({
 					title: "Gespeichert",
@@ -435,7 +393,7 @@ function AdminPageContent() {
 			} catch (err) {
 				notifications.show({
 					title: "Fehler",
-					message: err instanceof Error ? err.message : "Board-Auswahl konnte nicht gespeichert werden",
+					message: errorMessage(err, "Board-Auswahl konnte nicht gespeichert werden"),
 					color: "red",
 				});
 			} finally {
@@ -615,20 +573,12 @@ function AdminPageContent() {
 			if (!sessionToken || !boardId) return;
 			setBudgetBoardColumnsLoading(true);
 			try {
-				const response = await fetch(`/api/boards/${boardId}/columns`, {
-					headers: { Authorization: `Bearer ${sessionToken}` },
-				});
-				const data = await response.json();
-
-				if (!response.ok) {
-					throw new Error(data.error || "Spalten konnten nicht geladen werden");
-				}
-
+				const data = await api.get<{ columns?: BudgetColumnOption[] }>(`/api/boards/${boardId}/columns`);
 				setBudgetBoardColumns(data.columns || []);
 			} catch (err) {
 				notifications.show({
 					title: "Fehler",
-					message: err instanceof Error ? err.message : "Spalten konnten nicht geladen werden",
+					message: errorMessage(err, "Spalten konnten nicht geladen werden"),
 					color: "red",
 				});
 				setBudgetBoardColumns([]);
@@ -713,32 +663,19 @@ function AdminPageContent() {
 
 		setSavingBudgetBoard(true);
 		try {
-			const response = await fetch(`/api/admin/boards/${budgetBoardForm.board_id}/budget-config`, {
-				method: "PATCH",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify({
-					board_name: budgetBoardForm.board_name,
-					workspace_id: budgetBoardForm.workspace_id,
-					budget_board_status: budgetBoardForm.budget_board_status,
-					label: budgetBoardForm.budget_board_status === "archived" ? budgetBoardForm.label : null,
-					job_relation_column_id: budgetBoardForm.job_relation_column_id,
-					third_party_relation_column_id: budgetBoardForm.third_party_relation_column_id || undefined,
-					agency_cost_column_id: budgetBoardForm.agency_cost_column_id,
-					third_party_cost_column_id: budgetBoardForm.third_party_cost_column_id || undefined,
-					agency_budget_column_id: budgetBoardForm.agency_budget_column_id,
-					third_party_budget_column_id: budgetBoardForm.third_party_budget_column_id || undefined,
-					status_column_id: budgetBoardForm.status_column_id,
-				}),
+			await api.patch(`/api/admin/boards/${budgetBoardForm.board_id}/budget-config`, {
+				board_name: budgetBoardForm.board_name,
+				workspace_id: budgetBoardForm.workspace_id,
+				budget_board_status: budgetBoardForm.budget_board_status,
+				label: budgetBoardForm.budget_board_status === "archived" ? budgetBoardForm.label : null,
+				job_relation_column_id: budgetBoardForm.job_relation_column_id,
+				third_party_relation_column_id: budgetBoardForm.third_party_relation_column_id || undefined,
+				agency_cost_column_id: budgetBoardForm.agency_cost_column_id,
+				third_party_cost_column_id: budgetBoardForm.third_party_cost_column_id || undefined,
+				agency_budget_column_id: budgetBoardForm.agency_budget_column_id,
+				third_party_budget_column_id: budgetBoardForm.third_party_budget_column_id || undefined,
+				status_column_id: budgetBoardForm.status_column_id,
 			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Budget-Board konnte nicht gespeichert werden");
-			}
 
 			notifications.show({
 				title: "Erfolg",
@@ -751,7 +688,7 @@ function AdminPageContent() {
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Budget-Board konnte nicht gespeichert werden",
+				message: errorMessage(err, "Budget-Board konnte nicht gespeichert werden"),
 				color: "red",
 			});
 		} finally {
@@ -765,23 +702,14 @@ function AdminPageContent() {
 		}
 
 		try {
-			const response = await fetch(`/api/admin/boards?boardId=${board.board_id}`, {
-				method: "DELETE",
-				headers: { Authorization: `Bearer ${sessionToken}` },
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Budget-Board konnte nicht entfernt werden");
-			}
+			await api.delete(`/api/admin/boards?boardId=${board.board_id}`);
 
 			notifications.show({ title: "Erfolg", message: "Budget-Board entfernt", color: "green" });
 			fetchBoards();
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Budget-Board konnte nicht entfernt werden",
+				message: errorMessage(err, "Budget-Board konnte nicht entfernt werden"),
 				color: "red",
 			});
 		}
@@ -828,24 +756,11 @@ function AdminPageContent() {
 
 		setSavingJobBoard(true);
 		try {
-			const response = await fetch(`/api/admin/boards/${jobBoardForm.board_id}/job-status-config`, {
-				method: "PATCH",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify({
-					board_name: jobBoardForm.board_name,
-					workspace_id: jobBoardForm.workspace_id,
-					status_column_id: jobBoardForm.status_column_id,
-				}),
+			await api.patch(`/api/admin/boards/${jobBoardForm.board_id}/job-status-config`, {
+				board_name: jobBoardForm.board_name,
+				workspace_id: jobBoardForm.workspace_id,
+				status_column_id: jobBoardForm.status_column_id,
 			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Job-Board konnte nicht gespeichert werden");
-			}
 
 			notifications.show({
 				title: "Erfolg",
@@ -858,7 +773,7 @@ function AdminPageContent() {
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Job-Board konnte nicht gespeichert werden",
+				message: errorMessage(err, "Job-Board konnte nicht gespeichert werden"),
 				color: "red",
 			});
 		} finally {
@@ -872,23 +787,14 @@ function AdminPageContent() {
 		}
 
 		try {
-			const response = await fetch(`/api/admin/boards/${board.board_id}/job-status-config`, {
-				method: "DELETE",
-				headers: { Authorization: `Bearer ${sessionToken}` },
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Status-Zuordnung konnte nicht entfernt werden");
-			}
+			await api.delete(`/api/admin/boards/${board.board_id}/job-status-config`);
 
 			notifications.show({ title: "Erfolg", message: "Status-Zuordnung entfernt", color: "green" });
 			fetchBoards();
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Status-Zuordnung konnte nicht entfernt werden",
+				message: errorMessage(err, "Status-Zuordnung konnte nicht entfernt werden"),
 				color: "red",
 			});
 		}
@@ -938,25 +844,12 @@ function AdminPageContent() {
 
 		setSavingThirdPartyBoard(true);
 		try {
-			const response = await fetch(`/api/admin/boards/${thirdPartyBoardForm.board_id}/third-party-board-config`, {
-				method: "PATCH",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify({
-					board_name: thirdPartyBoardForm.board_name,
-					workspace_id: thirdPartyBoardForm.workspace_id,
-					third_party_status_column_id: thirdPartyBoardForm.third_party_status_column_id,
-					third_party_item_cost_column_id: thirdPartyBoardForm.third_party_item_cost_column_id,
-				}),
+			await api.patch(`/api/admin/boards/${thirdPartyBoardForm.board_id}/third-party-board-config`, {
+				board_name: thirdPartyBoardForm.board_name,
+				workspace_id: thirdPartyBoardForm.workspace_id,
+				third_party_status_column_id: thirdPartyBoardForm.third_party_status_column_id,
+				third_party_item_cost_column_id: thirdPartyBoardForm.third_party_item_cost_column_id,
 			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Fremdkosten-Board konnte nicht gespeichert werden");
-			}
 
 			notifications.show({
 				title: "Erfolg",
@@ -969,7 +862,7 @@ function AdminPageContent() {
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Fremdkosten-Board konnte nicht gespeichert werden",
+				message: errorMessage(err, "Fremdkosten-Board konnte nicht gespeichert werden"),
 				color: "red",
 			});
 		} finally {
@@ -983,23 +876,14 @@ function AdminPageContent() {
 		}
 
 		try {
-			const response = await fetch(`/api/admin/boards/${board.board_id}/third-party-board-config`, {
-				method: "DELETE",
-				headers: { Authorization: `Bearer ${sessionToken}` },
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Status-Zuordnung konnte nicht entfernt werden");
-			}
+			await api.delete(`/api/admin/boards/${board.board_id}/third-party-board-config`);
 
 			notifications.show({ title: "Erfolg", message: "Status-Zuordnung entfernt", color: "green" });
 			fetchBoards();
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Status-Zuordnung konnte nicht entfernt werden",
+				message: errorMessage(err, "Status-Zuordnung konnte nicht entfernt werden"),
 				color: "red",
 			});
 		}
@@ -1044,20 +928,8 @@ function AdminPageContent() {
 			const method = editingRole ? "PATCH" : "POST";
 			const body = editingRole ? { id: editingRole.id, ...roleForm } : roleForm;
 
-			const response = await fetch("/api/admin/roles", {
-				method,
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify(body),
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Rolle konnte nicht gespeichert werden");
-			}
+			if (method === "PATCH") await api.patch("/api/admin/roles", body);
+			else await api.post("/api/admin/roles", body);
 
 			notifications.show({
 				title: "Erfolg",
@@ -1070,7 +942,7 @@ function AdminPageContent() {
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Rolle konnte nicht gespeichert werden",
+				message: errorMessage(err, "Rolle konnte nicht gespeichert werden"),
 				color: "red",
 			});
 		} finally {
@@ -1084,18 +956,7 @@ function AdminPageContent() {
 		}
 
 		try {
-			const response = await fetch(`/api/admin/roles?id=${role.id}`, {
-				method: "DELETE",
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Rolle konnte nicht deaktiviert werden");
-			}
+			await api.delete(`/api/admin/roles?id=${role.id}`);
 
 			notifications.show({
 				title: "Erfolg",
@@ -1107,7 +968,7 @@ function AdminPageContent() {
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Rolle konnte nicht deaktiviert werden",
+				message: errorMessage(err, "Rolle konnte nicht deaktiviert werden"),
 				color: "red",
 			});
 		}

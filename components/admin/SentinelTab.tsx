@@ -4,8 +4,9 @@
 import { Alert, Button, Divider, Loader, NumberInput, Switch } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
+import { ApiError, api, errorMessage } from "@/lib/api-client";
 import { useMondayStore } from "@/stores/mondayStore";
 
 import styles from "@/components/styles/admin/SentinelTab.module.css";
@@ -45,15 +46,17 @@ function describeCycle(cycle: CycleResult | null): string | null {
  */
 export function SentinelTab() {
 	const sessionToken = useMondayStore((state) => state.sessionToken);
-	const authHeaders = useMemo(() => ({ "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` }), [sessionToken]);
 	const queryClient = useQueryClient();
 
 	const { data, isLoading } = useQuery({
 		queryKey: QUERY_KEY,
 		queryFn: async (): Promise<SentinelResponse> => {
-			const response = await fetch("/api/admin/sentinel", { headers: authHeaders });
-			if (!response.ok) throw new Error("Sentinel-Status konnte nicht geladen werden");
-			return response.json();
+			try {
+				return await api.get<SentinelResponse>("/api/admin/sentinel");
+			} catch (err) {
+				if (err instanceof ApiError) throw new Error("Sentinel-Status konnte nicht geladen werden");
+				throw err;
+			}
 		},
 		enabled: !!sessionToken,
 		refetchInterval: 5000,
@@ -72,8 +75,7 @@ export function SentinelTab() {
 
 	const patch = async (body: Partial<SentinelSettings>): Promise<boolean> => {
 		try {
-			const response = await fetch("/api/admin/sentinel", { method: "PATCH", headers: authHeaders, body: JSON.stringify(body) });
-			if (!response.ok) throw new Error();
+			await api.patch("/api/admin/sentinel", body);
 			return true;
 		} catch {
 			fail("Einstellungen konnten nicht gespeichert werden.");
@@ -100,13 +102,12 @@ export function SentinelTab() {
 	const runNow = async () => {
 		setRunning(true);
 		try {
-			const response = await fetch("/api/admin/sentinel", { method: "POST", headers: authHeaders });
-			if (response.status === 409) {
-				notifications.show({ color: "blue", title: "Hinweis", message: (await response.json().catch(() => null))?.error ?? "Durchlauf läuft bereits" });
-			} else if (!response.ok) {
-				throw new Error();
+			await api.post("/api/admin/sentinel");
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 409) {
+				notifications.show({ color: "blue", title: "Hinweis", message: errorMessage(err, "Durchlauf läuft bereits") });
+				return;
 			}
-		} catch {
 			fail("Durchlauf konnte nicht gestartet werden.");
 		} finally {
 			setRunning(false);
