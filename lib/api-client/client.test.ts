@@ -6,12 +6,20 @@ describe("createApiClient", () => {
 	it("does not send a request without a session", async () => {
 		const fetch = vi.fn<typeof globalThis.fetch>();
 		const api = createApiClient({ getToken: () => null, fetch });
+		let error: unknown;
 
-		await expect(api.get("/api/example")).rejects.toMatchObject({
+		try {
+			await api.get("/api/example");
+		} catch (err) {
+			error = err;
+		}
+
+		expect(error).toMatchObject({
 			status: 401,
 			message: "Keine Sitzung",
 			body: { error: "Keine Sitzung" },
 		});
+		expect(errorMessage(error, "x")).toBe("Keine Sitzung");
 		expect(fetch).not.toHaveBeenCalled();
 	});
 
@@ -39,6 +47,17 @@ describe("createApiClient", () => {
 				headers: { Authorization: "Bearer session-token" },
 			}),
 		);
+	});
+
+	it("uses the requested HTTP method for PUT, PATCH, and DELETE", async () => {
+		const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response("{}", { status: 200 }));
+		const api = createApiClient({ getToken: () => "session-token", fetch });
+
+		await api.put("/api/example", { value: 1 });
+		await api.patch("/api/example", { value: 2 });
+		await api.delete("/api/example");
+
+		expect(fetch.mock.calls.map(([, options]) => options?.method)).toEqual(["PUT", "PATCH", "DELETE"]);
 	});
 
 	it("parses successful JSON and returns an empty object for a non-JSON success body", async () => {
