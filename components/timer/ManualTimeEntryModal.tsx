@@ -57,6 +57,8 @@ export function ManualTimeEntryModal({ show, onClose, prefill }: ManualTimeEntry
 	const [selectedTask, setSelectedTask] = useState<TaskSelection | null>(null);
 	const [isSaving, setIsSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	// The time-window error shows only once the user tries to save (button or shortcut).
+	const [saveAttempted, setSaveAttempted] = useState(false);
 	const [asDraft, setAsDraft] = useState(false);
 	const [selectedRoleId, setSelectedRoleId] = useState<string>("");
 
@@ -83,12 +85,15 @@ export function ManualTimeEntryModal({ show, onClose, prefill }: ManualTimeEntry
 			setAsDraft(prefill?.asDraft ?? false);
 			setSelectedRoleId(prefill?.roleId ?? "");
 			setError(null);
+			setSaveAttempted(false);
 		}
 	}, [show, prefill]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const commands = useTimeEntryCommands();
 
 	const handleSave = async () => {
+		setSaveAttempted(true);
+		if (timeError) return; // shown on its field
 		if (!userProfile?.id) {
 			setError("Bitte wähle eine Aufgabe und Rolle aus");
 			return;
@@ -110,7 +115,10 @@ export function ManualTimeEntryModal({ show, onClose, prefill }: ManualTimeEntry
 	const { shortcutProps, confirmDialog, confirming } = useSaveShortcut({
 		onSave: handleSave,
 		blockedReason: saveBlockedReason({ form: values, task: selectedTask, roleId: selectedRoleId }, asDraft),
-		onBlocked: setError,
+		onBlocked: (reason) => {
+			setSaveAttempted(true);
+			if (!timeError) setError(reason);
+		},
 		disabled: isSaving,
 	});
 
@@ -121,7 +129,7 @@ export function ManualTimeEntryModal({ show, onClose, prefill }: ManualTimeEntry
 					{error && <Text c="red">{error}</Text>}
 
 					<TimeEntryFormFields
-						timeError={timeError}
+						timeError={saveAttempted ? timeError : undefined}
 						date={values.date}
 						onDateChange={handlers.setDate}
 						duration={values.duration}
@@ -173,7 +181,7 @@ export function ManualTimeEntryModal({ show, onClose, prefill }: ManualTimeEntry
 							<Button variant="outline" onClick={onClose}>
 								Abbrechen
 							</Button>
-							<Button onClick={handleSave} disabled={(!asDraft && !hasAssignment(selectedTask, selectedRoleId)) || Boolean(timeError) || isSaving} loading={isSaving}>
+							<Button onClick={handleSave} disabled={(!asDraft && !hasAssignment(selectedTask, selectedRoleId)) || isSaving} loading={isSaving}>
 								Speichern
 							</Button>
 						</Group>

@@ -74,6 +74,8 @@ export function ItemManualEntryModal({ show, onClose, itemId, boardId, itemName,
 	const timeError = validateTimeWindow(values);
 	const [isSaving, setIsSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	// The time-window error shows only once the user tries to save (button or shortcut).
+	const [saveAttempted, setSaveAttempted] = useState(false);
 	const [selectedRoleId, setSelectedRoleId] = useState<string>(roleId);
 	const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
@@ -101,6 +103,7 @@ export function ItemManualEntryModal({ show, onClose, itemId, boardId, itemName,
 			const now = getCurrentTimeString();
 			handlers.reset({ date: new Date(), duration: "00:00", startTime: now, endTime: now, comment: "" }, "end", false);
 			setError(null);
+			setSaveAttempted(false);
 			setSelectedUserId(userProfile?.id ?? null);
 		}
 	}, [show]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -113,6 +116,8 @@ export function ItemManualEntryModal({ show, onClose, itemId, boardId, itemName,
 	const task = { itemId, boardId, itemName, boardName, parentItemId, parentItemName };
 
 	const handleSave = async () => {
+		setSaveAttempted(true);
+		if (timeError) return; // shown on its field
 		if (!targetUserId) {
 			setError("Bitte wähle einen Benutzer aus");
 			return;
@@ -134,7 +139,10 @@ export function ItemManualEntryModal({ show, onClose, itemId, boardId, itemName,
 	const { shortcutProps, confirmDialog, confirming } = useSaveShortcut({
 		onSave: handleSave,
 		blockedReason: saveBlockedReason({ form: values, task, roleId: selectedRoleId }, false),
-		onBlocked: setError,
+		onBlocked: (reason) => {
+			setSaveAttempted(true);
+			if (!timeError) setError(reason);
+		},
 		disabled: isSaving,
 	});
 
@@ -154,7 +162,7 @@ export function ItemManualEntryModal({ show, onClose, itemId, boardId, itemName,
 					</Flex>
 
 					<TimeEntryFormFields
-						timeError={timeError}
+						timeError={saveAttempted ? timeError : undefined}
 						userSelector={{
 							show: canManageOthers,
 							node: (
@@ -212,7 +220,7 @@ export function ItemManualEntryModal({ show, onClose, itemId, boardId, itemName,
 						<Button variant="outline" onClick={onClose}>
 							Abbrechen
 						</Button>
-						<Button onClick={handleSave} disabled={Boolean(timeError)} loading={isSaving}>
+						<Button onClick={handleSave} loading={isSaving}>
 							Speichern
 						</Button>
 					</Group>

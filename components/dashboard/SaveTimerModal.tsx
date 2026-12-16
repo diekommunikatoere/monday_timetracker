@@ -89,6 +89,8 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 	const selectedTask = taskChange ?? initialData?.taskSelection;
 	const [isSaving, setIsSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	// The time-window error shows only once the user tries to save (button or shortcut).
+	const [saveAttempted, setSaveAttempted] = useState(false);
 	const [asDraft, setAsDraft] = useState(false);
 	const [selectedRoleId, setSelectedRoleId] = useState<string>("");
 
@@ -137,6 +139,7 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 	useEffect(() => {
 		if (!show) return;
 		setError(null);
+		setSaveAttempted(false);
 		setAsDraft(false);
 		setTaskChange(undefined);
 
@@ -172,6 +175,8 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 	const handleSave = async () => {
 		const activeEntryId = initialData?.entryId || entryId;
 		if (isReadOnly) return;
+		setSaveAttempted(true);
+		if (timeError) return; // shown on its field
 		if (!activeEntryId || !userProfile?.id) {
 			setError("Bitte wähle eine Aufgabe und Rolle aus");
 			return;
@@ -200,7 +205,10 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 	const { shortcutProps, confirmDialog, confirming } = useSaveShortcut({
 		onSave: handleSave,
 		blockedReason: saveBlockedReason({ form: values, task: selectedTask, roleId: selectedRoleId }, asDraft),
-		onBlocked: setError,
+		onBlocked: (reason) => {
+			setSaveAttempted(true);
+			if (!timeError) setError(reason);
+		},
 		disabled: isReadOnly || isSaving,
 	});
 
@@ -221,7 +229,7 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 					{error && <Text c="dki-error">{error}</Text>}
 
 					<TimeEntryFormFields
-						timeError={timeError}
+						timeError={saveAttempted ? timeError : undefined}
 						readOnly={isReadOnly}
 						date={values.date}
 						onDateChange={handlers.setDate}
@@ -281,7 +289,7 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 								<Button variant="outline" onClick={onClose}>
 									Abbrechen
 								</Button>
-								<Button onClick={handleSave} disabled={(!asDraft && !hasAssignment(selectedTask, selectedRoleId)) || Boolean(timeError) || isSaving} loading={isSaving}>
+								<Button onClick={handleSave} disabled={(!asDraft && !hasAssignment(selectedTask, selectedRoleId)) || isSaving} loading={isSaving}>
 									{isSaving ? "Speichern..." : "Speichern"}
 								</Button>
 							</Group>

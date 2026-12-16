@@ -62,6 +62,8 @@ interface EditDraftEntryModalProps {
 export default function EditDraftEntryModal({ show, onClose, entry }: EditDraftEntryModalProps) {
 	const [isSaving, setIsSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	// The time-window error shows only once the user tries to save (button or shortcut).
+	const [saveAttempted, setSaveAttempted] = useState(false);
 	const [selectedRoleId, setSelectedRoleId] = useState<string>("");
 
 	const { values, anchor, durationLocked, handlers } = useTimeEntryForm({ initialAnchor: "none" });
@@ -75,6 +77,7 @@ export default function EditDraftEntryModal({ show, onClose, entry }: EditDraftE
 			handlers.reset(entryFormValues(entry), "none", false);
 			setSelectedRoleId(entry.role_id || "");
 			setError(null);
+			setSaveAttempted(false);
 		}
 	}, [show, entry?.id]); // Only re-run when modal opens or entry ID changes
 
@@ -92,6 +95,8 @@ export default function EditDraftEntryModal({ show, onClose, entry }: EditDraftE
 
 	const handleSave = async () => {
 		if (isReadOnly) return;
+		setSaveAttempted(true);
+		if (timeError) return; // shown on its field
 		setIsSaving(true);
 		setError(null);
 		try {
@@ -109,7 +114,10 @@ export default function EditDraftEntryModal({ show, onClose, entry }: EditDraftE
 	const { shortcutProps, confirmDialog, confirming } = useSaveShortcut({
 		onSave: handleSave,
 		blockedReason: saveBlockedReason({ form: values, roleId: selectedRoleId }, true, entryFormValues(entry)),
-		onBlocked: setError,
+		onBlocked: (reason) => {
+			setSaveAttempted(true);
+			if (!timeError) setError(reason);
+		},
 		disabled: isReadOnly || isSaving,
 	});
 
@@ -130,7 +138,7 @@ export default function EditDraftEntryModal({ show, onClose, entry }: EditDraftE
 					{error && <Text c="red">{error}</Text>}
 
 					<TimeEntryFormFields
-						timeError={timeError}
+						timeError={saveAttempted ? timeError : undefined}
 						readOnly={isReadOnly}
 						date={values.date}
 						onDateChange={handlers.setDate}
@@ -182,7 +190,7 @@ export default function EditDraftEntryModal({ show, onClose, entry }: EditDraftE
 								<Button variant="outline" onClick={onClose}>
 									Abbrechen
 								</Button>
-								<Button onClick={handleSave} disabled={Boolean(timeError) || isSaving} loading={isSaving}>
+								<Button onClick={handleSave} disabled={isSaving} loading={isSaving}>
 									Aktualisieren
 								</Button>
 							</>

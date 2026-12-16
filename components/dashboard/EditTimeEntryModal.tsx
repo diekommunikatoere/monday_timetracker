@@ -68,6 +68,8 @@ export default function EditTimeEntryModal({ show, onClose, entry }: EditTimeEnt
 	const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 	const [isSaving, setIsSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	// The time-window error shows only once the user tries to save (button or shortcut).
+	const [saveAttempted, setSaveAttempted] = useState(false);
 
 	const { values, anchor, durationLocked, handlers } = useTimeEntryForm({ initialAnchor: "none" });
 	// A legacy overnight entry stays valid while its date and times are unchanged.
@@ -96,6 +98,7 @@ export default function EditTimeEntryModal({ show, onClose, entry }: EditTimeEnt
 			setSelectedRoleId(entry.role_id || "");
 			setSelectedUserId(entry.user_id);
 			setError(null);
+			setSaveAttempted(false);
 		}
 	}, [show, entry?.id]); // Only re-run when modal opens or entry ID changes
 
@@ -123,6 +126,8 @@ export default function EditTimeEntryModal({ show, onClose, entry }: EditTimeEnt
 
 	const handleSave = async () => {
 		if (isReadOnly) return;
+		setSaveAttempted(true);
+		if (timeError) return; // shown on its field
 		setIsSaving(true);
 		setError(null);
 		try {
@@ -140,7 +145,10 @@ export default function EditTimeEntryModal({ show, onClose, entry }: EditTimeEnt
 	const { shortcutProps, confirmDialog, confirming } = useSaveShortcut({
 		onSave: handleSave,
 		blockedReason: saveBlockedReason({ form: values, task: selectedTask, roleId: selectedRoleId }, false, entryFormValues(entry)),
-		onBlocked: setError,
+		onBlocked: (reason) => {
+			setSaveAttempted(true);
+			if (!timeError) setError(reason);
+		},
 		disabled: isReadOnly || isSaving,
 	});
 
@@ -161,7 +169,7 @@ export default function EditTimeEntryModal({ show, onClose, entry }: EditTimeEnt
 					{error && <Text c="red">{error}</Text>}
 
 					<TimeEntryFormFields
-						timeError={timeError}
+						timeError={saveAttempted ? timeError : undefined}
 						readOnly={isReadOnly}
 						date={values.date}
 						onDateChange={handlers.setDate}
@@ -263,7 +271,7 @@ export default function EditTimeEntryModal({ show, onClose, entry }: EditTimeEnt
 								<Button variant="outline" onClick={onClose}>
 									Abbrechen
 								</Button>
-								<Button onClick={handleSave} disabled={!hasAssignment(selectedTask, selectedRoleId) || Boolean(timeError) || isSaving} loading={isSaving}>
+								<Button onClick={handleSave} disabled={!hasAssignment(selectedTask, selectedRoleId) || isSaving} loading={isSaving}>
 									Aktualisieren
 								</Button>
 							</>
