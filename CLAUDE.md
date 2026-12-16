@@ -19,13 +19,14 @@ npm run start        # production server
 npm run lint         # oxlint (npm run lint:fix to auto-fix)
 npm run fmt          # oxfmt (npm run fmt:check for CI-style check-only)
 npm test             # vitest run (unit tests in node environment; npm run test:watch for watch mode)
+npm run test-storybook  # vitest run --project storybook (every story's render + play function + a11y, headless Chromium via Playwright)
 npm run expose      # mapps tunnel:create -p 8301  (monday Apps CLI tunnel for live widget testing)
 npm run db:migrate  # supabase db push  (apply migrations to the linked Supabase project)
 npm run db:migrate-remote  # supabase db push --remote
 npm run storybook   # storybook dev -p 6006  (local UI workshop; build-storybook for static compile check)
 ```
 
-Linting/formatting migrated from ESLint/Prettier to oxc (`oxlint` + `oxfmt`, config in `.oxlintrc.json` / `.oxfmtrc.json`); see `.git-blame-ignore-revs` for the repo-wide reformat commit. Unit tests run with Vitest (`npm test`, configured in `vitest.config.ts`, `node` environment) using in-memory adapters and fake `fetch`. Storybook (`@storybook/nextjs-vite`) covers visual/a11y stories under `stories/components/ui/` (excluded from `next build` via `tsconfig.json`). `npm test`, `npm run build`, and `npm run build-storybook` are the test/compile gates. Migrations live in `supabase/migrations/` and are applied with the Supabase CLI (`supabase db push` / `supabase db reset` locally, `supabase migration new <name>` to create).
+Linting/formatting migrated from ESLint/Prettier to oxc (`oxlint` + `oxfmt`, config in `.oxlintrc.json` / `.oxfmtrc.json`); see `.git-blame-ignore-revs` for the repo-wide reformat commit. Vitest runs two projects from `vitest.config.ts`: `unit` (`npm test`, `node` environment, `**/*.test.ts`) using in-memory adapters and fake `fetch`, and `storybook` (`npm run test-storybook`, `@storybook/addon-vitest` in headless Chromium). Storybook (`@storybook/nextjs-vite`) covers visual/a11y stories under `stories/components/` (excluded from `next build` via `tsconfig.json`). `npm test`, `npm run test-storybook`, `npm run build`, and `npm run build-storybook` are the test/compile gates. Keep every `storybook` / `@storybook/*` package on the same version: a skew (e.g. core newer than `@storybook/react`) breaks the preset load and every story test fails with `NoRenderFunctionError`. Migrations live in `supabase/migrations/` and are applied with the Supabase CLI (`supabase db push` / `supabase db reset` locally, `supabase migration new <name>` to create).
 
 > Note: `SETUP.md` and `.github/copilot-instructions.md` describe a local Docker-Compose + local-Supabase workflow and npm scripts (`db:reset`, `redis:gui`, `services:start`, etc.) that **no longer exist** in `package.json`. Treat those docs as historical. `.env.local` points at a **remote** Supabase project and a `REDIS_URL`; there is no `docker-compose.yml`.
 

@@ -8,7 +8,7 @@ const repoRoot = path.resolve(dirname, "..");
 
 const config: StorybookConfig = {
 	stories: ["../stories/**/*.stories.@(ts|tsx)"],
-	addons: ["@storybook/addon-docs", "@storybook/addon-a11y"],
+	addons: ["@storybook/addon-docs", "@storybook/addon-a11y", "@storybook/addon-vitest"],
 	framework: "@storybook/nextjs-vite",
 	staticDirs: ["../public"],
 	viteFinal: async (viteConfig) => {
