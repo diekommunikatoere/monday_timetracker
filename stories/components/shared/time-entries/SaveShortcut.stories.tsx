@@ -1,6 +1,6 @@
 import { Text, TextInput } from "@mantine/core";
 import { useState } from "react";
-import { expect, fn, screen, waitFor } from "storybook/test";
+import { expect, fireEvent, fn, screen, waitFor } from "storybook/test";
 
 import { useSaveShortcut } from "@/components/shared/time-entries/SaveShortcut";
 
@@ -51,6 +51,23 @@ export const SavesOnSecondPress: Story = {
 		await userEvent.keyboard(MOD_ENTER);
 		await expect(args.onSave).toHaveBeenCalledTimes(1);
 		await waitFor(() => expect(screen.queryByRole("dialog", { name: "Speichern bestätigen" })).not.toBeInTheDocument());
+	},
+};
+
+export const HoldingKeysDoesNotConfirm: Story = {
+	play: async ({ canvas, userEvent, args }) => {
+		await userEvent.click(canvas.getByLabelText("Kommentar"));
+		await userEvent.keyboard("{Control>}{Enter}");
+		const confirmButton = await screen.findByRole("button", { name: "Speichern" });
+		await waitFor(() => expect(confirmButton).toHaveFocus());
+		// Still holding the keys: the browser sends auto-repeat keydowns, which are not a second press.
+		fireEvent.keyDown(confirmButton, { key: "Enter", code: "Enter", ctrlKey: true, repeat: true });
+		fireEvent.keyDown(confirmButton, { key: "Enter", code: "Enter", ctrlKey: true, repeat: true });
+		await expect(args.onSave).not.toHaveBeenCalled();
+		await waitFor(() => expect(screen.getByRole("dialog", { name: "Speichern bestätigen" })).toBeVisible());
+		await userEvent.keyboard("{/Control}");
+		await userEvent.keyboard(MOD_ENTER);
+		await expect(args.onSave).toHaveBeenCalledTimes(1);
 	},
 };
 

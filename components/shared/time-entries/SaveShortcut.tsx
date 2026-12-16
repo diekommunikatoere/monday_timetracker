@@ -26,7 +26,8 @@ interface SaveShortcutOptions {
  *
  * The first mod+Enter anywhere in the modal opens a "Speichern bestätigen" dialog, or, when
  * saving is blocked, passes the reason to `onBlocked` and opens nothing. In the dialog a second
- * mod+Enter or "Speichern" calls `onSave`; Esc or "Abbrechen" returns to the form.
+ * mod+Enter or "Speichern" calls `onSave`; Esc or "Abbrechen" returns to the form. Auto-repeat
+ * keydowns are ignored, so holding the keys never confirms: the second press must be a new one.
  *
  * Spread `shortcutProps` on the time-entry `Modal` and render `confirmDialog` as its sibling,
  * never inside it: React events bubble through portals, so a keypress in the dialog would
@@ -56,8 +57,26 @@ export function useSaveShortcut({ onSave, blockedReason, onBlocked, disabled = f
 		if (!disabled) onSave();
 	};
 
+	const requestHotkey = getHotkeyHandler([["mod+Enter", request]]);
+	const confirmHotkey = getHotkeyHandler([["mod+Enter", confirm]]);
+
 	const confirmDialog = (
-		<Modal opened={open} onClose={cancel} title="Speichern bestätigen" size="sm" centered onKeyDown={getHotkeyHandler([["mod+Enter", confirm]])}>
+		<Modal
+			opened={open}
+			onClose={cancel}
+			title="Speichern bestätigen"
+			size="sm"
+			centered
+			onKeyDown={(event) => {
+				if (event.repeat) {
+					// Keys still held from the first press: not a second press. Also stop the
+					// repeated Enter from activating the focused "Speichern" button.
+					if (event.key === "Enter") event.preventDefault();
+					return;
+				}
+				confirmHotkey(event);
+			}}
+		>
 			<Text size="sm">Drücke erneut Strg/⌘ + Enter, um zu speichern.</Text>
 			<Group justify="flex-end" mt="md">
 				<Button variant="outline" onClick={cancel}>
@@ -70,5 +89,9 @@ export function useSaveShortcut({ onSave, blockedReason, onBlocked, disabled = f
 		</Modal>
 	);
 
-	return { shortcutProps: { onKeyDown: getHotkeyHandler([["mod+Enter", request]]) }, confirmDialog, confirming: open };
+	const onKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+		if (!event.repeat) requestHotkey(event);
+	};
+
+	return { shortcutProps: { onKeyDown }, confirmDialog, confirming: open };
 }
