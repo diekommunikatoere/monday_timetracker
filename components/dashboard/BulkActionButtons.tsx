@@ -1,12 +1,11 @@
 // components/dashboard/BulkActionButtons.tsx
 "use client";
 
-import { Card, Flex, Text } from "@mantine/core";
+import { ActionBar, ActionIcon, Button, Card, Flex, Text } from "@mantine/core";
 
 import { Icon } from "@/components";
-import { Button } from "@/components/ui/buttons/Button";
 
-import classes from "@/components/styles/features/time-entries/BulkActions.module.css";
+import classes from "@/components/styles/dashboard/BulkActionButtons.module.css";
 
 /**
  * Props for {@link BulkActionButtons}.
@@ -40,20 +39,16 @@ export default function BulkActionButtons({ selectedIds, onBulkDelete, onClearSe
 	}
 
 	return (
-		<Card className={classes["bulk-action-buttons--container-outer"]} padding="md" withBorder>
-			<Flex direction="column" gap="sm" justify="space-between" align="stretch">
-				<Text size="sm" fw={500} ta="center">
-					{selectedIds.length} {selectedIds.length === 1 ? "Eintrag" : "Einträge"} ausgewählt
-				</Text>
-				<Flex direction={"column"} gap="sm" justify="center" align="stretch">
-					<Button variant="default" onClick={onClearSelection} fullWidth size="sm" leftSection={<Icon name="close" size={18} />}>
-						Abbrechen
-					</Button>
-					<Button variant="warning" onClick={() => onBulkDelete(selectedIds)} fullWidth size="sm" leftSection={<Icon name="delete" size={18} />}>
-						Löschen
-					</Button>
-				</Flex>
-			</Flex>
-		</Card>
+		<ActionBar opened={selectedIds.length > 0} radius="md" withBorder>
+			<Text size="sm" fw={500} ta="center">
+				{selectedIds.length} {selectedIds.length === 1 ? "Eintrag" : "Einträge"} ausgewählt
+			</Text>
+			<Button variant="destructive" onClick={() => onBulkDelete(selectedIds)} size="sm" leftSection={<Icon name="delete" size={18} />}>
+				Löschen
+			</Button>
+			<Button variant="outline" onClick={onClearSelection} size="sm" leftSection={<Icon name="close" size={18} />}>
+				Abbrechen
+			</Button>
+		</ActionBar>
 	);
 }

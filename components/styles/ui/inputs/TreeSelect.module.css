@@ -1,0 +1,55 @@
+/* TreeSelect options, registered in components/ui/theme/theme.ts. The dropdown reuses Select's. */
+.option {
+	border-radius: var(--mantine-radius-sm);
+	padding-block: 0.25rem;
+
+	&[aria-selected="true"] {
+		background-color: var(--theme--card);
+		font-weight: 600;
+
+		&:hover {
+			background-color: var(--theme--accent);
+		}
+	}
+
+	&[data-combobox-selected] {
+		background-color: var(--theme--card);
+		font-weight: 600;
+	}
+
+	&:hover {
+		background-color: var(--theme--accent);
+	}
+
+	svg {
+		fill: var(--theme--primary);
+		opacity: 1;
+	}
+
+	span {
+		border-color: var(--theme--border);
+	}
+
+	span[role="button"] {
+		background-color: var(--theme--secondary);
+		color: var(--theme--secondary-foreground);
+
+		&:hover:not(:disabled):not([data-disabled]) {
+			background-color: color-mix(in srgb, var(--theme--secondary) 88%, var(--theme--foreground));
+		}
+
+		svg path {
+			fill: var(--theme--secondary-foreground);
+		}
+
+		&:disabled,
+		&[data-disabled] {
+			background-color: var(--theme--muted);
+			color: var(--theme--muted-foreground);
+
+			svg path {
+				fill: var(--theme--muted-foreground);
+			}
+		}
+	}
+}

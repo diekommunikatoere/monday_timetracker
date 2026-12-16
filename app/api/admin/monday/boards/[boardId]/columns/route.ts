@@ -1,21 +1,17 @@
 import { ApiClient } from "@mondaydotcomorg/api";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
-import { requireAdmin } from "@/lib/monday-auth";
+import { withCaller } from "@/lib/caller";
 import { createMondayClient } from "@/lib/monday/client";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 /**
  * GET /api/admin/monday/boards/[boardId]/columns
  * Fetch columns for a specific board, using DB cache (monday_column) if available.
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function GET(request: NextRequest, { params }: { params: Promise<{ boardId: string }> }) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
-		const { boardId } = await params;
+export const GET = withCaller(
+	async (_request, _caller, ctx: RouteContext<"/api/admin/monday/boards/[boardId]/columns">) => {
+		const { boardId } = await ctx.params;
 		const token = process.env.MONDAY_API_TOKEN;
 		if (!token) {
 			return NextResponse.json({ error: "MONDAY_API_TOKEN is not set" }, { status: 500 });
@@ -90,8 +86,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 				type: c.type,
 			})),
 		});
-	} catch (error) {
-		console.error("Error in GET /api/admin/monday/boards/[boardId]/columns:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);

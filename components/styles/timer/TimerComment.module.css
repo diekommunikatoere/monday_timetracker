@@ -1,0 +1,5 @@
+/* Layout only: the field's colors come from the theme's `Input` entry. */
+.commentInput {
+	flex: 1 1 0;
+	min-width: clamp(min(200px, 100vw), 25vw, 450px);
+}

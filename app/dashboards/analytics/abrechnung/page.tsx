@@ -1,6 +1,6 @@
 "use client";
 
-import { Accordion, Select, Stack, Text } from "@mantine/core";
+import { Accordion, Stack, Select, Text } from "@mantine/core";
 import { useEffect, useMemo } from "react";
 
 import { ErrorState, LoadingState } from "@/components";
@@ -37,7 +37,7 @@ function sortBoardsByName(boards: AbrechnungBoard[]): AbrechnungBoard[] {
 	return [...boards].sort((a, b) => a.boardName.localeCompare(b.boardName)).map((board) => ({ ...board, items: sortByName(board.items).map((item) => ({ ...item, linkedItems: sortLinkedItems(item.linkedItems), thirdPartyItems: sortThirdPartyItems(item.thirdPartyItems) })) }));
 }
 
-/** `DD.MM.YYYY`, matching the toolbar's `DatePicker` `valueFormat`. */
+/** `DD.MM.YYYY`, matching the toolbar's `DatePickerInput` `valueFormat`. */
 function formatDateDe(date: Date): string {
 	return new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
 }

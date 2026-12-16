@@ -1,85 +1,67 @@
 .button {
+	cursor: pointer;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	gap: 0.5rem;
-	transition: background-color var(--transition);
+	transition: var(--transition--fast);
 
-	&[data-variant="default"] {
-		border-color: var(--color--border-ui);
-	}
-
-	&.button--primary,
-	&[data-variant="filled"] {
-		background-color: var(--color--button-primary-bg);
-		color: var(--color--text-on-primary);
+	&[data-variant="filled"],
+	&[data-variant="primary"] {
+		background-color: var(--theme--primary);
+		color: var(--theme--primary-foreground);
 
 		&:hover:not(:disabled):not([data-disabled]) {
-			background-color: var(--color--button-primary-bg-hover);
+			background-color: light-dark(var(--color--primary-700), var(--color--primary-400));
 		}
 	}
 
-	&.button--secondary,
 	&[data-variant="secondary"] {
-		background-color: var(--color--button-secondary-bg);
-		color: var(--color--text-on-secondary);
+		background-color: var(--theme--secondary);
+		color: var(--theme--secondary-foreground);
 
 		&:hover:not(:disabled):not([data-disabled]) {
-			background-color: var(--color--button-secondary-bg-hover);
+			background-color: light-dark(var(--color--tertiary-300), var(--color--tertiary-500));
 		}
 	}
 
-	&.button--tertiary,
-	&[data-variant="tertiary"] {
-		background-color: var(--color--button-tertiary-bg);
-		color: var(--color--text-on-tertiary);
-
-		&:hover:not(:disabled):not([data-disabled]) {
-			background-color: var(--color--button-tertiary-bg-hover);
-		}
-	}
-
-	&.button--primary-muted,
-	&[data-variant="primary-muted"] {
-		background-color: var(--color--button-primary-muted-bg);
-		color: var(--color--text-on-primary-muted);
-
-		&:hover:not(:disabled):not([data-disabled]) {
-			background-color: var(--color--button-primary-muted-bg-hover);
-		}
-	}
-
-	.button--warning,
-	&[data-variant="warning"] {
-		background-color: var(--color--button-warning-bg);
-		color: #fff;
-
-		&:hover:not(:disabled):not([data-disabled]) {
-			background-color: var(--color--button-warning-bg-hover);
-		}
-	}
-
-	&[data-variant="light"] {
-	}
 	&[data-variant="outline"] {
+		background-color: transparent;
+		color: var(--theme--foreground);
+		border: 1px solid var(--theme--input);
+
+		&:hover:not(:disabled):not([data-disabled]) {
+			background-color: light-dark(var(--color--tertiary-200), var(--color--tertiary-800));
+			color: var(--theme--accent-foreground);
+		}
 	}
-	&[data-variant="subtle"] {
+
+	&[data-variant="ghost"] {
+		background-color: transparent;
+		color: var(--theme--foreground);
+
+		&:hover:not(:disabled):not([data-disabled]) {
+			background-color: light-dark(var(--color--tertiary-200), var(--color--tertiary-800));
+		}
 	}
-	&[data-variant="transparent"] {
-	}
-	&[data-variant="white"] {
+
+	&[data-variant="destructive"] {
+		background-color: var(--theme--destructive);
+		color: var(--theme--destructive-foreground);
+
+		&:hover:not(:disabled):not([data-disabled]) {
+			background-color: light-dark(var(--color--error-800), var(--color--error-300));
+		}
 	}
 
 	&[data-loading] {
-		opacity: 0.7;
+		opacity: 0.9;
 		cursor: not-allowed;
 	}
 
 	&:disabled,
 	&[data-disabled] {
-		background-color: var(--color--background-disabled);
-		border-color: var(--color--border-disabled);
-		color: var(--color--text-disabled);
+		opacity: var(--opacity--disabled);
 		cursor: not-allowed;
 	}
 }

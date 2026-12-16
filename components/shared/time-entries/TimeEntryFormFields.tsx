@@ -1,12 +1,15 @@
 "use client";
 
-import { Flex, Tooltip } from "@mantine/core";
+import { ActionIcon, Button, Flex, TextInput, Tooltip } from "@mantine/core";
+import { DatePickerInput, TimeInput } from "@mantine/dates";
 
-import { Button, ButtonGroup, DatePicker, Input, Icon, IconButton, TimeInput } from "@/components";
+import { Icon } from "@/components";
 
 import { RoleSelector } from "./RoleSelector";
 
-import styles from "@/components/styles/features/time-entries/TimeEntryForm.module.css";
+import styles from "@/components/styles/shared/time-entries/TimeEntryFormFields.module.css";
+
+import type { TimeWindowError } from "./timeEntryCommands";
 
 /**
  * Descriptor for a single quick-adjust (+/-) button rendered under the duration
@@ -52,6 +55,7 @@ export type TimeEntryQuickAdjust = {
  * @property userSelector         - Optional `{ show, node }`; when `show` is true, `node` (a {@link UserSelect} plus hint, for users with `time_entries.manage_others`) is inserted above the task selector.
  * @property taskSelector         - Optional `{ show, node }`; when `show` is true, `node` is inserted into the form (e.g. a monday task picker).
  * @property roleSelector         - Optional `{ show, roles, selectedRoleId, onRoleChange, loading?, required? }`; when `show` is true, renders a {@link RoleSelector}.
+ * @property timeError            - Optional time-window error from `validateTimeWindow`; its message is shown under Endzeit or Dauer, per its `field`.
  */
 export interface TimeEntryFormFieldsProps {
 	// Core fields
@@ -103,10 +107,11 @@ export interface TimeEntryFormFieldsProps {
 	};
 	/** When `true` (e.g. after edit takeover), freezes controls while keeping text selectable/copyable. */
 	readOnly?: boolean;
+	timeError?: TimeWindowError;
 }
 
 /**
- * Render a lock/unlock {@link IconButton} for one of the form's fields.
+ * Render a lock/unlock {@link ActionIcon} for one of the form's fields.
  *
  * @param active   - Whether the lock is currently engaged (drives icon + color).
  * @param onToggle - Click handler.
@@ -117,9 +122,9 @@ export interface TimeEntryFormFieldsProps {
 function LockButton({ active, onToggle, tooltip, ariaLabel, disabled }: { active: boolean; onToggle: () => void; tooltip: string; ariaLabel: string; disabled?: boolean }) {
 	return (
 		<Tooltip label={tooltip} position="top" withArrow>
-			<IconButton variant="filled" colorVariant={active ? "primary" : "tertiary"} onClick={onToggle} disabled={disabled} aria-label={ariaLabel}>
-				<Icon name={active ? "lock" : "lock_open"} size={18} color={active ? "var(--color--text-on-primary)" : "var(--color--text-secondary)"} />
-			</IconButton>
+			<ActionIcon variant={active ? "primary" : "secondary"} onClick={onToggle} disabled={disabled} aria-label={ariaLabel}>
+				<Icon name={active ? "lock" : "lock_open"} size={18} />
+			</ActionIcon>
 		</Tooltip>
 	);
 }
@@ -130,7 +135,7 @@ function LockButton({ active, onToggle, tooltip, ariaLabel, disabled }: { active
  *
  * Renders start/end `TimeInput`s (each with an optional "now" button and a lock
  * button), a duration `TimeInput` with its own lock button paired with a
- * `DatePicker`, optional quick-adjust and task/role selectors, and a free-text
+ * `DatePickerInput`, optional quick-adjust and task/role selectors, and a free-text
  * comment input. The start/end locks are mutually-exclusive anchors and the
  * duration lock freezes the duration so the window slides; disabled states are
  * derived from that lock state (see the lock-state matrix in the feature spec).
@@ -165,6 +170,7 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 		taskSelector,
 		roleSelector,
 		readOnly = false,
+		timeError,
 	} = props;
 
 	// Disabled-state matrix (see spec): a locked anchor field is read-only unless
@@ -185,9 +191,9 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 					leftSection={
 						onStartTimeNowClick ? (
 							<Tooltip label="Jetzt" position="top" withArrow>
-								<IconButton variant="filled" colorVariant="tertiary" onClick={onStartTimeNowClick} aria-label="Startzeit auf jetzt setzen" disabled={startInputDisabled || readOnly}>
-									<Icon name="schedule" size={18} color="var(--color--text-secondary)" />
-								</IconButton>
+								<ActionIcon variant="secondary" onClick={onStartTimeNowClick} aria-label="Startzeit auf jetzt setzen" disabled={startInputDisabled || readOnly}>
+									<Icon name="schedule" size={18} />
+								</ActionIcon>
 							</Tooltip>
 						) : undefined
 					}
@@ -198,6 +204,7 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 				<TimeInput
 					label="Endzeit"
 					value={endTime}
+					error={timeError?.field === "endTime" ? timeError.message : undefined}
 					onChange={(event) => !readOnly && onEndTimeChange(event.currentTarget.value)}
 					style={{ flex: 1 }}
 					disabled={endInputDisabled}
@@ -205,9 +212,9 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 					leftSection={
 						onEndTimeNowClick ? (
 							<Tooltip label="Jetzt" position="top" withArrow>
-								<IconButton variant="filled" colorVariant="tertiary" onClick={onEndTimeNowClick} aria-label="Endzeit auf jetzt setzen" disabled={endInputDisabled || readOnly}>
-									<Icon name="schedule" size={18} color="var(--color--text-secondary)" />
-								</IconButton>
+								<ActionIcon variant="secondary" onClick={onEndTimeNowClick} aria-label="Endzeit auf jetzt setzen" disabled={endInputDisabled || readOnly}>
+									<Icon name="schedule" size={18} />
+								</ActionIcon>
 							</Tooltip>
 						) : undefined
 					}
@@ -222,6 +229,7 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 					label="Dauer"
 					required
 					value={duration}
+					error={timeError?.field === "duration" ? timeError.message : undefined}
 					onChange={(event) => !readOnly && onDurationChange(event.currentTarget.value)}
 					disabled={durationLocked && !readOnly}
 					readOnly={readOnly}
@@ -229,7 +237,7 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 					className={styles.inputDuration}
 					style={{ flex: 2 }}
 				/>
-				<DatePicker
+				<DatePickerInput
 					label="Datum"
 					placeholder="Datum auswählen"
 					value={date}
@@ -238,7 +246,7 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 					}}
 					disabled={readOnly}
 					valueFormat="DD.MM.YYYY"
-					leftSection={<Icon name="calendar_today" size={18} color="var(--color--text-placeholder)" />}
+					leftSection={<Icon name="calendar_today" size={18} />}
 					leftSectionPointerEvents="none"
 					style={{ flex: 1 }}
 					highlightToday
@@ -248,40 +256,20 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 			{/* Quick adjustments */}
 			{quickAdjustments?.onAdjust && (quickAdjustments.add?.length || quickAdjustments.subtract?.length) ? (
 				<Flex gap="sm">
-					<ButtonGroup flex={2}>
+					<Button.Group flex={2}>
 						{(quickAdjustments.add || []).map((a, idx) => (
-							<Button
-								key={`add-${a.label}-${idx}`}
-								size="sm"
-								variant={a.variant || "default"}
-								disabled={durationLocked || readOnly}
-								style={{
-									flex: 1,
-									borderRadius: idx === 0 ? "5px 0 0 5px" : idx === (quickAdjustments.add?.length || 1) - 1 ? "0 5px 5px 0" : "0",
-								}}
-								onClick={() => quickAdjustments.onAdjust(a.minutes)}
-							>
+							<Button key={`add-${a.label}-${idx}`} size="sm" variant="outline" disabled={durationLocked || readOnly} flex={1} onClick={() => quickAdjustments.onAdjust(a.minutes)}>
 								{a.label}
 							</Button>
 						))}
-					</ButtonGroup>
-					<ButtonGroup flex={1}>
+					</Button.Group>
+					<Button.Group flex={1}>
 						{(quickAdjustments.subtract || []).map((a, idx) => (
-							<Button
-								key={`sub-${a.label}-${idx}`}
-								size="sm"
-								variant={a.variant || "default"}
-								disabled={durationLocked || readOnly}
-								style={{
-									flex: 1,
-									borderRadius: idx === 0 ? "5px 0 0 5px" : "0 5px 5px 0",
-								}}
-								onClick={() => quickAdjustments.onAdjust(a.minutes)}
-							>
+							<Button key={`sub-${a.label}-${idx}`} size="sm" variant="outline" disabled={durationLocked || readOnly} flex={1} onClick={() => quickAdjustments.onAdjust(a.minutes)}>
 								{a.label}
 							</Button>
 						))}
-					</ButtonGroup>
+					</Button.Group>
 				</Flex>
 			) : null}
 
@@ -295,7 +283,7 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 			{roleSelector?.show && <RoleSelector roles={roleSelector.roles} selectedRoleId={roleSelector.selectedRoleId} onChange={roleSelector.onRoleChange} loading={roleSelector.loading} required={roleSelector.required} disabled={readOnly} />}
 
 			{/* Comment */}
-			<Input label="Kommentar" value={comment} readOnly={readOnly} onChange={(event) => !readOnly && onCommentChange(event.currentTarget.value)} placeholder="Kommentar hinzufügen..." />
+			<TextInput label="Kommentar" value={comment} readOnly={readOnly} onChange={(event) => !readOnly && onCommentChange(event.currentTarget.value)} placeholder="Kommentar hinzufügen..." />
 		</Flex>
 	);
 }

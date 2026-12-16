@@ -1,6 +1,6 @@
 "use client";
 
-import { Select } from "@/components";
+import { Select } from "@mantine/core";
 
 import type { RoleOption } from "../hooks/useRoles";
 

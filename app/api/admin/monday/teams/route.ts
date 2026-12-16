@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
+import { withCaller } from "@/lib/caller";
 import { getTeams } from "@/lib/monday";
-import { requireAdmin } from "@/lib/monday-auth";
 
 /**
  * GET /api/admin/monday/teams
@@ -9,15 +9,10 @@ import { requireAdmin } from "@/lib/monday-auth";
  * Admin only. Returns `[]` (not an error) when the monday API is unavailable so the UI can
  * fall back to showing raw team ids.
  */
-export async function GET(request: NextRequest) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
+export const GET = withCaller(
+	async () => {
 		const teams = await getTeams();
 		return NextResponse.json({ success: true, teams });
-	} catch (error) {
-		console.error("Error in GET /api/admin/monday/teams:", error);
-		return NextResponse.json({ error: "Failed to fetch teams" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);

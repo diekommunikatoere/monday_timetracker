@@ -14,6 +14,13 @@ interface SearchableUserRow {
 	name: string;
 }
 
+/**
+ * Return value of {@link useFilteredAuswertung}.
+ *
+ * @property rows             - Per-user rows narrowed by the search and sorted by name (a fresh array).
+ * @property hasActiveFilters - Whether the search filter is set.
+ * @property matchCount       - Number of rows after filtering.
+ */
 export interface UseFilteredAuswertungResult {
 	/**
 	 * The store's `rows`, narrowed by the toolbar's search, and sorted alphabetically
@@ -32,7 +39,7 @@ export interface UseFilteredAuswertungResult {
  * `filters.search`, mirroring `useFilteredAbrechnung`'s structure: everything here
  * is client-side and `useMemo`-derived. Unlike Abrechnung, the week itself is not
  * filtered here — `weekStart` already narrowed the rollup server-side (see
- * `lib/auswertung.ts`), so `rows` reflects the selected week by the time it
+ * `lib/auswertung/`), so `rows` reflects the selected week by the time it
  * reaches this hook.
  *
  * The search mirrors the house Fuse config used by `useFilteredTimeEntries` /

@@ -3,21 +3,17 @@
  *
  * Fetches all columns for a specific monday.com board.
  * Returns columns with compatibility information for time tracking sync.
- * Note: Authentication is handled server-side via requireAdmin
  */
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
-import { requireAdmin } from "@/lib/monday-auth";
+import { withCaller } from "@/lib/caller";
 import { getBoardColumns, getColumnsForPurpose, MondayColumnOption } from "@/lib/monday/columnSync";
 import { SyncPurpose } from "@/types/database";
 
-export async function GET(request: NextRequest, { params }: { params: Promise<{ boardId: string }> }) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
-		const { boardId } = await params;
+export const GET = withCaller(
+	async (request, _caller, ctx: RouteContext<"/api/boards/[boardId]/columns">) => {
+		const { boardId } = await ctx.params;
 
 		// Validate boardId
 		if (!boardId || isNaN(Number(boardId))) {
@@ -50,12 +46,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 			columns,
 			count: columns.length,
 		});
-	} catch (error) {
-		console.error("[GET /api/boards/[boardId]/columns] Error:", error);
-
-		const errorMessage = error instanceof Error ? error.message : "Failed to fetch columns";
-		const status = errorMessage.includes("Unauthorized") ? 401 : 500;
-
-		return NextResponse.json({ error: errorMessage }, { status });
-	}
-}
+	},
+	{ admin: true },
+);

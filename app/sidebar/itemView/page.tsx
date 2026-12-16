@@ -5,19 +5,18 @@ import { Flex, Loader, Center, Text, Card, Group, Divider } from "@mantine/core"
 import { useEffect, useState } from "react";
 
 import { ErrorState, LoadingState } from "@/components";
-import EditTimeEntryModal from "@/components/dashboard/EditTimeEntryModal";
 import { ItemManualEntryModal } from "@/components/sidebar/ItemManualEntryModal";
 import { ItemSidebarHeader } from "@/components/sidebar/ItemSidebarHeader";
 import { ItemTimeEntriesView } from "@/components/sidebar/ItemTimeEntriesView";
+import { ApiError, api } from "@/lib/api-client";
 import { formatDuration } from "@/lib/utils";
 import { useItemTimeEntriesStore } from "@/stores/itemTimeEntriesStore";
 import { useMondayStore } from "@/stores/mondayStore";
 import { useUserStore } from "@/stores/userStore";
-import { TimeEntry } from "@/types/time-entry";
 
 export default function ItemViewPage() {
 	const userId = useUserStore((state) => state.supabaseUser?.id);
-	const { timeEntries, loading, error, totalDuration, durationByRole, setItemContext, fetchItemTimeEntries, refetch } = useItemTimeEntriesStore();
+	const { timeEntries, loading, error, totalDuration, durationByRole, setItemContext, fetchItemTimeEntries } = useItemTimeEntriesStore();
 	// Initialize Monday context (which sets up user authentication)
 	const { initializeMondayContext, rawContext, isLoading: mondayLoading, error: mondayError } = useMondayStore();
 
@@ -41,8 +40,6 @@ export default function ItemViewPage() {
 	}, [userId, fetchItemTimeEntries]);
 
 	const [showManualModal, setShowManualModal] = useState(false);
-	const [showEditModal, setShowEditModal] = useState(false);
-	const [editingEntry, setEditingEntry] = useState<TimeEntry | null>(null);
 
 	const [itemDetails, setItemDetails] = useState<any>(null);
 	const [loadingDetails, setLoadingDetails] = useState(false);
@@ -56,17 +53,10 @@ export default function ItemViewPage() {
 			if (!itemId || !sessionToken) return;
 			setLoadingDetails(true);
 			try {
-				const response = await fetch(`/api/tasks/details?itemId=${itemId}`, {
-					headers: {
-						Authorization: `Bearer ${sessionToken}`,
-					},
-				});
-				if (response.ok) {
-					const data = await response.json();
-					setItemDetails(data);
-				}
+				const data = await api.get(`/api/tasks/details?itemId=${itemId}`);
+				setItemDetails(data);
 			} catch (err) {
-				console.error("Error fetching item details:", err);
+				if (!(err instanceof ApiError)) console.error("Error fetching item details:", err);
 			} finally {
 				setLoadingDetails(false);
 			}
@@ -79,11 +69,6 @@ export default function ItemViewPage() {
 	const effectiveBoardId = itemDetails?.parentBoardId || boardId;
 	const parentItemId = itemDetails?.parentItemId;
 	const parentItemName = itemDetails?.parentItemName;
-
-	const handleEdit = (entry: TimeEntry) => {
-		setEditingEntry(entry);
-		setShowEditModal(true);
-	};
 
 	if (!itemId || !boardId || loadingDetails) {
 		return (
@@ -103,7 +88,7 @@ export default function ItemViewPage() {
 		<Flex direction="column" style={{ height: "100vh", overflow: "hidden" }}>
 			<ItemSidebarHeader onManualEntryClick={() => setShowManualModal(true)} />
 
-			<Divider color="var(--color--border-layout)" mb={"sm"} mx={"sm"} />
+			<Divider color="var(--theme--border)" mb={"sm"} mx={"sm"} />
 
 			<Flex justify="space-between" align="center" px="16px">
 				<Text fw={700} size="lg">
@@ -120,22 +105,10 @@ export default function ItemViewPage() {
 			</Flex>
 
 			<div style={{ flex: 1, overflow: "hidden" }}>
-				<ItemTimeEntriesView timeEntries={timeEntries} itemId={itemId} boardId={effectiveBoardId || boardId} onEdit={handleEdit} />
+				<ItemTimeEntriesView timeEntries={timeEntries} itemId={itemId} boardId={effectiveBoardId || boardId} />
 			</div>
 
 			<ItemManualEntryModal show={showManualModal} onClose={() => setShowManualModal(false)} itemId={itemId} boardId={effectiveBoardId || boardId} itemName={itemName} boardName={boardName} parentItemId={parentItemId} parentItemName={parentItemName} />
-
-			{editingEntry && (
-				<EditTimeEntryModal
-					show={showEditModal}
-					onClose={() => {
-						setShowEditModal(false);
-						setEditingEntry(null);
-					}}
-					entry={editingEntry}
-					onSaved={() => refetch()}
-				/>
-			)}
 		</Flex>
 	);
 }

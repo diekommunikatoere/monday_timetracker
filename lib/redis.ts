@@ -2,14 +2,11 @@
 // Redis client (ioredis) and cache helper used by the server-side data layer.
 //
 // Key namespaces:
-//   `time_entry:<id>`  — individual time-entry rows, 300 s TTL.
-//   `time_entry:all`   — full result set from getAllTimeEntries, 300 s TTL.
-//   `hard_delete:<id>` — deferred hard-delete queue drained by the cleanup cron.
+//   `monday:*`         — monday.com API read caches (boards, columns, teams, budget items).
+//   `sync_queue:*`     — deferred column-sync queue drained by flushSyncQueue.
 //   `sentinel:<env>:*` — Sentinel's Pipes/lock/status; owned by lib/sentinel/ with its own
 //                        client (not this one).
 //
-// After any write to the `time_entry` table, callers must call
-// `cacheHelper.clearPattern("time_entry:*")` to evict stale reads.
 // All cache errors are swallowed and logged so a Redis outage never breaks
 // the primary data path.
 
@@ -43,12 +40,12 @@ export default redis;
  * exception. Values are serialised with `JSON.stringify` / `JSON.parse`, so
  * they must be JSON-serialisable.
  *
- * Typical usage pattern in the data layer:
+ * Typical usage pattern for monday API caches:
  * ```ts
- * const cached = await cacheHelper.get<TimeEntry[]>("time_entry:all");
+ * const cached = await cacheHelper.get<MondayColumnOption[]>(`monday:columns:${boardId}`);
  * if (cached) return cached;
- * // …fetch from DB…
- * await cacheHelper.set("time_entry:all", data, 300);
+ * // …fetch from monday…
+ * await cacheHelper.set(`monday:columns:${boardId}`, data, 300);
  * ```
  */
 export const cacheHelper = {
@@ -92,10 +89,7 @@ export const cacheHelper = {
 	/**
 	 * Delete a single key from the cache.
 	 *
-	 * Call this after writing to an individual record (e.g. `time_entry:<id>`)
-	 * in addition to {@link clearPattern} for the wildcard sweep.
-	 *
-	 * @param key - Exact Redis key to delete.
+	 * @param key - Exact Redis key to delete (e.g. `monday:columns:<boardId>`).
 	 */
 	async del(key: string): Promise<void> {
 		try {
@@ -110,10 +104,8 @@ export const cacheHelper = {
 	 *
 	 * Uses `KEYS` (not `SCAN`) — suitable for the current data volume but
 	 * **avoid** on very large key-spaces where `KEYS` can block the server.
-	 * After any `time_entry` write, call `clearPattern("time_entry:*")` to
-	 * evict both per-entry and aggregate cache entries.
 	 *
-	 * @param pattern - Glob-style pattern (e.g. `"time_entry:*"`).
+	 * @param pattern - Glob-style pattern (e.g. `"monday:boards:*"`).
 	 */
 	async clearPattern(pattern: string): Promise<void> {
 		try {
@@ -129,10 +121,9 @@ export const cacheHelper = {
 	/**
 	 * Return all Redis keys matching a glob pattern.
 	 *
-	 * Useful for inspecting the `hard_delete:*` deferred-work queue before
-	 * draining it. Returns `[]` on error.
+	 * Used to drain the `sync_queue:*` deferred column-sync queue. Returns `[]` on error.
 	 *
-	 * @param pattern - Glob-style pattern (e.g. `"hard_delete:*"`).
+	 * @param pattern - Glob-style pattern (e.g. `"sync_queue:*"`).
 	 * @returns Array of matching key strings, or `[]` on error.
 	 */
 	async keys(pattern: string): Promise<string[]> {

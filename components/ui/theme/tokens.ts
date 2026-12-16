@@ -3,109 +3,173 @@
 
 import { CSSVariablesResolver } from "@mantine/core";
 
+import { brand, palette, PaletteName, RAMP_STEPS, RampStep } from "./palette";
+
+/** `var()` reference to a ramp step, e.g. `ramp("tertiary", 900)` → `var(--color--tertiary-900)`. */
+const ramp = (name: PaletteName, step: RampStep) => `var(--color--${name}-${step})`;
+
+const WHITE = "var(--color--white)";
+const BLACK = "var(--color--black)";
+
+/** Every ramp step plus the brand constant of each ramp as `--color--<name>-<step>` / `--color--<name>`. */
+const colorPrimitives = Object.fromEntries((Object.keys(palette) as PaletteName[]).flatMap((name) => [...RAMP_STEPS.map((step) => [`--color--${name}-${step}`, palette[name][step]]), [`--color--${name}`, brand[name]]]));
+
 /**
- * Mantine `CSSVariablesResolver` that exposes the entire design-system token
- * palette as CSS custom properties.
+ * Semantic color roles for the light scheme. Role names follow shadcn/ui:
+ * a surface token `X` is always paired with the text color `X-foreground`
+ * that is legible on it.
+ */
+const lightRoles = {
+	"--theme--background": WHITE,
+	"--theme--foreground": ramp("tertiary", 900),
+
+	"--theme--surface": ramp("tertiary", 50),
+	"--theme--card": ramp("tertiary", 100),
+	"--theme--card-foreground": "var(--theme--foreground)",
+	"--theme--popover": WHITE,
+	"--theme--popover-foreground": "var(--theme--foreground)",
+
+	"--theme--primary": "var(--color--primary)",
+	"--theme--primary-foreground": WHITE,
+	"--theme--secondary": ramp("tertiary", 100),
+	"--theme--secondary-foreground": "var(--theme--foreground)",
+	"--theme--muted": ramp("tertiary", 100),
+	"--theme--muted-foreground": ramp("tertiary", 700),
+	"--theme--accent": ramp("tertiary", 200),
+	"--theme--accent-foreground": "var(--theme--foreground)",
+
+	"--theme--destructive": ramp("error", 600),
+	"--theme--destructive-foreground": WHITE,
+	"--theme--success": ramp("success", 600),
+	"--theme--success-foreground": WHITE,
+	"--theme--warning": "var(--color--secondary)",
+	"--theme--warning-foreground": ramp("tertiary", 950),
+
+	"--theme--primary-subtle": ramp("primary", 100),
+	"--theme--primary-subtle-foreground": ramp("primary", 950),
+	"--theme--destructive-subtle": ramp("error", 100),
+	"--theme--destructive-subtle-foreground": ramp("error", 950),
+	"--theme--success-subtle": ramp("success", 100),
+	"--theme--success-subtle-foreground": ramp("success", 950),
+	"--theme--warning-subtle": ramp("secondary", 100),
+	"--theme--warning-subtle-foreground": ramp("secondary", 950),
+
+	"--theme--selected": ramp("secondary", 200),
+
+	"--theme--border": ramp("tertiary", 200),
+	"--theme--input": ramp("tertiary", 500),
+	"--theme--ring": ramp("primary", 500),
+	"--theme--overlay": "rgb(from var(--color--tertiary-100) r g b / 0.7)",
+	"--theme--link": ramp("primary", 700),
+	// Error text and error accents (input border, required asterisk) on background, card and popover.
+	// `destructive` is a fill for white text; as text it is too weak on the dark surfaces.
+	"--theme--destructive-text": ramp("error", 700),
+};
+
+/** Semantic color roles for the dark scheme. Same keys as {@link lightRoles}. */
+const darkRoles: typeof lightRoles = {
+	"--theme--background": BLACK,
+	"--theme--foreground": ramp("tertiary", 100),
+
+	"--theme--surface": ramp("tertiary", 950),
+	"--theme--card": ramp("tertiary", 900),
+	"--theme--card-foreground": "var(--theme--foreground)",
+	"--theme--popover": ramp("tertiary", 900),
+	"--theme--popover-foreground": "var(--theme--foreground)",
+
+	"--theme--primary": "var(--color--primary)",
+	"--theme--primary-foreground": WHITE,
+	"--theme--secondary": ramp("tertiary", 700),
+	"--theme--secondary-foreground": "var(--theme--foreground)",
+	"--theme--muted": ramp("tertiary", 800),
+	"--theme--muted-foreground": ramp("tertiary", 300),
+	"--theme--accent": ramp("tertiary", 800),
+	"--theme--accent-foreground": "var(--theme--foreground)",
+
+	"--theme--destructive": ramp("error", 600),
+	"--theme--destructive-foreground": WHITE,
+	"--theme--success": ramp("success", 500),
+	"--theme--success-foreground": WHITE,
+	"--theme--warning": ramp("secondary", 500),
+	"--theme--warning-foreground": ramp("tertiary", 950),
+
+	"--theme--primary-subtle": ramp("primary", 800),
+	"--theme--primary-subtle-foreground": ramp("primary", 50),
+	"--theme--destructive-subtle": ramp("error", 800),
+	"--theme--destructive-subtle-foreground": ramp("error", 50),
+	"--theme--success-subtle": ramp("success", 800),
+	"--theme--success-subtle-foreground": ramp("success", 50),
+	"--theme--warning-subtle": ramp("secondary", 800),
+	"--theme--warning-subtle-foreground": ramp("secondary", 50),
+
+	"--theme--selected": ramp("secondary", 800),
+
+	"--theme--border": ramp("tertiary", 600),
+	"--theme--input": ramp("tertiary", 500),
+	"--theme--ring": ramp("primary", 500),
+	"--theme--overlay": "rgb(from var(--color--tertiary-900) r g b / 0.7)",
+	"--theme--link": ramp("primary", 300),
+	"--theme--destructive-text": ramp("error", 300),
+};
+
+/**
+ * Points Mantine's own semantic color variables at the design-system roles so
+ * any Mantine component (`Text c="dimmed"`, `Alert`, `Menu`, `Popover`, …)
+ * follows the theme without a per-component override. Identical in both
+ * schemes because the roles themselves switch.
+ */
+const mantineBridge = {
+	"--mantine-color-body": "var(--theme--background)",
+	"--mantine-color-text": "var(--theme--foreground)",
+	"--mantine-color-bright": "var(--theme--foreground)",
+	"--mantine-color-dimmed": "var(--theme--muted-foreground)",
+	"--mantine-color-placeholder": "var(--theme--muted-foreground)",
+	"--mantine-color-error": "var(--theme--destructive-text)",
+	"--mantine-color-anchor": "var(--theme--link)",
+	"--mantine-color-default": "var(--theme--background)",
+	"--mantine-color-default-hover": "var(--theme--accent)",
+	"--mantine-color-default-color": "var(--theme--foreground)",
+	"--mantine-color-default-border": "var(--theme--input)",
+	"--mantine-color-disabled": "var(--theme--muted)",
+	"--mantine-color-disabled-color": "var(--theme--muted-foreground)",
+	"--mantine-color-disabled-border": "var(--theme--border)",
+};
+
+/**
+ * Mantine `CSSVariablesResolver` that exposes the design-system tokens as CSS
+ * custom properties.
  *
- * Wired into the app in `app/layout.tsx` through `MantineProvider`'s
- * `cssVariablesResolver`. The returned object has three sections, mirroring
- * Mantine's resolver contract:
+ * Wired into the app in `app/layout.tsx` (and Storybook) through
+ * `MantineProvider`'s `cssVariablesResolver`. Two layers:
  *
- * - **`variables`** — theme-independent tokens emitted on `:root` for both
- *   schemes. Includes the full color ramps (`--color--primary-*`,
- *   `--color--secondary-*`, `--color--tertiary-*`, `--color--success-*`,
- *   `--color--error-*`, each 50→950), the font stacks (`--font--primary`,
- *   `--font--headlines`, `--font--body`, `--font--mono`), the type scale
- *   (`--font--size-*` paired with `--font--line-height-*` from `xs` to
- *   `xxxl`), font weights (`--font--weight-*`), radii
- *   (`--border-radius--*`), shadows (`--box-shadow--*`) and the global
- *   `--transition`.
+ * - **`--color--*` (primitives)** — theme-independent, emitted on `:root`
+ *   through `variables`. The ramps `primary`, `secondary`, `tertiary`
+ *   (the brand neutral), `success` and `error` run from `50` (lightest) to
+ *   `950` (darkest), each with an un-stepped brand constant
+ *   (`--color--primary`, …), plus `--color--white` / `--color--black`.
+ *   Defined once in `palette.ts`. Components never read these directly.
  *
- * - **`light`** — overrides applied under the light color scheme. Resolves
- *   semantic tokens (selection, highlight, surface, background, button,
- *   border, text, icon families) to ramp steps appropriate for a light
- *   surface; e.g. `--color--background-primary` is `#ffffff` and text uses
- *   the darker `--color--tertiary-*` steps.
+ * - **`--theme--*` (semantic roles)** — shadcn-style roles (`background`,
+ *   `foreground`, `card`, `popover`, `primary`, `secondary`, `muted`,
+ *   `accent`, `destructive`, `success`, `warning`, `*-subtle`, `selected`,
+ *   `border`, `input`, `ring`, `overlay`, `link`, `destructive-text`; surfaces are paired with
+ *   `-foreground`). Emitted per scheme through `light` and `dark`, so the
+ *   same component CSS is correct in both themes. Hover and active states
+ *   are derived in component CSS with `color-mix()`, not stored as tokens.
  *
- * - **`dark`** — overrides applied under the dark color scheme. Mirrors the
- *   `light` keys but inverts the ramp direction (e.g.
- *   `--color--background-primary` is `#000000`, text uses the lighter
- *   `--color--tertiary-*` steps) so contrast is preserved.
- *
- * Components reference these via `var(--color--...)`, `var(--font--...)`,
- * `var(--border-radius--...)`, `var(--box-shadow--...)` and `var(--transition)`;
- * because the semantic tokens resolve to ramp steps per scheme, the same
- * component markup stays correct in both themes.
+ * Also emitted: the font stacks and scale (`--font--*`), radii
+ * (`--border-radius--*`), shadows (`--box-shadow--*`), transitions
+ * (`--transition--*`), `--opacity--disabled`, and a bridge that points
+ * Mantine's `--mantine-color-*` semantic variables at the roles.
  *
  * @param theme - The active Mantine theme (unused; tokens are fully self-contained).
  * @returns The resolver result with `variables`, `light` and `dark` token maps.
  */
 export const themeTokens: CSSVariablesResolver = (theme) => ({
 	variables: {
-		/* PRIMARY */
-		"--color--primary-50": "#16000c",
-		"--color--primary-100": "#37001f",
-		"--color--primary-200": "#630037",
-		"--color--primary-300": "#8e004f",
-		"--color--primary-400": "#af0062",
-		"--color--primary-500": "#db007a",
-		"--color--primary-600": "#e4409b",
-		"--color--primary-700": "#e966af",
-		"--color--primary-800": "#f199ca",
-		"--color--primary-900": "#f6bfde",
-		"--color--primary-950": "#fbe6f2",
-
-		/* SECONDARY */
-		"--color--secondary-50": "#1a1306",
-		"--color--secondary-100": "#40300f",
-		"--color--secondary-200": "#73551b",
-		"--color--secondary-300": "#a67c28",
-		"--color--secondary-400": "#cc9831",
-		"--color--secondary-500": "#ffbe3d",
-		"--color--secondary-600": "#ffce6e",
-		"--color--secondary-700": "#ffd88b",
-		"--color--secondary-800": "#ffe5b1",
-		"--color--secondary-900": "#ffefcf",
-		"--color--secondary-950": "#fff9ec",
-
-		/* TERTIARY */
-		"--color--tertiary-50": "#0f0e0c",
-		"--color--tertiary-100": "#25241f",
-		"--color--tertiary-200": "#424137",
-		"--color--tertiary-300": "#5f5e50",
-		"--color--tertiary-400": "#757362",
-		"--color--tertiary-500": "#92907b",
-		"--color--tertiary-600": "#adac9c",
-		"--color--tertiary-700": "#bebcb0",
-		"--color--tertiary-800": "#d3d3ca",
-		"--color--tertiary-900": "#e4e3de",
-		"--color--tertiary-950": "#f4f4f2",
-
-		/* SUCCESS */
-		"--color--success-50": "#031109",
-		"--color--success-100": "#062b18",
-		"--color--success-200": "#0b4c2a",
-		"--color--success-300": "#106f3d",
-		"--color--success-400": "#14884b",
-		"--color--success-500": "#19aa5e",
-		"--color--success-600": "#53bf86",
-		"--color--success-700": "#75cc9e",
-		"--color--success-800": "#a3ddbf",
-		"--color--success-900": "#c6ead7",
-		"--color--success-950": "#e8f7ef",
-
-		/* ERROR */
-		"--color--error-50": "#160003",
-		"--color--error-100": "#370009",
-		"--color--error-200": "#630011",
-		"--color--error-300": "#8e0018",
-		"--color--error-400": "#af002c",
-		"--color--error-500": "#db0049",
-		"--color--error-600": "#e44064",
-		"--color--error-700": "#ea6c81",
-		"--color--error-800": "#f199a8",
-		"--color--error-900": "#f6bfc9",
-		"--color--error-950": "#fbe6ea",
+		...colorPrimitives,
+		"--color--white": "#ffffff",
+		"--color--black": "#000000",
 
 		"--font--primary": '"Gibson", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", sans-serif',
 		"--font--headlines": '"Gibson", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", sans-serif',
@@ -136,217 +200,29 @@ export const themeTokens: CSSVariablesResolver = (theme) => ({
 		"--border-radius--lg": "12px",
 		"--border-radius--xl": "16px",
 
-		"--box-shadow--xs": "0 4px 6px -4px rgba(0, 0, 0, 0.1)",
-		"--box-shadow--sm": "0 4px 8px rgba(0, 0, 0, 0.2)",
-		"--box-shadow--md": "0 6px 20px rgba(0, 0, 0, 0.2)",
-		"--box-shadow--lg": "0 15px 50px rgba(0, 0, 0, 0.4)",
-		"--box-shadow--primary": "0 4px 12px rgba(219, 0, 122, 0.3)",
-		"--box-shadow--secondary": "0 4px 12px rgba(255, 214, 64, 0.3)",
-		"--box-shadow--error": "0 4px 12px rgba(243, 27, 99, 0.3)",
-		"--box-shadow--success": "0 4px 12px rgba(74, 222, 128, 0.3)",
+		"--box-shadow--2xs": "0 1px rgb(0 0 0 / 0.05)",
+		"--box-shadow--xs": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+		"--box-shadow--sm": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+		"--box-shadow--md": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+		"--box-shadow--lg": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+		"--box-shadow--xl": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
+		"--box-shadow--2xl": "0 25px 50px -12px rgb(0 0 0 / 0.25)",
+		"--inset-shadow--2xs": "inset 0 1px rgb(0 0 0 / 0.05)",
+		"--inset-shadow--xs": "inset 0 1px 1px rgb(0 0 0 / 0.05)",
+		"--inset-shadow--sm": "inset 0 2px 4px rgb(0 0 0 / 0.05)",
 
-		"--transition": "all 0.1s ease-in-out",
+		"--transition--fast": "all 0.1s ease-in-out",
+		"--transition--medium": "all 0.25s ease-in-out",
+		"--transition--slow": "all 0.5s ease-in-out",
+
+		"--opacity--disabled": "0.5",
 	},
 	light: {
-		"--color--selected-primary": "var(--color--secondary-700)",
-		"--color--selected-primary-hover": "var(--color--secondary-500)",
-		"--color--selected-secondary": "var(--color--primary-900)",
-		"--color--selected-secondary-hover": "var(--color--primary-500)",
-
-		"--color--highlight": "var(--color--tertiary-900)",
-		"--color--highlight-hover": "var(--color--tertiary-800)",
-		"--color--highlight-primary": "var(--color--primary-950)",
-		"--color--highlight-primary-hover": "var(--color--primary-700)",
-		"--color--highlight-secondary": "var(--color--secondary-900)",
-		"--color--highlight-secondary-hover": "var(--color--secondary-700)",
-
-		"--color--surface-primary": "var(--color--primary-900)",
-		"--color--surface-secondary": "var(--color--secondary-950)",
-
-		"--color--background-primary": "#ffffff",
-		"--color--background-primary-hover": "var(--color--tertiary-950)",
-		"--color--background-secondary": "var(--color--tertiary-950)",
-		"--color--background-secondary-hover": "var(--color--tertiary-900)",
-		"--color--background-disabled": "var(--color--tertiary-700)",
-		"--color--background-backdrop": "rgb(from var(--color--tertiary-900) r g b / 0.7)",
-		"--color--background-error": "var(--color--error-500)",
-		"--color--background-success": "var(--color--success-500)",
-
-		"--color--button-default-bg": "rgb(from var(--color--tertiary-950) r g b / 0.5)",
-		"--color--button-default-bg-hover": "var(--color--tertiary-900)",
-		"--color--button-default-border": "var(--color--tertiary-700)",
-		"--color--button-primary-bg": "var(--color--primary-500)",
-		"--color--button-primary-bg-hover": "var(--color--primary-400)",
-		"--color--button-secondary-bg": "var(--color--secondary-500)",
-		"--color--button-secondary-bg-hover": "var(--color--secondary-400)",
-		"--color--button-tertiary-bg": "var(--color--tertiary-700)",
-		"--color--button-tertiary-bg-hover": "var(--color--tertiary-600)",
-		"--color--button-primary-muted-bg": "var(--color--tertiary-900)",
-		"--color--button-primary-muted-bg-hover": "var(--color--tertiary-800)",
-		"--color--button-warning-bg": "var(--color--error-500)",
-		"--color--button-warning-bg-hover": "var(--color--error-400)",
-
-		"--color--border-ui": "var(--color--tertiary-500)",
-		"--color--border-layout": "var(--color--tertiary-800)",
-		"--color--border-active": "var(--color--tertiary-700)",
-		"--color--border-disabled": "var(--color--tertiary-800)",
-		"--color--border-error": "var(--color--error-400)",
-		"--color--border-success": "var(--color--success-400)",
-
-		"--color--text-primary": "var(--color--tertiary-100)",
-		"--color--text-secondary": "var(--color--tertiary-300)",
-		"--color--text-on-inverted": "var(--color--tertiary-900)",
-		"--color--text-on-primary": "#ffffff",
-		"--color--text-on-secondary": "var(--color--secondary-100)",
-		"--color--text-on-tertiary": "var(--color--tertiary-50)",
-		"--color--text-disabled": "var(--color--tertiary-500)",
-		"--color--text-on-primary-muted": "var(--color--primary-400)",
-		"--color--text-on-warning": "#ffffff",
-		"--color--text-on-error": "var(--color--error-950)",
-		"--color--text-on-success": "var(--color--success-950)",
-		"--color--text-placeholder": "var(--color--tertiary-500)",
-		"--color--text-link": "var(--color--primary-300)",
-
-		"--color--icon": "var(--color--tertiary-300)",
-		"--color--icon-on-primary": "#ffffff",
-		"--color--icon-on-secondary": "var(--color--tertiary-100)",
-		"--color--icon-on-tertiary": "var(--color--tertiary-50)",
-
-		"--color--input-background": "#ffffff",
-		"--color--input-border": "var(--color--tertiary-500)",
-		"--color--input-border-focus": "var(--color--primary-500)",
-		"--color--input-label": "var(--color--tertiary-900)",
-		"--color--input-placeholder": "var(--color--tertiary-500)",
-		"--color--input-background-disabled": "var(--color--tertiary-800)",
-		"--color--input-border-disabled": "var(--color--tertiary-800)",
-		"--color--input-text": "var(--color--text-primary)",
-		"--color--input-text-disabled": "var(--color--text-disabled)",
-
-		"--color--table-background": "var(--color--background-primary)",
-		"--color--table-header-background": "var(--color--tertiary-800)",
-		"--color--table-border": "var(--color--tertiary-600)",
-		"--color--table-row-background-striped": "rgb(from var(--color--tertiary-100) r g b / 0.1)",
-		"--color--table-row-background-hover": "var(--color--tertiary-700)",
-		"--color--table-row-background-selected": "var(--color--secondary-900)",
-		"--color--table-row-background-selected-hover": "var(--color--secondary-800)",
-		"--color--table-row-background-highlighted": "var(--color--tertiary-900)",
-		"--color--table-row-background-highlighted-hover": "var(--color--tertiary-800)",
-		"--color--table-row-background-expanded": "var(--color--secondary-900)",
-		"--color--table-row-background-expanded-hover": "var(--color--secondary-800)",
-
-		"--color--calendar-event-background": "var(--color--primary-900)",
-		"--color--calendar-event-background-hover": "var(--color--primary-800)",
-		"--color--calendar-event-draft-background": "var(--color--secondary-900)",
-		"--color--calendar-event-draft-background-hover": "var(--color--secondary-800)",
-		"--color--calendar-event-text": "var(--color--primary-50)",
-		"--color--calendar-event-text-muted": "var(--color--primary-400)",
-		"--color--calendar-event-text-draft": "var(--color--secondary-100)",
-		"--color--calendar-card-background": "var(--color--background-secondary)",
-		"--color--calendar-card-background-hover": "var(--color--background-secondary-hover)",
-
-		/* Mantine variables */
-		"--mantine-color-placeholder": "var(--color--text-placeholder)",
-		"--input-bg": "var(--color--background-primary)",
+		...lightRoles,
+		...mantineBridge,
 	},
 	dark: {
-		"--color--selected-primary": "var(--color--secondary-100)",
-		"--color--selected-primary-hover": "var(--color--secondary-200)",
-		"--color--selected-secondary": "var(--color--primary-100)",
-		"--color--selected-secondary-hover": "var(--color--primary-200)",
-
-		"--color--highlight": "var(--color--tertiary-100)",
-		"--color--highlight-hover": "var(--color--tertiary-200)",
-		"--color--highlight-primary": "var(--color--primary-100)",
-		"--color--highlight-primary-hover": "var(--color--primary-200)",
-		"--color--highlight-secondary": "var(--color--secondary-100)",
-		"--color--highlight-secondary-hover": "var(--color--secondary-200)",
-
-		"--color--surface-primary": "var(--color--primary-100)",
-		"--color--surface-secondary": "var(--color--secondary-50)",
-
-		"--color--background-primary": "#000000",
-		"--color--background-primary-hover": "var(--color--tertiary-100)",
-		"--color--background-secondary": "var(--color--tertiary-100)",
-		"--color--background-secondary-hover": "var(--color--tertiary-200)",
-		"--color--background-disabled": "var(--color--tertiary-200)",
-		"--color--background-backdrop": "rgb(from var(--color--tertiary-100) r g b / 0.7)",
-		"--color--background-error": "var(--color--error-700)",
-		"--color--background-success": "var(--color--success-700)",
-
-		"--color--button-default-bg": "rgb(from var(--color--tertiary-50) r g b / 0.5)",
-		"--color--button-default-bg-hover": "var(--color--tertiary-200)",
-		"--color--button-default-border": "var(--color--tertiary-300)",
-		"--color--button-primary-bg": "var(--color--primary-500)",
-		"--color--button-primary-bg-hover": "var(--color--primary-600)",
-		"--color--button-secondary-bg": "var(--color--secondary-500)",
-		"--color--button-secondary-bg-hover": "var(--color--secondary-600)",
-		"--color--button-tertiary-bg": "var(--color--tertiary-300)",
-		"--color--button-tertiary-bg-hover": "var(--color--tertiary-400)",
-		"--color--button-primary-muted-bg": "var(--color--tertiary-100)",
-		"--color--button-primary-muted-bg-hover": "var(--color--tertiary-200)",
-		"--color--button-warning-bg": "var(--color--error-500)",
-		"--color--button-warning-bg-hover": "var(--color--error-600)",
-
-		"--color--border-ui": "var(--color--tertiary-500)",
-		"--color--border-layout": "var(--color--tertiary-400)",
-		"--color--border-active": "var(--color--tertiary-300)",
-		"--color--border-disabled": "var(--color--tertiary-200)",
-		"--color--border-error": "var(--color--error-600)",
-		"--color--border-success": "var(--color--success-600)",
-
-		"--color--text-primary": "var(--color--tertiary-900)",
-		"--color--text-secondary": "var(--color--tertiary-700)",
-		"--color--text-on-inverted": "var(--color--tertiary-100)",
-		"--color--text-on-primary": "#ffffff",
-		"--color--text-on-secondary": "var(--color--secondary-100)",
-		"--color--text-on-tertiary": "var(--color--tertiary-900)",
-		"--color--text-disabled": "var(--color--tertiary-400)",
-		"--color--text-on-primary-muted": "var(--color--primary-600)",
-		"--color--text-on-warning": "#ffffff",
-		"--color--text-on-error": "var(--color--error-100)",
-		"--color--text-on-success": "var(--color--success-200)",
-		"--color--text-placeholder": "var(--color--tertiary-600)",
-		"--color--text-link": "var(--color--primary-700)",
-
-		"--color--icon": "var(--color--tertiary-800)",
-		"--color--icon-on-primary": "#ffffff",
-		"--color--icon-on-secondary": "var(--color--tertiary-100)",
-		"--color--icon-on-tertiary": "var(--color--tertiary-950)",
-
-		"--color--input-background": "#000000",
-		"--color--input-border": "var(--color--tertiary-500)",
-		"--color--input-border-focus": "var(--color--primary-500)",
-		"--color--input-label": "var(--color--tertiary-900)",
-		"--color--input-placeholder": "var(--color--tertiary-500)",
-		"--color--input-background-disabled": "var(--color--tertiary-200)",
-		"--color--input-border-disabled": "var(--color--tertiary-200)",
-		"--color--input-text": "var(--color--text-primary)",
-		"--color--input-text-disabled": "var(--color--text-disabled)",
-
-		"--color--table-background": "var(--color--background-primary)",
-		"--color--table-header-background": "var(--color--tertiary-100)",
-		"--color--table-border": "var(--color--tertiary-400)",
-		"--color--table-row-background-striped": "rgb(from var(--color--tertiary-900) r g b / 0.1)",
-		"--color--table-row-background-hover": "var(--color--tertiary-200)",
-		"--color--table-row-background-selected": "var(--color--secondary-100)",
-		"--color--table-row-background-selected-hover": "var(--color--secondary-200)",
-		"--color--table-row-background-highlighted": "var(--color--tertiary-100)",
-		"--color--table-row-background-highlighted-hover": "var(--color--tertiary-200)",
-		"--color--table-row-background-expanded": "var(--color--secondary-100)",
-		"--color--table-row-background-expanded-hover": "var(--color--secondary-200)",
-
-		"--color--calendar-event-background": "var(--color--primary-200)",
-		"--color--calendar-event-background-hover": "var(--color--primary-300)",
-		"--color--calendar-event-draft-background": "var(--color--secondary-200)",
-		"--color--calendar-event-draft-background-hover": "var(--color--secondary-300)",
-		"--color--calendar-event-text": "var(--color--primary-950)",
-		"--color--calendar-event-text-muted": "var(--color--primary-900)",
-		"--color--calendar-event-text-draft": "var(--color--secondary-900)",
-		"--color--calendar-card-background": "var(--color--background-secondary)",
-		"--color--calendar-card-background-hover": "var(--color--background-secondary-hover)",
-
-		/* Mantine variables */
-		"--mantine-color-placeholder": "var(--color--text-placeholder)",
-		"--input-bg": "var(--color--background-primary)",
+		...darkRoles,
+		...mantineBridge,
 	},
 });

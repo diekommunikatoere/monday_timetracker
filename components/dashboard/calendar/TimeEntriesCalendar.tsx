@@ -6,17 +6,13 @@ import { DayViewProps, Schedule, ScheduleEventData, ScheduleLabelsOverride, Sche
 import { useCallback, useMemo, useState } from "react";
 
 import { ErrorState, Icon, LoadingState } from "@/components";
-import EditDraftEntryModal from "@/components/dashboard/EditDraftEntryModal";
-import EditTimeEntryModal from "@/components/dashboard/EditTimeEntryModal";
-import SaveTimerModal from "@/components/dashboard/SaveTimerModal";
-import { ManualTimeEntryModal } from "@/components/features/timer/ManualTimeEntryModal";
-import { EntryEditLockIcon } from "@/components/shared/hooks/useEntryEditLock";
-import DeleteConfirmationDialog from "@/components/shared/time-entries/DeleteConfirmationDialog";
-import { useToast } from "@/components/ToastProvider";
-import { useTimeEntriesRefetch } from "@/contexts/TimeEntriesContext";
-import { ceilToMinute, endOfDay, endOfISOWeek, formatDuration, formatTime, formatTimeString, secondsToDuration, startOfDay, startOfISOWeek, subtractSecondsFromTimeString } from "@/lib/utils";
+import { useTimeEntryActions } from "@/components/shared/hooks/useTimeEntryActions";
+import { useTimeEntryCommands } from "@/components/shared/hooks/useTimeEntryCommands";
+import { EntryEditLockIcon } from "@/components/shared/time-entries/EditLockMenuItem";
+import { rescheduleError } from "@/components/shared/time-entries/timeEntryCommands";
+import { ManualTimeEntryModal } from "@/components/timer/ManualTimeEntryModal";
+import { endOfDay, endOfISOWeek, formatDuration, formatTime, formatTimeString, startOfDay, startOfISOWeek } from "@/lib/utils";
 import { useEditPresenceStore } from "@/stores/editPresenceStore";
-import { useMondayStore } from "@/stores/mondayStore";
 import { useTimeEntriesStore } from "@/stores/timeEntriesStore";
 import { TimeEntry } from "@/types/time-entry";
 
@@ -69,23 +65,13 @@ const GERMAN_LABELS: ScheduleLabelsOverride = {
 export function TimeEntriesCalendar() {
 	const { allEntries, loading, error, setTimeEntries } = useTimeEntriesStore();
 	const locksByEntryId = useEditPresenceStore((state) => state.locksByEntryId);
-	const { sessionToken } = useMondayStore();
-	const refetch = useTimeEntriesRefetch();
-	const { showToast } = useToast();
+	const { edit, assign, duplicate, remove, dialogs } = useTimeEntryActions();
+	const commands = useTimeEntryCommands();
 
 	const [date, setDate] = useState<Date>(new Date());
 	const [view, setView] = useState<ScheduleViewLevel>("week");
 	const [savingIds, setSavingIds] = useState<Set<string>>(new Set());
 	const [contextMenu, setContextMenu] = useState<{ x: number; y: number; entry: TimeEntry } | null>(null);
-
-	const [showSaveModal, setShowSaveModal] = useState(false);
-	const [selectedDraft, setSelectedDraft] = useState<TimeEntry | null>(null);
-	const [showEditModal, setShowEditModal] = useState(false);
-	const [editingEntry, setEditingEntry] = useState<TimeEntry | null>(null);
-	const [showEditDraftModal, setShowEditDraftModal] = useState(false);
-	const [editingDraftEntry, setEditingDraftEntry] = useState<TimeEntry | null>(null);
-	const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
-	const [pendingDelete, setPendingDelete] = useState<(() => void) | null>(null);
 
 	const [showManualEntryModal, setShowManualEntryModal] = useState(false);
 	const [manualEntryInitialRange, setManualEntryInitialRange] = useState<{ date: Date; startTime: string; endTime: string } | null>(null);
@@ -96,18 +82,6 @@ export function TimeEntriesCalendar() {
 		return filterEntriesForVisibleRange(allEntries, rangeStart, rangeEnd).map(entryToScheduleEvent);
 	}, [allEntries, date, view]);
 
-	// Edit dispatch mirrors TimeEntriesTable.handleEdit: finalized -> full modal,
-	// parked -> reduced draft modal. paused/running never reach the calendar.
-	const handleEdit = useCallback((entry: TimeEntry) => {
-		if (entry.timer_state === "parked") {
-			setEditingDraftEntry(entry);
-			setShowEditDraftModal(true);
-		} else {
-			setEditingEntry(entry);
-			setShowEditModal(true);
-		}
-	}, []);
-
 	const handleEventClick = useCallback(
 		(event: ScheduleEventData, e: React.MouseEvent<HTMLButtonElement>) => {
 			const entry = getEntryFromEvent(event);
@@ -116,91 +90,10 @@ export function TimeEntriesCalendar() {
 				setContextMenu({ x: e.clientX, y: e.clientY, entry });
 				return;
 			}
-			handleEdit(entry);
+			edit(entry);
 		},
-		[handleEdit],
+		[edit],
 	);
-
-	const handleEditSaved = useCallback(() => {
-		refetch();
-	}, [refetch]);
-
-	const handleOpenSaveModal = useCallback((entry: TimeEntry) => {
-		setSelectedDraft(entry);
-		setShowSaveModal(true);
-	}, []);
-
-	const handleCloseSaveModal = useCallback(() => {
-		setShowSaveModal(false);
-		setSelectedDraft(null);
-	}, []);
-
-	const handleDeleteRequest = useCallback(
-		(entry: TimeEntry) => {
-			setPendingDelete(() => async () => {
-				try {
-					const response = await fetch(`/api/time-entries/${entry.id}`, {
-						method: "DELETE",
-						headers: { Authorization: `Bearer ${sessionToken}` },
-					});
-
-					if (!response.ok) {
-						throw new Error("Failed to delete entry");
-					}
-
-					const { undoToken } = await response.json();
-
-					showToast("Eintrag gelöscht", "warning", 5000, {
-						actionLabel: "Rückgängig",
-						onAction: () => handleUndo(entry.id, undoToken),
-					});
-
-					refetch();
-				} catch (err) {
-					console.error("Error deleting entry:", err);
-					showToast("Fehler beim Löschen", "negative", 2000);
-				}
-			});
-			setShowDeleteConfirmation(true);
-		},
-		[sessionToken, showToast, refetch],
-	);
-
-	const handleUndo = useCallback(
-		async (entryId: string, undoToken: string) => {
-			try {
-				const response = await fetch(`/api/time-entries/${entryId}/undo`, {
-					method: "POST",
-					headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
-					body: JSON.stringify({ undoToken }),
-				});
-
-				if (!response.ok) {
-					throw new Error("Failed to undo delete");
-				}
-
-				showToast("Eintrag wiederhergestellt", "positive", 2000);
-				refetch();
-			} catch (err) {
-				console.error("Error undoing delete:", err);
-				showToast("Fehler beim Wiederherstellen", "negative", 2000);
-			}
-		},
-		[sessionToken, showToast, refetch],
-	);
-
-	const handleConfirmDelete = useCallback(() => {
-		if (pendingDelete) {
-			pendingDelete();
-			setPendingDelete(null);
-		}
-		setShowDeleteConfirmation(false);
-	}, [pendingDelete]);
-
-	const handleCancelDelete = useCallback(() => {
-		setPendingDelete(null);
-		setShowDeleteConfirmation(false);
-	}, []);
 
 	const handleMove = useCallback(
 		async ({ eventId, newStart, newEnd, event }: { eventId: string | number; newStart: string; newEnd: string; event: ScheduleEventData }) => {
@@ -209,7 +102,11 @@ export function TimeEntriesCalendar() {
 			const newEndIso = scheduleStringToIso(newEnd);
 
 			if (Number.isNaN(new Date(newStartIso).getTime()) || Number.isNaN(new Date(newEndIso).getTime())) return;
-			if (new Date(newEndIso).getTime() <= new Date(newStartIso).getTime()) return;
+			if (rescheduleError(new Date(newStartIso), new Date(newEndIso))) {
+				// The command toasts the reason and sends nothing; skip the optimistic move.
+				await commands.reschedule(entry, new Date(newStartIso), new Date(newEndIso));
+				return;
+			}
 
 			const newDuration = rangeDurationSeconds(newStartIso, newEndIso);
 
@@ -217,35 +114,8 @@ export function TimeEntriesCalendar() {
 			setTimeEntries(allEntries.map((e) => (e.id === entry.id ? { ...e, start_time: newStartIso, end_time: newEndIso, duration: newDuration } : e)));
 
 			try {
-				const body: Record<string, unknown> = {
-					start_time: newStartIso,
-					end_time: newEndIso,
-					duration: newDuration,
-					expectedUpdatedAt: entry.updated_at,
-				};
-				if (entry.timer_state === "finalized") {
-					body.board_id = entry.board_id;
-					body.item_id = entry.item_id;
-					body.role_id = entry.role_id;
-				}
-
-				const response = await fetch(`/api/time-entries/${entry.id}`, {
-					method: "PATCH",
-					headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
-					body: JSON.stringify(body),
-				});
-
-				if (!response.ok) {
-					showToast(response.status === 409 ? "Konflikt erkannt" : "Fehler beim Aktualisieren", "negative", response.status === 409 ? 3000 : 2000);
-					return;
-				}
-
-				showToast("Zeiteintrag aktualisiert", "positive", 2000);
-			} catch (err) {
-				console.error("Error updating time entry:", err);
-				showToast("Fehler beim Aktualisieren", "negative", 2000);
+				await commands.reschedule(entry, new Date(newStartIso), new Date(newEndIso));
 			} finally {
-				refetch();
 				setSavingIds((prev) => {
 					const next = new Set(prev);
 					next.delete(String(eventId));
@@ -253,7 +123,7 @@ export function TimeEntriesCalendar() {
 				});
 			}
 		},
-		[allEntries, setTimeEntries, sessionToken, showToast, refetch],
+		[allEntries, setTimeEntries, commands],
 	);
 
 	const handleSlotClick = useCallback(({ slotStart, slotEnd }: { slotStart: string; slotEnd: string; nativeEvent: React.MouseEvent<HTMLButtonElement> }) => {
@@ -411,7 +281,7 @@ export function TimeEntriesCalendar() {
 					}}
 					weekViewProps={{
 						className: styles.weekView,
-						classNames: { weekViewScrollArea: styles.viewScrollArea, header: styles.viewHeader },
+						classNames: { weekViewScrollArea: styles.viewScrollArea, header: styles.viewHeader, weekViewHeader: styles.weekViewHeader, weekViewSlotLabels: styles.weekViewSlotLabels },
 						intervalMinutes: 15,
 						startScrollTime: "07:00:00",
 						withAllDaySlots: false,
@@ -421,38 +291,10 @@ export function TimeEntriesCalendar() {
 				/>
 			</div>
 
-			<CalendarEventContextMenu entry={contextMenu?.entry ?? null} position={contextMenu ? { x: contextMenu.x, y: contextMenu.y } : null} onClose={() => setContextMenu(null)} onEdit={handleEdit} onSaveDraft={handleOpenSaveModal} onDelete={handleDeleteRequest} />
+			<CalendarEventContextMenu entry={contextMenu?.entry ?? null} position={contextMenu ? { x: contextMenu.x, y: contextMenu.y } : null} onClose={() => setContextMenu(null)} onEdit={edit} onSaveDraft={assign} onDuplicate={duplicate} onDelete={remove} />
 
-			<SaveTimerModal
-				show={showSaveModal}
-				onClose={handleCloseSaveModal}
-				initialData={
-					selectedDraft
-						? {
-								entryId: selectedDraft.id,
-								taskSelection: {
-									boardId: selectedDraft.board_id || "",
-									boardName: selectedDraft.board_name || "",
-									itemId: selectedDraft.item_id || "",
-									itemName: selectedDraft.item_name || "",
-									parentItemId: selectedDraft.parent_item_id || undefined,
-									parentItemName: selectedDraft.parent_item_name || undefined,
-								},
-								roleId: selectedDraft.role_id || "",
-								roleName: selectedDraft.role_name || "",
-								comment: selectedDraft.comment || "",
-								date: selectedDraft.start_time ? new Date(selectedDraft.start_time) : new Date(),
-								duration: secondsToDuration(ceilToMinute(selectedDraft.duration ?? 0)),
-								startTime: selectedDraft.end_time ? subtractSecondsFromTimeString(formatTimeString(new Date(selectedDraft.end_time)), ceilToMinute(selectedDraft.duration ?? 0)) : selectedDraft.start_time ? formatTimeString(new Date(selectedDraft.start_time)) : undefined,
-								endTime: selectedDraft.end_time ? formatTimeString(new Date(selectedDraft.end_time)) : undefined,
-							}
-						: undefined
-				}
-			/>
-			{editingEntry && <EditTimeEntryModal show={showEditModal} onClose={() => setShowEditModal(false)} entry={editingEntry} onSaved={handleEditSaved} />}
-			{editingDraftEntry && <EditDraftEntryModal show={showEditDraftModal} onClose={() => setShowEditDraftModal(false)} entry={editingDraftEntry} onSaved={handleEditSaved} />}
-			<DeleteConfirmationDialog show={showDeleteConfirmation} onConfirm={handleConfirmDelete} onCancel={handleCancelDelete} count={1} />
-			<ManualTimeEntryModal show={showManualEntryModal} onClose={() => setShowManualEntryModal(false)} initialRange={manualEntryInitialRange ?? undefined} />
+			{dialogs}
+			<ManualTimeEntryModal show={showManualEntryModal} onClose={() => setShowManualEntryModal(false)} prefill={manualEntryInitialRange ?? undefined} />
 		</>
 	);
 }

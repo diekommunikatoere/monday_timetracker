@@ -2,9 +2,9 @@
 // Top bar of the monday item-sidebar widget: brand logo + "add time" button.
 "use client";
 
-import { Flex, Tooltip } from "@mantine/core";
+import { Button, Flex, Tooltip } from "@mantine/core";
 
-import { Logo, Button, Icon } from "@/components";
+import { Logo, Icon } from "@/components";
 import { APP_VERSION } from "@/lib/version";
 import { useUserStore } from "@/stores/userStore";
 
@@ -40,7 +40,7 @@ export function ItemSidebarHeader({ onManualEntryClick }: ItemSidebarHeaderProps
 				<Tooltip label={`v${APP_VERSION}`} position="bottom">
 					<Logo size={{ height: 21 }} style={logoStyle} loading="eager" />
 				</Tooltip>
-				<Button leftSection={<Icon name="add" size={21} color="var(--color--icon-on-primary)" weight="bold" />} onClick={onManualEntryClick}>
+				<Button leftSection={<Icon name="add" size={21} weight="bold" />} onClick={onManualEntryClick}>
 					Zeit eintragen
 				</Button>
 			</Flex>

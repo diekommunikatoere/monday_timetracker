@@ -1,10 +1,10 @@
 // components/dashboard/analytics/AbrechnungTable.tsx
 "use client";
 
-import { Table, Center, Loader, Text, Badge, Group, Stack, Box, SimpleGrid, Card, Tooltip, Flex } from "@mantine/core";
+import { ActionIcon, Table, Center, Loader, Text, Badge, Group, Stack, Box, SimpleGrid, Card, Tooltip, Flex } from "@mantine/core";
 import { Fragment, useMemo, useState } from "react";
 
-import { Icon, IconButton } from "@/components";
+import { Icon } from "@/components";
 import { ColumnDef } from "@/components/ui/tables/types";
 import { formatDuration } from "@/lib/utils";
 import { useAbrechnungStore } from "@/stores/abrechnungStore";
@@ -92,12 +92,12 @@ export function AbrechnungTable({ items, loading, error, showBoardColumn = false
 				cell: ({ row }) => (
 					<Flex gap="xs" align="center" justify="space-between" style={{ width: "100%" }}>
 						<Group gap="xs" wrap="nowrap">
-							<IconButton variant="subtle" size="sm" onClick={() => toggleExpand(row.id)} aria-label={expandedIds.has(row.id) ? "Details ausblenden" : "Details anzeigen"} disabled={row.linkedItems.length === 0}>
+							<ActionIcon variant="secondary" size="sm" onClick={() => toggleExpand(row.id)} aria-label={expandedIds.has(row.id) ? "Details ausblenden" : "Details anzeigen"} disabled={row.linkedItems.length === 0}>
 								<Icon name={expandedIds.has(row.id) ? "expand_more" : "chevron_right"} size={18} />
-							</IconButton>
+							</ActionIcon>
 							<Text fw={500} size="sm" style={{ display: "inline-flex", gap: "8px", alignItems: "center" }} title={row.name}>
 								{row.name}{" "}
-								<Badge component="span" variant="light" color="var(--color--text-secondary)" fw={600} size="sm" style={{ lineHeight: "1em", verticalAlign: "middle" }} title="Verknüpfte Agentur-Projekte">
+								<Badge component="span" variant="light" color="var(--theme--muted-foreground)" fw={600} size="sm" style={{ lineHeight: "1em", verticalAlign: "middle" }} title="Verknüpfte Agentur-Projekte">
 									{row.linkedItems.length + row.thirdPartyItems.length}
 								</Badge>
 							</Text>
@@ -105,15 +105,15 @@ export function AbrechnungTable({ items, loading, error, showBoardColumn = false
 						<Group gap={4} wrap="nowrap">
 							{enableItemRefresh && (
 								<Tooltip label="Budget-Item aktualisieren" position="top" withArrow>
-									<IconButton variant="subtle" size="md" loading={refreshingItemIds.has(`${row.boardId}:${row.id}`)} onClick={() => refreshBudgetItem(row.boardId, row.id)} aria-label="Budget-Item aktualisieren">
+									<ActionIcon variant="secondary" size="md" loading={refreshingItemIds.has(`${row.boardId}:${row.id}`)} onClick={() => refreshBudgetItem(row.boardId, row.id)} aria-label="Budget-Item aktualisieren">
 										<Icon name="refresh" size={16} />
-									</IconButton>
+									</ActionIcon>
 								</Tooltip>
 							)}
 							<Tooltip label="Monday-Item öffnen" position="top" withArrow>
-								<IconButton colorVariant="tertiary" size="md" loading={refreshingItemIds.has(`${row.boardId}:${row.id}`)} onClick={() => window.open(row.itemUrl, "_blank")} aria-label="Monday-Item öffnen">
+								<ActionIcon variant="secondary" size="md" loading={refreshingItemIds.has(`${row.boardId}:${row.id}`)} onClick={() => window.open(row.itemUrl, "_blank")} aria-label="Monday-Item öffnen">
 									<Icon name="open_in_new" size={16} />
-								</IconButton>
+								</ActionIcon>
 							</Tooltip>
 						</Group>
 					</Flex>
@@ -131,7 +131,7 @@ export function AbrechnungTable({ items, loading, error, showBoardColumn = false
 				minWidth: 180,
 				hidden: !showBoardColumn,
 				cell: ({ row }) => (
-					<Text size="sm" c="var(--color--text-secondary)">
+					<Text size="sm" c="var(--theme--muted-foreground)">
 						{row.boardName}
 					</Text>
 				),
@@ -187,7 +187,7 @@ export function AbrechnungTable({ items, loading, error, showBoardColumn = false
 				minWidth: 80,
 				cell: ({ row }) => {
 					return row.utilizationPercent === null ? (
-						<Text size="sm" c="var(--color--text-secondary)">
+						<Text size="sm" c="var(--theme--muted-foreground)">
 							Budget fehlt
 						</Text>
 					) : (
@@ -264,11 +264,11 @@ export function AbrechnungTable({ items, loading, error, showBoardColumn = false
 
 	return (
 		<Table.ScrollContainer minWidth={calculatedMinWidth} maxHeight={750} style={{ flex: 1, width: "100%" }} scrollAreaProps={{ type: "auto", offsetScrollbars: "present" }}>
-			<Table stickyHeader highlightOnHover withTableBorder withColumnBorders withRowBorders verticalSpacing="sm" layout="auto" style={{ width: "100%" }} className={styles.table}>
-				<Table.Thead className={styles.headerRow}>
+			<Table stickyHeader highlightOnHover withTableBorder withColumnBorders withRowBorders verticalSpacing="sm" layout="auto" style={{ width: "100%" }}>
+				<Table.Thead>
 					<Table.Tr>
 						{visibleColumns.map((col) => (
-							<Table.Th key={col.id} fw={600} style={{ minWidth: col.minWidth }} ta={col.align || "left"} className={styles.headerCell}>
+							<Table.Th key={col.id} style={{ minWidth: col.minWidth }} ta={col.align || "left"}>
 								{typeof col.header === "function" ? col.header({ data: items }) : col.header}
 							</Table.Th>
 						))}
@@ -277,7 +277,7 @@ export function AbrechnungTable({ items, loading, error, showBoardColumn = false
 				<Table.Tbody>
 					{items.map((item, rowIndex) => (
 						<Fragment key={item.id}>
-							<Table.Tr className={expandedIds.has(item.id) ? styles.expandedRow : styles.bodyRow}>
+							<Table.Tr className={expandedIds.has(item.id) ? styles.expandedRow : undefined}>
 								{visibleColumns.map((col) => (
 									<Table.Td key={col.id} ta={col.align || "left"} style={{ minWidth: col.minWidth }}>
 										{col.cell({ row: item, index: rowIndex })}
@@ -286,7 +286,7 @@ export function AbrechnungTable({ items, loading, error, showBoardColumn = false
 							</Table.Tr>
 							{expandedIds.has(item.id) && (
 								<Table.Tr>
-									<Table.Td colSpan={visibleColumns.length} style={{ background: "var(--color--background-secondary)" }}>
+									<Table.Td colSpan={visibleColumns.length} style={{ background: "var(--theme--card)" }}>
 										<AbrechnungItemDetails item={item} />
 									</Table.Td>
 								</Table.Tr>
@@ -310,15 +310,15 @@ function RoleBreakdownCards({ roles }: { roles: AbrechnungRoleBreakdown[] }) {
 	return (
 		<SimpleGrid type="container" cols={{ base: 1, "500px": 2, "620px": 3, "800px": 4 }} spacing={8}>
 			{roles.map((role) => (
-				<Card key={role.roleId} withBorder padding="sm" radius="sm" style={{ flex: 1, minWidth: "150px", flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: "8px", borderColor: "var(--color--border-layout)", backgroundColor: "var(--color--background-primary)" }}>
-					<Text size="xs" c={"var(--color--text-secondary)"} fw={600} lh={1}>
+				<Card key={role.roleId} withBorder padding="sm" radius="sm" style={{ flex: 1, minWidth: "150px", flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: "8px", borderColor: "var(--theme--border)", backgroundColor: "var(--theme--background)" }}>
+					<Text size="xs" c={"var(--theme--muted-foreground)"} fw={600} lh={1}>
 						{role.roleName}
 					</Text>
 					<Stack gap={2} align="flex-end">
-						<Text c={"var(--color--text-primary)"} fw={600} size="xs" lh={1}>
+						<Text c={"var(--theme--foreground)"} fw={600} size="xs" lh={1}>
 							{formatDuration(role.totalSeconds)}
 						</Text>
-						<Text c={"var(--color--text-secondary)"} size="xs" lh={1}>
+						<Text c={"var(--theme--muted-foreground)"} size="xs" lh={1}>
 							{formatEuro(role.totalCost)}
 						</Text>
 					</Stack>
@@ -340,14 +340,14 @@ function AbrechnungItemDetails({ item }: { item: AbrechnungBudgetItem }) {
 						</Text>
 						<RoleBreakdownCards roles={item.byRole} />
 					</Box>
-					<hr style={{ borderColor: "var(--color--border-layout)", margin: "8px 0" }} />
+					<hr style={{ borderColor: "var(--theme--border)", margin: "8px 0" }} />
 				</>
 			)}
 
 			<Box>
 				<Text size="sm" fw={600} mb={8} style={{ display: "inline-flex", gap: "8px", alignItems: "center" }}>
 					Agentur-Projekte
-					<Badge component="span" variant="light" color="var(--color--text-secondary)" fw={600} size="sm" style={{ lineHeight: "1em", verticalAlign: "middle" }} title="Verknüpfte Agentur-Projekte">
+					<Badge component="span" variant="light" color="var(--theme--muted-foreground)" fw={600} size="sm" style={{ lineHeight: "1em", verticalAlign: "middle" }} title="Verknüpfte Agentur-Projekte">
 						{item.linkedItems.length}
 					</Badge>
 				</Text>
@@ -366,7 +366,7 @@ function AbrechnungItemDetails({ item }: { item: AbrechnungBudgetItem }) {
 				<Box>
 					<Text size="sm" fw={600} mb={8} style={{ display: "inline-flex", gap: "8px", alignItems: "center" }}>
 						Fremdleistungen
-						<Badge component="span" variant="light" color="var(--color--text-secondary)" fw={600} size="sm" style={{ lineHeight: "1em", verticalAlign: "middle" }} title="Fremdleistungen">
+						<Badge component="span" variant="light" color="var(--theme--muted-foreground)" fw={600} size="sm" style={{ lineHeight: "1em", verticalAlign: "middle" }} title="Fremdleistungen">
 							{item.thirdPartyItems.length}
 						</Badge>
 					</Text>
@@ -394,30 +394,30 @@ function LinkedItemsTable({ linkedItems }: { linkedItems: AbrechnungLinkedItem[]
 	};
 
 	return (
-		<Table striped withTableBorder withColumnBorders withRowBorders verticalSpacing="sm" layout="auto" style={{ width: "100%" }} className={styles.table}>
-			<Table.Thead className={styles.headerRow}>
+		<Table striped withTableBorder withColumnBorders withRowBorders verticalSpacing="sm" layout="auto" style={{ width: "100%" }}>
+			<Table.Thead>
 				<Table.Tr>
-					<Table.Th className={styles.headerCell}>
+					<Table.Th>
 						<Text fw={600} size="xs">
 							Projekt{linkedItems.length > 1 ? "e" : ""}
 						</Text>
 					</Table.Th>
-					<Table.Th className={styles.headerCell}>
+					<Table.Th>
 						<Text fw={600} size="xs">
 							Status
 						</Text>
 					</Table.Th>
-					<Table.Th className={styles.headerCell}>
+					<Table.Th>
 						<Text fw={600} size="xs">
 							Board
 						</Text>
 					</Table.Th>
-					<Table.Th className={styles.headerCell}>
+					<Table.Th>
 						<Text fw={600} size="xs">
 							Zeit
 						</Text>
 					</Table.Th>
-					<Table.Th className={styles.headerCell}>
+					<Table.Th>
 						<Text fw={600} size="xs">
 							Agenturleistung
 						</Text>
@@ -430,22 +430,22 @@ function LinkedItemsTable({ linkedItems }: { linkedItems: AbrechnungLinkedItem[]
 					const isExpanded = expandedLinkedIds.has(linked.id);
 					return (
 						<Fragment key={linked.id}>
-							<Table.Tr className={styles.bodyRow}>
+							<Table.Tr>
 								<Table.Td>
 									<Flex gap="xs" align="center" justify="space-between" style={{ width: "100%" }}>
 										<Group gap="xs" wrap="nowrap">
-											<IconButton variant="subtle" size="sm" disabled={!hasBreakdown} onClick={() => toggleLinkedExpand(linked.id)} aria-label={isExpanded ? "Details ausblenden" : "Details anzeigen"}>
+											<ActionIcon variant="ghost" size="sm" disabled={!hasBreakdown} onClick={() => toggleLinkedExpand(linked.id)} aria-label={isExpanded ? "Details ausblenden" : "Details anzeigen"}>
 												<Icon name={isExpanded ? "expand_more" : "chevron_right"} size={16} />
-											</IconButton>
+											</ActionIcon>
 											<Text fw={500} size="xs">
 												{linked.name}
 											</Text>
 										</Group>
 
 										<Tooltip label="Monday-Item öffnen" position="top" withArrow>
-											<IconButton colorVariant="tertiary" size="md" onClick={() => window.open(linked.itemUrl, "_blank")} aria-label="Monday-Item öffnen">
+											<ActionIcon variant="secondary" size="md" onClick={() => window.open(linked.itemUrl, "_blank")} aria-label="Monday-Item öffnen">
 												<Icon name="open_in_new" size={16} />
-											</IconButton>
+											</ActionIcon>
 										</Tooltip>
 									</Flex>
 								</Table.Td>
@@ -470,7 +470,7 @@ function LinkedItemsTable({ linkedItems }: { linkedItems: AbrechnungLinkedItem[]
 							</Table.Tr>
 							{isExpanded && hasBreakdown && (
 								<Table.Tr>
-									<Table.Td colSpan={5} style={{ background: "var(--color--background-secondary)" }}>
+									<Table.Td colSpan={5} style={{ background: "var(--theme--card)" }}>
 										<Box p="xs">
 											<RoleBreakdownCards roles={linked.byRole} />
 										</Box>
@@ -493,25 +493,25 @@ function LinkedItemsTable({ linkedItems }: { linkedItems: AbrechnungLinkedItem[]
  */
 function ThirdPartyItemsTable({ thirdPartyItems }: { thirdPartyItems: AbrechnungThirdPartyItem[] }) {
 	return (
-		<Table striped withTableBorder withColumnBorders withRowBorders verticalSpacing="sm" layout="auto" style={{ width: "100%" }} className={styles.table}>
-			<Table.Thead className={styles.headerRow}>
+		<Table striped withTableBorder withColumnBorders withRowBorders verticalSpacing="sm" layout="auto" style={{ width: "100%" }}>
+			<Table.Thead>
 				<Table.Tr>
-					<Table.Th className={styles.headerCell}>
+					<Table.Th>
 						<Text fw={600} size="xs">
 							Projekt{thirdPartyItems.length > 1 ? "e" : ""}
 						</Text>
 					</Table.Th>
-					<Table.Th className={styles.headerCell}>
+					<Table.Th>
 						<Text fw={600} size="xs">
 							Status
 						</Text>
 					</Table.Th>
-					<Table.Th className={styles.headerCell}>
+					<Table.Th>
 						<Text fw={600} size="xs">
 							Board
 						</Text>
 					</Table.Th>
-					<Table.Th className={styles.headerCell}>
+					<Table.Th>
 						<Text fw={600} size="xs">
 							Fremdkosten
 						</Text>
@@ -520,7 +520,7 @@ function ThirdPartyItemsTable({ thirdPartyItems }: { thirdPartyItems: Abrechnung
 			</Table.Thead>
 			<Table.Tbody>
 				{thirdPartyItems.map((thirdParty) => (
-					<Table.Tr key={thirdParty.id} className={styles.bodyRow}>
+					<Table.Tr key={thirdParty.id}>
 						<Table.Td>
 							<Flex gap="xs" align="center" justify="space-between" style={{ width: "100%" }}>
 								<Text fw={500} size="xs">
@@ -528,9 +528,9 @@ function ThirdPartyItemsTable({ thirdPartyItems }: { thirdPartyItems: Abrechnung
 								</Text>
 
 								<Tooltip label="Monday-Item öffnen" position="top" withArrow>
-									<IconButton colorVariant="tertiary" size="md" onClick={() => window.open(thirdParty.itemUrl, "_blank")} aria-label="Monday-Item öffnen">
+									<ActionIcon variant="secondary" size="md" onClick={() => window.open(thirdParty.itemUrl, "_blank")} aria-label="Monday-Item öffnen">
 										<Icon name="open_in_new" size={16} />
-									</IconButton>
+									</ActionIcon>
 								</Tooltip>
 							</Flex>
 						</Table.Td>

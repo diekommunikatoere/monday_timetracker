@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
-import { requireAdmin } from "@/lib/monday-auth";
+import { withCaller } from "@/lib/caller";
 import { isPurposeCompatible, isTimePurpose } from "@/lib/monday/utils";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
@@ -9,14 +9,10 @@ import type { ColumnSyncConfigInsert, ColumnSyncConfigUpdate, SyncPurpose } from
 /**
  * GET /api/admin/boards/[boardId]/columns
  * Fetch all column sync configurations for a specific board
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function GET(request: NextRequest, { params }: { params: Promise<{ boardId: string }> }) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
-		const { boardId } = await params;
+export const GET = withCaller(
+	async (_request, _caller, ctx: RouteContext<"/api/admin/boards/[boardId]/columns">) => {
+		const { boardId } = await ctx.params;
 
 		const { data: columns, error } = await supabaseAdmin.from("column_sync_config").select("*").eq("board_id", boardId).order("created_at", { ascending: true });
 
@@ -31,23 +27,17 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 			columns: columns || [],
 			count: columns?.length || 0,
 		});
-	} catch (error) {
-		console.error("Error in GET /api/admin/boards/[boardId]/columns:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
 
 /**
  * POST /api/admin/boards/[boardId]/columns
  * Create a new column sync configuration
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function POST(request: NextRequest, { params }: { params: Promise<{ boardId: string }> }) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
-		const { boardId } = await params;
+export const POST = withCaller(
+	async (request, _caller, ctx: RouteContext<"/api/admin/boards/[boardId]/columns">) => {
+		const { boardId } = await ctx.params;
 		const body = await request.json();
 		const { column_id, column_name, column_type, sync_purpose, time_format, include_breakdown, sync_enabled } = body;
 
@@ -116,23 +106,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 			success: true,
 			config,
 		});
-	} catch (error) {
-		console.error("Error in POST /api/admin/boards/[boardId]/columns:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
 
 /**
  * PATCH /api/admin/boards/[boardId]/columns
  * Update an existing column sync configuration
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ boardId: string }> }) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
-		const { boardId } = await params;
+export const PATCH = withCaller(
+	async (request, _caller, ctx: RouteContext<"/api/admin/boards/[boardId]/columns">) => {
+		const { boardId } = await ctx.params;
 		const body = await request.json();
 		const { column_id, column_name, time_format, include_breakdown, sync_enabled } = body;
 
@@ -165,23 +149,17 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 			success: true,
 			config,
 		});
-	} catch (error) {
-		console.error("Error in PATCH /api/admin/boards/[boardId]/columns:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
 
 /**
  * DELETE /api/admin/boards/[boardId]/columns
  * Delete a column sync configuration
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function DELETE(request: NextRequest, { params }: { params: Promise<{ boardId: string }> }) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
-		const { boardId } = await params;
+export const DELETE = withCaller(
+	async (request, _caller, ctx: RouteContext<"/api/admin/boards/[boardId]/columns">) => {
+		const { boardId } = await ctx.params;
 		const { searchParams } = new URL(request.url);
 		const columnId = searchParams.get("columnId");
 
@@ -200,8 +178,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 			success: true,
 			message: "Column configuration deleted",
 		});
-	} catch (error) {
-		console.error("Error in DELETE /api/admin/boards/[boardId]/columns:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);

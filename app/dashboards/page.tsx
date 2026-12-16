@@ -10,7 +10,7 @@ import { useUserStore } from "@/stores/userStore";
 export default function DashboardPage() {
 	// Get user and time entries state
 	const userId = useUserStore((state) => state.supabaseUser?.id);
-	const { fetchTimeEntries, refetch } = useTimeEntriesStore();
+	const { fetchTimeEntries } = useTimeEntriesStore();
 	const dashboardViewMode = useUserStore((state) => state.dashboardViewMode);
 
 	// Fetch time entries when userId is available
@@ -23,7 +23,7 @@ export default function DashboardPage() {
 	function renderViewMode(dashboardViewMode) {
 		switch (dashboardViewMode) {
 			case "table":
-				return <TimeEntriesTable onRefetch={() => refetch(userId!)} />;
+				return <TimeEntriesTable />;
 			case "calendar":
 				return <TimeEntriesCalendar />;
 			default:

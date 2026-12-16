@@ -1,14 +1,14 @@
 "use client";
 
-import { Tabs, NumberInput, Switch, Select, Modal, Loader, Badge, Table, Group, Stack, Text, Flex, Breadcrumbs, Anchor, Progress, Card } from "@mantine/core";
+import { ActionIcon, Button, Select, Tabs, NumberInput, TextInput, Switch, Loader, Badge, Table, Group, Stack, Text, Flex, Breadcrumbs, Anchor, Progress, Card, Modal } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
 
-import { Icon, Input, Logo, ErrorState } from "@/components";
-import { Button, IconButton } from "@/components";
+import { Icon, Logo, ErrorState } from "@/components";
+import { ApiError, api, errorMessage } from "@/lib/api-client";
 import { isTimePurpose } from "@/lib/monday/utils";
 import { canAccessRoute } from "@/lib/permissions";
 import { useMondayStore } from "@/stores/mondayStore";
@@ -116,17 +116,7 @@ export default function BoardConfigPage() {
 	const fetchBoardConfig = useCallback(async () => {
 		if (!sessionToken) return;
 		try {
-			const response = await fetch(`/api/admin/boards?boardId=${boardId}`, {
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Board-Konfiguration konnte nicht geladen werden");
-			}
-
+			const data = await api.get<{ boards?: BoardConfig[] }>(`/api/admin/boards?boardId=${boardId}`);
 			if (data.boards && data.boards.length > 0) {
 				setBoardConfig(data.boards[0]);
 			} else {
@@ -134,7 +124,7 @@ export default function BoardConfigPage() {
 			}
 		} catch (err) {
 			console.error("Error fetching board config:", err);
-			setError(err instanceof Error ? err.message : "Board-Konfiguration konnte nicht geladen werden");
+			setError(errorMessage(err, "Board-Konfiguration konnte nicht geladen werden"));
 		}
 	}, [boardId, sessionToken]);
 
@@ -142,21 +132,11 @@ export default function BoardConfigPage() {
 	const fetchColumns = useCallback(async () => {
 		if (!sessionToken) return;
 		try {
-			const response = await fetch(`/api/admin/boards/${boardId}/columns`, {
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Spalten-Konfigurationen konnten nicht geladen werden");
-			}
-
+			const data = await api.get<{ columns?: ColumnSyncConfig[] }>(`/api/admin/boards/${boardId}/columns`);
 			setColumns(data.columns || []);
 		} catch (err) {
 			console.error("Error fetching columns:", err);
-			setError(err instanceof Error ? err.message : "Spalten-Konfigurationen konnten nicht geladen werden");
+			setError(errorMessage(err, "Spalten-Konfigurationen konnten nicht geladen werden"));
 		}
 	}, [boardId, sessionToken]);
 
@@ -164,21 +144,11 @@ export default function BoardConfigPage() {
 	const fetchRoleOverrides = useCallback(async () => {
 		if (!sessionToken) return;
 		try {
-			const response = await fetch(`/api/admin/boards/${boardId}/role-overrides`, {
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Rollen-Überschreibungen konnten nicht geladen werden");
-			}
-
+			const data = await api.get<{ overrides?: RoleOverrideWithRole[] }>(`/api/admin/boards/${boardId}/role-overrides`);
 			setRoleOverrides(data.overrides || []);
 		} catch (err) {
 			console.error("Error fetching role overrides:", err);
-			setError(err instanceof Error ? err.message : "Rollen-Überschreibungen konnten nicht geladen werden");
+			setError(errorMessage(err, "Rollen-Überschreibungen konnten nicht geladen werden"));
 		}
 	}, [boardId, sessionToken]);
 
@@ -186,20 +156,10 @@ export default function BoardConfigPage() {
 	const fetchRoles = useCallback(async () => {
 		if (!sessionToken) return;
 		try {
-			const response = await fetch("/api/admin/roles?active=true", {
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Rollen konnten nicht geladen werden");
-			}
-
+			const data = await api.get<{ roles?: Role[] }>("/api/admin/roles?active=true");
 			setAvailableRoles(data.roles || []);
 		} catch (err) {
-			console.error("Error fetching roles:", err);
+			console.error("Error fetching roles:", errorMessage(err, "Rollen konnten nicht geladen werden"));
 		}
 	}, [sessionToken]);
 
@@ -207,20 +167,10 @@ export default function BoardConfigPage() {
 	const fetchMondayColumns = useCallback(async () => {
 		if (!sessionToken) return;
 		try {
-			const response = await fetch(`/api/boards/${boardId}/columns`, {
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "monday.com-Spalten konnten nicht geladen werden");
-			}
-
+			const data = await api.get<{ columns?: MondayColumn[] }>(`/api/boards/${boardId}/columns`);
 			setMondayColumns(data.columns || []);
 		} catch (err) {
-			console.error("Error fetching monday columns:", err);
+			console.error("Error fetching monday columns:", errorMessage(err, "monday.com-Spalten konnten nicht geladen werden"));
 		}
 	}, [boardId, sessionToken]);
 
@@ -229,23 +179,13 @@ export default function BoardConfigPage() {
 		if (!sessionToken) return;
 		try {
 			setGroupsLoading(true);
-			const response = await fetch(`/api/admin/boards/${boardId}/groups`, {
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Gruppen konnten nicht geladen werden");
-			}
-
+			const data = await api.get<{ groups?: MondayGroup[] }>(`/api/admin/boards/${boardId}/groups`);
 			setGroups(data.groups || []);
 		} catch (err) {
 			console.error("Error fetching groups:", err);
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Gruppen konnten nicht geladen werden",
+				message: errorMessage(err, "Gruppen konnten nicht geladen werden"),
 				color: "red",
 			});
 		} finally {
@@ -258,24 +198,13 @@ export default function BoardConfigPage() {
 		if (!sessionToken) return;
 		try {
 			setWebhooksLoading(true);
-			const response = await fetch(`/api/admin/boards/${boardId}/webhooks`, {
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Webhooks konnten nicht geladen werden");
-			}
-
+			const data = await api.get<{ webhooks?: WebhookStatus[] }>(`/api/admin/boards/${boardId}/webhooks`);
 			setWebhooks(data.webhooks || []);
 		} catch (err) {
 			console.error("Error fetching webhooks:", err);
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Webhooks konnten nicht geladen werden",
+				message: errorMessage(err, "Webhooks konnten nicht geladen werden"),
 				color: "red",
 			});
 		} finally {
@@ -288,18 +217,7 @@ export default function BoardConfigPage() {
 		if (!sessionToken) return;
 		try {
 			setRegisteringWebhooks(true);
-			const response = await fetch(`/api/admin/boards/${boardId}/webhooks`, {
-				method: "POST",
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Webhooks konnten nicht registriert werden");
-			}
+			await api.post(`/api/admin/boards/${boardId}/webhooks`);
 
 			notifications.show({
 				title: "Erfolg",
@@ -312,7 +230,7 @@ export default function BoardConfigPage() {
 			console.error("Error registering webhooks:", err);
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Webhooks konnten nicht registriert werden",
+				message: errorMessage(err, "Webhooks konnten nicht registriert werden"),
 				color: "red",
 			});
 		} finally {
@@ -324,21 +242,12 @@ export default function BoardConfigPage() {
 	const fetchSyncStats = useCallback(async () => {
 		if (!sessionToken) return;
 		try {
-			const response = await fetch(`/api/sync/board/${boardId}`, {
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-					"monday-context": mondayContext ? JSON.stringify(mondayContext) : "",
-				},
-			});
-			const data = await response.json();
-
-			if (response.ok) {
-				setSyncStats(data.statistics || null);
-			}
+			const data = await api.get<{ statistics?: SyncStats | null }>(`/api/sync/board/${boardId}`);
+			setSyncStats(data.statistics || null);
 		} catch (err) {
-			console.error("Error fetching sync stats:", err);
+			if (!(err instanceof ApiError)) console.error("Error fetching sync stats:", err);
 		}
-	}, [boardId, mondayContext, sessionToken]);
+	}, [boardId, sessionToken]);
 
 	// Load all data on mount
 	useEffect(() => {
@@ -388,28 +297,14 @@ export default function BoardConfigPage() {
 		try {
 			setBoardConfigLoading(true);
 
-			const response = await fetch(`/api/admin/boards?boardId=${boardId}`, {
-				method: "PATCH",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify(newConfig),
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				setBoardConfigLoading(false);
-				throw new Error(data.error || "Board-Konfiguration konnte nicht aktualisiert werden");
-			}
+			await api.patch(`/api/admin/boards?boardId=${boardId}`, newConfig);
 
 			setBoardConfig(newConfig as BoardConfig);
 		} catch (err) {
 			console.error("Error updating board config:", err);
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Board-Konfiguration konnte nicht aktualisiert werden",
+				message: errorMessage(err, "Board-Konfiguration konnte nicht aktualisiert werden"),
 				color: "red",
 			});
 		} finally {
@@ -421,23 +316,10 @@ export default function BoardConfigPage() {
 	const handleToggleGroupSync = async (groupId: string, currentSyncEnabled: boolean) => {
 		if (!sessionToken) return;
 		try {
-			const response = await fetch(`/api/admin/boards/${boardId}/groups`, {
-				method: "PATCH",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify({
-					groupId,
-					sync_enabled: !currentSyncEnabled,
-				}),
+			await api.patch(`/api/admin/boards/${boardId}/groups`, {
+				groupId,
+				sync_enabled: !currentSyncEnabled,
 			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Gruppen-Sync-Status konnte nicht aktualisiert werden");
-			}
 
 			// Update local state
 			setGroups((prev) => prev.map((g) => (g.id === groupId ? { ...g, sync_enabled: !currentSyncEnabled } : g)));
@@ -451,7 +333,7 @@ export default function BoardConfigPage() {
 			console.error("Error toggling group sync:", err);
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Gruppen-Sync-Status konnte nicht aktualisiert werden",
+				message: errorMessage(err, "Gruppen-Sync-Status konnte nicht aktualisiert werden"),
 				color: "red",
 			});
 		} finally {
@@ -496,20 +378,13 @@ export default function BoardConfigPage() {
 				}
 
 				const url = `/api/sync/board/${boardId}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`;
-				const response = await fetch(url, {
-					method: "POST",
-					headers: {
-						"Content-Type": "application/json",
-						"monday-context": JSON.stringify(mondayContext),
-						Authorization: `Bearer ${sessionToken}`,
-					},
-				});
-
-				const data = await response.json();
-
-				if (!response.ok) {
-					throw new Error(data.error || "Board-Synchronisierung fehlgeschlagen");
-				}
+				const data = await api.post<{
+					itemsSynced?: number;
+					itemsFailed?: number;
+					results?: SyncResult[];
+					done?: boolean;
+					nextCursor?: string | null;
+				}>(url);
 
 				totalSynced += data.itemsSynced || 0;
 				totalFailed += data.itemsFailed || 0;
@@ -536,7 +411,7 @@ export default function BoardConfigPage() {
 		} catch (err) {
 			notifications.show({
 				title: "Sync fehlgeschlagen",
-				message: err instanceof Error ? err.message : "Board-Synchronisierung fehlgeschlagen",
+				message: err instanceof ApiError ? errorMessage(err, "Board-Synchronisierung fehlgeschlagen") : err instanceof Error ? err.message : "Board-Synchronisierung fehlgeschlagen",
 				color: "red",
 			});
 		} finally {
@@ -600,20 +475,8 @@ export default function BoardConfigPage() {
 		try {
 			const method = editingColumn ? "PATCH" : "POST";
 
-			const response = await fetch(`/api/admin/boards/${boardId}/columns`, {
-				method,
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify(columnForm),
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Spalten-Konfiguration konnte nicht gespeichert werden");
-			}
+			if (method === "PATCH") await api.patch(`/api/admin/boards/${boardId}/columns`, columnForm);
+			else await api.post(`/api/admin/boards/${boardId}/columns`, columnForm);
 
 			notifications.show({
 				title: "Erfolg",
@@ -626,7 +489,7 @@ export default function BoardConfigPage() {
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Spalten-Konfiguration konnte nicht gespeichert werden",
+				message: errorMessage(err, "Spalten-Konfiguration konnte nicht gespeichert werden"),
 				color: "red",
 			});
 		} finally {
@@ -640,18 +503,7 @@ export default function BoardConfigPage() {
 		}
 
 		try {
-			const response = await fetch(`/api/admin/boards/${boardId}/columns?columnId=${column.column_id}`, {
-				method: "DELETE",
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Spalten-Konfiguration konnte nicht gelöscht werden");
-			}
+			await api.delete(`/api/admin/boards/${boardId}/columns?columnId=${column.column_id}`);
 
 			notifications.show({
 				title: "Erfolg",
@@ -663,7 +515,7 @@ export default function BoardConfigPage() {
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Spalten-Konfiguration konnte nicht gelöscht werden",
+				message: errorMessage(err, "Spalten-Konfiguration konnte nicht gelöscht werden"),
 				color: "red",
 			});
 		}
@@ -703,20 +555,8 @@ export default function BoardConfigPage() {
 		try {
 			const method = editingOverride ? "PATCH" : "POST";
 
-			const response = await fetch(`/api/admin/boards/${boardId}/role-overrides`, {
-				method,
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify(overrideForm),
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Rollen-Überschreibung konnte nicht gespeichert werden");
-			}
+			if (method === "PATCH") await api.patch(`/api/admin/boards/${boardId}/role-overrides`, overrideForm);
+			else await api.post(`/api/admin/boards/${boardId}/role-overrides`, overrideForm);
 
 			notifications.show({
 				title: "Erfolg",
@@ -729,7 +569,7 @@ export default function BoardConfigPage() {
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Rollen-Überschreibung konnte nicht gespeichert werden",
+				message: errorMessage(err, "Rollen-Überschreibung konnte nicht gespeichert werden"),
 				color: "red",
 			});
 		} finally {
@@ -743,18 +583,7 @@ export default function BoardConfigPage() {
 		}
 
 		try {
-			const response = await fetch(`/api/admin/boards/${boardId}/role-overrides?roleId=${override.role_id}`, {
-				method: "DELETE",
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Rollen-Überschreibung konnte nicht gelöscht werden");
-			}
+			await api.delete(`/api/admin/boards/${boardId}/role-overrides?roleId=${override.role_id}`);
 
 			notifications.show({
 				title: "Erfolg",
@@ -766,7 +595,7 @@ export default function BoardConfigPage() {
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Rollen-Überschreibung konnte nicht gelöscht werden",
+				message: errorMessage(err, "Rollen-Überschreibung konnte nicht gelöscht werden"),
 				color: "red",
 			});
 		}
@@ -1010,12 +839,12 @@ export default function BoardConfigPage() {
 											</Table.Td>
 											<Table.Td>
 												<Group gap="xs">
-													<IconButton variant="light" onClick={() => handleOpenColumnModal(column)}>
+													<ActionIcon variant="secondary" onClick={() => handleOpenColumnModal(column)}>
 														<Icon name="edit" size={21} />
-													</IconButton>
-													<IconButton variant="light" color="red" onClick={() => handleDeleteColumn(column)}>
+													</ActionIcon>
+													<ActionIcon variant="destructive" onClick={() => handleDeleteColumn(column)}>
 														<Icon name="delete" size={21} />
-													</IconButton>
+													</ActionIcon>
 												</Group>
 											</Table.Td>
 										</Table.Tr>
@@ -1145,12 +974,12 @@ export default function BoardConfigPage() {
 											</Table.Td>
 											<Table.Td>
 												<Group gap="xs">
-													<IconButton variant="light" onClick={() => handleOpenOverrideModal(override)}>
+													<ActionIcon variant="secondary" onClick={() => handleOpenOverrideModal(override)}>
 														<Icon name="edit" size={21} />
-													</IconButton>
-													<IconButton variant="light" color="red" onClick={() => handleDeleteOverride(override)}>
+													</ActionIcon>
+													<ActionIcon variant="destructive" onClick={() => handleDeleteOverride(override)}>
 														<Icon name="delete" size={21} />
-													</IconButton>
+													</ActionIcon>
 												</Group>
 											</Table.Td>
 										</Table.Tr>
@@ -1288,7 +1117,7 @@ export default function BoardConfigPage() {
 			</Tabs>
 
 			{/* Column Modal */}
-			<Modal opened={columnModalOpen} onClose={() => setColumnModalOpen(false)} title={editingColumn ? "Spalten-Zuordnung bearbeiten" : "Spalten-Zuordnung hinzufügen"} size="lg">
+			<Modal opened={columnModalOpen} onClose={() => setColumnModalOpen(false)} size="lg" title={editingColumn ? "Spalten-Zuordnung bearbeiten" : "Spalten-Zuordnung hinzufügen"}>
 				<Stack gap="md">
 					{!editingColumn && (
 						<Select
@@ -1306,12 +1135,12 @@ export default function BoardConfigPage() {
 						/>
 					)}
 
-					{editingColumn && <Input label="Spalte" value={`${columnForm.column_name} (${columnForm.column_type})`} disabled />}
+					{editingColumn && <TextInput label="Spalte" value={`${columnForm.column_name} (${columnForm.column_type})`} disabled />}
 
 					<Switch label="Sync aktivieren" description="Sync für diese Spalten-Zuordnung umschalten" checked={columnForm.sync_enabled} onChange={(e) => setColumnForm({ ...columnForm, sync_enabled: e.currentTarget.checked })} />
 
 					<Group justify="flex-end" mt="md">
-						<Button variant="default" onClick={() => setColumnModalOpen(false)}>
+						<Button onClick={() => setColumnModalOpen(false)} variant="outline">
 							Abbrechen
 						</Button>
 						<Button onClick={handleSaveColumn} loading={savingColumn}>
@@ -1322,7 +1151,7 @@ export default function BoardConfigPage() {
 			</Modal>
 
 			{/* Role Override Modal */}
-			<Modal opened={overrideModalOpen} onClose={() => setOverrideModalOpen(false)} title={editingOverride ? "Satzüberschreibung bearbeiten" : "Satzüberschreibung hinzufügen"} size="md">
+			<Modal opened={overrideModalOpen} onClose={() => setOverrideModalOpen(false)} size="md" title={editingOverride ? "Satzüberschreibung bearbeiten" : "Satzüberschreibung hinzufügen"}>
 				<Stack gap="md">
 					{!editingOverride && (
 						<Select
@@ -1345,7 +1174,7 @@ export default function BoardConfigPage() {
 						/>
 					)}
 
-					{editingOverride && <Input label="Rolle" value={editingOverride.role?.name || "Unbekannte Rolle"} disabled />}
+					{editingOverride && <TextInput label="Rolle" value={editingOverride.role?.name || "Unbekannte Rolle"} disabled />}
 
 					<NumberInput
 						label="Überschreibungs-Stundensatz (€)"
@@ -1360,7 +1189,7 @@ export default function BoardConfigPage() {
 					<Switch label="Aktiv" description="Legt fest, ob diese Überschreibung angewendet wird" checked={overrideForm.is_enabled} onChange={(e) => setOverrideForm({ ...overrideForm, is_enabled: e.currentTarget.checked })} />
 
 					<Group justify="flex-end" mt="md">
-						<Button variant="default" onClick={() => setOverrideModalOpen(false)}>
+						<Button onClick={() => setOverrideModalOpen(false)} variant="outline">
 							Abbrechen
 						</Button>
 						<Button onClick={handleSaveOverride} loading={savingOverride}>

@@ -1,15 +1,21 @@
 // components/shared/time-entries/EditLockMenuItem.tsx
 "use client";
 
-import { Flex, Menu, Popover, Text, Tooltip } from "@mantine/core";
+import { Button, Flex, Menu, Popover, Text, Tooltip } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 
-import { Button, Icon } from "@/components";
+import { Icon } from "@/components";
 
 import { useEntryEditLock, type EntryEditLockInfo } from "../hooks/useEntryEditLock";
 
 import type { IconProps } from "@/components/ui/icons/types";
 
+/**
+ * Builds the German explanation shown in the lock popover for a given lock state.
+ *
+ * @param lock - Lock info from {@link useEntryEditLock}. `holderName` falls back to `"Jemand"` and `since` to `"--:--"` when `null`.
+ * @returns The description for `busy`, `idle` and `self`; an empty string for `free`.
+ */
 export function formatLockDescription(lock: EntryEditLockInfo): string {
 	const name = lock.holderName || "Jemand";
 	const since = lock.since || "--:--";
@@ -25,6 +31,14 @@ export function formatLockDescription(lock: EntryEditLockInfo): string {
 	}
 }
 
+/**
+ * Props for {@link EditLockMenuItem}.
+ *
+ * @property entryId      - `time_entry.id` whose soft edit lock is observed.
+ * @property defaultLabel - Label shown when the entry is `free` (and while `busy`).
+ * @property defaultIcon  - Icon name shown when the entry is `free` or locked by `self`.
+ * @property onTrigger    - Called when the item is activated; not called while `busy`.
+ */
 export interface EditLockMenuItemProps {
 	entryId: string;
 	defaultLabel: string;
@@ -149,7 +163,7 @@ export function EntryEditLockIcon({ entryId, size = 14 }: { entryId: string; siz
 	return (
 		<Tooltip label={label} position="top" withArrow multiline maw={260}>
 			<span aria-label={label} style={{ display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
-				<Icon name={iconName} size={size} color="var(--color--icon)" />
+				<Icon name={iconName} size={size} />
 			</span>
 		</Tooltip>
 	);

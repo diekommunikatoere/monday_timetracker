@@ -2,9 +2,8 @@
 
 import { create } from "zustand";
 
+import { ApiError, api } from "@/lib/api-client";
 import { endOfDay, startOfDay } from "@/lib/time/calculations";
-
-import { useMondayStore } from "./mondayStore";
 
 import type { AbrechnungBoard, ArchivedBudgetPeriod } from "@/types/abrechnung";
 
@@ -13,20 +12,22 @@ import type { AbrechnungBoard, ArchivedBudgetPeriod } from "@/types/abrechnung";
  * Only applies to the **active** view — the Archiv section is intentionally never
  * filtered (see root `CLAUDE.md`'s Abrechnung notes / the feature plan).
  *
- * `search`/`utilizationMin`/`utilizationMax` are pure client-side filters, applied by
- * `useFilteredAbrechnung` against the already-fetched `activeBoards`. `startDate`/`endDate`
+ * `search`/`boardId`/`status`/`linkedStatus`/`utilizationMin`/`utilizationMax` are pure
+ * client-side filters, applied by `deriveAbrechnungRows` (`components/dashboard/analytics/abrechnungRows.ts`)
+ * against the already-fetched `activeBoards`. `startDate`/`endDate`
  * are different: they narrow the *server-side* rollup (`Zeit`/`Agenturleistung`/`Verbleibend`/
- * `Auslastung`, not `Budget`), so changing either refetches `activeBoards` — see `setFilter`.
+ * `Auslastung`, not `Budget`), so changing either refetches `activeBoards` — see `setFilter`. A set
+ * range also hides linked projects and budget items without time in it (client-side).
  */
 export interface AbrechnungFilters {
 	/** Free-text query, tokenized-fuzzy matched against budget item + linked project/board names. */
 	search: string;
 	/** Restrict to a single budget board by `boardId`. Client-side; never triggers a refetch. */
 	boardId: string | null;
-	/** Restrict to a single budget-item status by its text. Client-side; never triggers a refetch. */
-	status: string | null;
-	/** Restrict to budget items with ≥1 linked project matching this status by its text — a separate vocabulary from `status` (job-board labels, not budget-board labels). Client-side; never triggers a refetch. */
-	linkedStatus: string | null;
+	/** Restrict to budget items whose status text is any of these. Empty = no filter. Client-side; never triggers a refetch. */
+	status: string[];
+	/** Restrict to budget items with ≥1 linked project whose status text is any of these — a separate vocabulary from `status` (job-board labels, not budget-board labels). Empty = no filter. Client-side; never triggers a refetch. */
+	linkedStatus: string[];
 	/** Inclusive rollup range start (local day, converted to an ISO instant on fetch). Triggers a refetch. */
 	startDate: Date | null;
 	/** Inclusive rollup range end (local day, through end-of-day). Triggers a refetch. */
@@ -37,11 +38,11 @@ export interface AbrechnungFilters {
 	utilizationMax: number | null;
 }
 
-const EMPTY_ABRECHNUNG_FILTERS: AbrechnungFilters = {
+export const EMPTY_ABRECHNUNG_FILTERS: AbrechnungFilters = {
 	search: "",
 	boardId: null,
-	status: null,
-	linkedStatus: null,
+	status: [],
+	linkedStatus: [],
 	startDate: null,
 	endDate: null,
 	utilizationMin: null,
@@ -147,8 +148,7 @@ export const useAbrechnungStore = create<AbrechnungState>()((set, get) => ({
 	refreshingItemIds: new Set(),
 
 	fetchActiveBudgetData: async (forceRefresh = false) => {
-		const sessionToken = useMondayStore.getState().sessionToken;
-		if (!sessionToken) return;
+		if (!api.hasSession()) return;
 
 		const requestId = get()._activeRequestId + 1;
 		set({ activeLoading: true, activeError: null, _activeRequestId: requestId });
@@ -161,15 +161,7 @@ export const useAbrechnungStore = create<AbrechnungState>()((set, get) => ({
 			if (forceRefresh) params.set("refresh", "1");
 			const query = params.toString();
 
-			const response = await fetch(`/api/analytics/abrechnung${query ? `?${query}` : ""}`, {
-				headers: { Authorization: `Bearer ${sessionToken}` },
-			});
-
-			if (!response.ok) {
-				throw new Error("Abrechnungsdaten konnten nicht geladen werden");
-			}
-
-			const data = await response.json();
+			const data = await api.get<{ boards?: AbrechnungBoard[] }>(`/api/analytics/abrechnung${query ? `?${query}` : ""}`);
 
 			// A newer request started after this one — discard this response so rapid
 			// filter changes can't resolve out of order.
@@ -180,7 +172,7 @@ export const useAbrechnungStore = create<AbrechnungState>()((set, get) => ({
 			if (get()._activeRequestId !== requestId) return;
 
 			set({
-				activeError: err instanceof Error ? err.message : "Unbekannter Fehler",
+				activeError: err instanceof ApiError ? "Abrechnungsdaten konnten nicht geladen werden" : err instanceof Error ? err.message : "Unbekannter Fehler",
 				activeLoading: false,
 			});
 		}
@@ -209,48 +201,30 @@ export const useAbrechnungStore = create<AbrechnungState>()((set, get) => ({
 	fetchArchivePeriods: async () => {
 		if (get().archivePeriodsFetched) return;
 
-		const sessionToken = useMondayStore.getState().sessionToken;
-		if (!sessionToken) return;
+		if (!api.hasSession()) return;
 
 		set({ archivePeriodsLoading: true, archivePeriodsError: null });
 		try {
-			const response = await fetch("/api/analytics/abrechnung/archive", {
-				headers: { Authorization: `Bearer ${sessionToken}` },
-			});
-
-			if (!response.ok) {
-				throw new Error("Archiv-Zeiträume konnten nicht geladen werden");
-			}
-
-			const data = await response.json();
+			const data = await api.get<{ periods?: ArchivedBudgetPeriod[] }>("/api/analytics/abrechnung/archive");
 			set({ archivePeriods: data.periods || [], archivePeriodsLoading: false, archivePeriodsFetched: true });
 		} catch (err) {
 			set({
-				archivePeriodsError: err instanceof Error ? err.message : "Unbekannter Fehler",
+				archivePeriodsError: err instanceof ApiError ? "Archiv-Zeiträume konnten nicht geladen werden" : err instanceof Error ? err.message : "Unbekannter Fehler",
 				archivePeriodsLoading: false,
 			});
 		}
 	},
 
 	selectArchivePeriod: async (boardId: string) => {
-		const sessionToken = useMondayStore.getState().sessionToken;
-		if (!sessionToken) return;
+		if (!api.hasSession()) return;
 
 		set({ selectedArchiveBoardId: boardId, selectedArchiveLoading: true, selectedArchiveError: null, selectedArchiveBoards: [] });
 		try {
-			const response = await fetch(`/api/analytics/abrechnung/archive/${boardId}`, {
-				headers: { Authorization: `Bearer ${sessionToken}` },
-			});
-
-			if (!response.ok) {
-				throw new Error("Archiv-Zeitraum konnte nicht geladen werden");
-			}
-
-			const data = await response.json();
+			const data = await api.get<{ boards?: AbrechnungBoard[] }>(`/api/analytics/abrechnung/archive/${boardId}`);
 			set({ selectedArchiveBoards: data.boards || [], selectedArchiveLoading: false });
 		} catch (err) {
 			set({
-				selectedArchiveError: err instanceof Error ? err.message : "Unbekannter Fehler",
+				selectedArchiveError: err instanceof ApiError ? "Archiv-Zeitraum konnte nicht geladen werden" : err instanceof Error ? err.message : "Unbekannter Fehler",
 				selectedArchiveLoading: false,
 			});
 		}
@@ -261,8 +235,7 @@ export const useAbrechnungStore = create<AbrechnungState>()((set, get) => ({
 	},
 
 	refreshBudgetItem: async (boardId: string, itemId: string) => {
-		const sessionToken = useMondayStore.getState().sessionToken;
-		if (!sessionToken) return;
+		if (!api.hasSession()) return;
 
 		const key = `${boardId}:${itemId}`;
 		set((state) => ({ refreshingItemIds: new Set(state.refreshingItemIds).add(key) }));
@@ -273,15 +246,7 @@ export const useAbrechnungStore = create<AbrechnungState>()((set, get) => ({
 			if (startDate) params.set("from", startOfDay(startDate).toISOString());
 			if (endDate) params.set("to", endOfDay(endDate).toISOString());
 
-			const response = await fetch(`/api/analytics/abrechnung/item?${params.toString()}`, {
-				headers: { Authorization: `Bearer ${sessionToken}` },
-			});
-
-			if (!response.ok) {
-				throw new Error("Budget-Item konnte nicht aktualisiert werden");
-			}
-
-			const data = await response.json();
+			const data = await api.get<{ item: AbrechnungBoard["items"][number] }>(`/api/analytics/abrechnung/item?${params.toString()}`);
 			const refreshedItem = data.item;
 
 			// Patch just this item into activeBoards, immutably — a full-board refetch
@@ -291,7 +256,8 @@ export const useAbrechnungStore = create<AbrechnungState>()((set, get) => ({
 				activeBoards: state.activeBoards.map((board) => (board.boardId !== boardId ? board : { ...board, items: board.items.map((item) => (item.id !== itemId ? item : refreshedItem)) })),
 			}));
 		} catch (err) {
-			console.error(`[abrechnungStore] Failed to refresh budget item ${itemId} on board ${boardId}:`, err);
+			const error = err instanceof ApiError ? "Budget-Item konnte nicht aktualisiert werden" : err;
+			console.error(`[abrechnungStore] Failed to refresh budget item ${itemId} on board ${boardId}:`, error);
 		} finally {
 			set((state) => {
 				const next = new Set(state.refreshingItemIds);

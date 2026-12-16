@@ -14,6 +14,14 @@ export interface TimeEntriesFilterOption {
 	name: string;
 }
 
+/**
+ * Return value of {@link useFilteredTimeEntries}.
+ *
+ * @property pageEntries   - The current page of {@link TimeEntry} rows, after search, filters and pagination.
+ * @property total         - Row count across all pages of the filtered result set.
+ * @property pageCount     - Page count of the filtered result set; always at least 1.
+ * @property filterOptions - Distinct roles, boards and timer states present in the user's entries, for the toolbar dropdowns.
+ */
 export interface UseFilteredTimeEntriesResult {
 	/** The current page's rows, already search/filter/paginated. */
 	pageEntries: TimeEntry[];

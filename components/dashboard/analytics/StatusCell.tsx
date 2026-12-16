@@ -9,6 +9,12 @@ export interface StatusCellStatus {
 	color: string | null;
 }
 
+/**
+ * Props for {@link StatusCell}.
+ *
+ * @property status - Status to render; `null`/`undefined` or an empty `text` renders nothing.
+ * @property size   - Text size; defaults to `"sm"`.
+ */
 export interface StatusCellProps {
 	status: StatusCellStatus | null | undefined;
 	/** `"sm"` for the budget-item table, `"xs"` for the nested linked-items table — matches the existing `Text size` used in each. */
@@ -37,7 +43,7 @@ function relativeLuminance(hex: string): number | null {
 /** White text on dark labels, the DS's primary text token on light ones — fixes the previous hardcoded `c="white"`, unreadable on yellow/light-grey monday labels. */
 function foregroundFor(hex: string): string {
 	const luminance = relativeLuminance(hex);
-	if (luminance === null) return "var(--color--text-primary)";
+	if (luminance === null) return "var(--theme--foreground)";
 	return luminance > 0.55 ? "black" : "white";
 }
 

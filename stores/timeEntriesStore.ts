@@ -1,9 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+import { ApiError, api } from "@/lib/api-client";
 import { TimeEntry } from "@/types/time-entry";
-
-import { useMondayStore } from "./mondayStore";
 
 /** Page sizes offered by the dashboard's page-size picker. */
 export const TIME_ENTRIES_PAGE_SIZES = [25, 50, 100] as const;
@@ -89,7 +88,7 @@ interface TimeEntriesState {
 	 * last fetch). Call after saving/editing/deleting a draft to refresh the table;
 	 * the filtered view + page-clamping recompute automatically since they derive
 	 * from `allEntries`. */
-	refetch: (userId: string) => Promise<void>;
+	refetch: (userId?: string) => Promise<void>;
 	/** Set the current page (over the filtered result set). */
 	setPage: (page: number) => void;
 	/** Set the page size and reset to page 1. */
@@ -117,8 +116,7 @@ export const useTimeEntriesStore = create<TimeEntriesState>()(
 			fetchTimeEntries: async (userId: string) => {
 				if (!userId) return;
 
-				const sessionToken = useMondayStore.getState().sessionToken;
-				if (!sessionToken) return;
+				if (!api.hasSession()) return;
 
 				const requestId = get()._requestId + 1;
 				const isInitialLoad = !get()._hasLoaded || get()._lastUserId !== userId;
@@ -132,17 +130,7 @@ export const useTimeEntriesStore = create<TimeEntriesState>()(
 				});
 
 				try {
-					const response = await fetch(`/api/time-entries`, {
-						headers: {
-							Authorization: `Bearer ${sessionToken}`,
-						},
-					});
-
-					if (!response.ok) {
-						throw new Error("Fehler beim Laden der Zeiteinträge");
-					}
-
-					const data = await response.json();
+					const data = await api.get<{ entries?: TimeEntry[] }>("/api/time-entries");
 
 					// A newer request started after this one — discard this response so
 					// rapid refetches can't resolve out of order.
@@ -153,7 +141,7 @@ export const useTimeEntriesStore = create<TimeEntriesState>()(
 					if (get()._requestId !== requestId) return;
 
 					set({
-						error: err instanceof Error ? err.message : "Unbekannter Fehler",
+						error: err instanceof ApiError ? "Fehler beim Laden der Zeiteinträge" : err instanceof Error ? err.message : "Unbekannter Fehler",
 						loading: false,
 						refreshing: false,
 					});
@@ -164,8 +152,8 @@ export const useTimeEntriesStore = create<TimeEntriesState>()(
 			setLoading: (loading) => set({ loading }),
 			setError: (error) => set({ error }),
 
-			refetch: async (userId: string) => {
-				await get().fetchTimeEntries(userId);
+			refetch: async (userId = get()._lastUserId) => {
+				if (userId) await get().fetchTimeEntries(userId);
 			},
 
 			setPage: (page: number) => set({ page }),

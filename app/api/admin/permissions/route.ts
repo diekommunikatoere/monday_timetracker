@@ -1,41 +1,30 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
+import { withCaller } from "@/lib/caller";
 import { addGrant, listGrants } from "@/lib/database/permissions";
-import { getUserProfileByMondayId } from "@/lib/database/users";
-import { requireAdmin } from "@/lib/monday-auth";
+import { HttpError } from "@/lib/http-error";
 import { isPermissionKey } from "@/lib/permissions";
 
 /**
  * GET /api/admin/permissions
  * All permission grants (to users and to monday teams). Admin only.
  */
-export async function GET(request: NextRequest) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
+export const GET = withCaller(
+	async () => {
 		const grants = await listGrants();
 		return NextResponse.json({ success: true, grants });
-	} catch (error) {
-		console.error("Error in GET /api/admin/permissions:", error);
-		return NextResponse.json({ error: "Failed to fetch permissions" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);
 
 /**
  * POST /api/admin/permissions
  * Grant a permission to one user or one team: body `{ permission, userId } | { permission, teamId }`.
  * Returns the created grant; `409` if that grant already exists. Admin only.
  */
-export async function POST(request: NextRequest) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
-		const admin = await getUserProfileByMondayId(auth.userId);
-		if (!admin) {
-			return NextResponse.json({ error: "User not found" }, { status: 404 });
-		}
+export const POST = withCaller(
+	async (request, caller) => {
+		const admin = await caller.profile();
 
 		const { permission, userId, teamId } = await request.json().catch(() => ({}));
 
@@ -59,15 +48,13 @@ export async function POST(request: NextRequest) {
 			return NextResponse.json({ success: true, grant });
 		} catch (error: any) {
 			if (error?.code === "23505") {
-				return NextResponse.json({ error: "Grant already exists" }, { status: 409 });
+				throw new HttpError(409, "Grant already exists");
 			}
 			if (error?.code === "23503") {
-				return NextResponse.json({ error: "Unknown user" }, { status: 400 });
+				throw new HttpError(400, "Unknown user");
 			}
 			throw error;
 		}
-	} catch (error) {
-		console.error("Error in POST /api/admin/permissions:", error);
-		return NextResponse.json({ error: "Failed to create permission grant" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);

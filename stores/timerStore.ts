@@ -29,7 +29,7 @@ const initialState = {
  * Timer state for the active timer: the entry id, elapsed time, status, and the
  * in-progress comment. A pure state container with simple setters — no API calls
  * live here; the orchestration that drives them is in the `useTimer` hook
- * (`components/features/timer/hooks/useTimer.ts`).
+ * (`components/timer/hooks/useTimer.ts`).
  *
  * In the 2-table model a live timer **is** a non-finalized `time_entry`, so the
  * only id we track is `entryId` (no more `sessionId`). Only what is needed to

@@ -3,6 +3,8 @@
 // seconds, and calendar dates. All times are in the user's local timezone —
 // there is no server-side timezone conversion in this app.
 
+import dayjs from "dayjs";
+
 /**
  * Returns the current local wall-clock time as an `"HH:MM"` string.
  *
@@ -78,29 +80,33 @@ export const subtractSecondsFromTimeString = (timeStr: string, seconds: number):
  * Calculates the elapsed duration between two `"HH:MM"` wall-clock strings
  * and returns it in **seconds**.
  *
- * If `endTime` is numerically earlier than `startTime` (i.e. the interval
- * crosses midnight), a full 24-hour wrap is assumed — the result will be the
- * duration from `startTime` to `endTime` on the **next** calendar day. This
- * means the maximum return value is just under 24 hours (86 340 s).
+ * Both times are on the same day: time entries may not cross midnight, so an
+ * `endTime` at or before `startTime` does **not** wrap to the next day and
+ * yields `0` (the form then shows the time-window error).
  *
  * @param startTime - Entry start time in `"HH:MM"` format.
  * @param endTime   - Entry end time in `"HH:MM"` format.
- * @returns Elapsed duration in **seconds** (always ≥ 0).
+ * @returns Elapsed duration in **seconds**; `0` when `endTime <= startTime`.
  */
 export const calculateDurationBetweenTimes = (startTime: string, endTime: string): number => {
 	const [startHours, startMinutes] = startTime.split(":").map(Number);
 	const [endHours, endMinutes] = endTime.split(":").map(Number);
 
 	const startTotalMinutes = (startHours || 0) * 60 + (startMinutes || 0);
-	let endTotalMinutes = (endHours || 0) * 60 + (endMinutes || 0);
+	const endTotalMinutes = (endHours || 0) * 60 + (endMinutes || 0);
 
-	// Handle case where end time is before start time (next day)
-	if (endTotalMinutes < startTotalMinutes) {
-		endTotalMinutes += 24 * 60; // Add 24 hours
-	}
-
-	return (endTotalMinutes - startTotalMinutes) * 60; // Return seconds
+	return Math.max(0, endTotalMinutes - startTotalMinutes) * 60; // Return seconds
 };
+
+function shiftDay(day: Date, offset: number): Date {
+	const result = new Date(day);
+	result.setDate(result.getDate() + offset);
+	return result;
+}
+
+export function startDayOf(endDay: Date, startTime: string, endTime: string): Date {
+	return endTime < startTime ? shiftDay(endDay, -1) : endDay;
+}
 
 /**
  * Parses a duration string in `"HH:MM"` format and converts it to **seconds**.
@@ -166,6 +172,27 @@ export const startOfDay = (date: Date): Date => {
 };
 
 /**
+ * Parses a `"YYYY-MM-DD"` day string (the value format of Mantine's date
+ * pickers) as **local** midnight of that day.
+ *
+ * Use this instead of `new Date("YYYY-MM-DD")`, which parses date-only ISO
+ * strings as UTC midnight and so lands on the previous day west of UTC.
+ *
+ * @param day - A calendar day in `"YYYY-MM-DD"` format.
+ * @returns A new `Date` at `00:00:00.000` local time on that day.
+ */
+export const parseLocalDay = (day: string): Date => dayjs(day).toDate();
+
+/**
+ * Formats a `Date` as its local calendar day in `"YYYY-MM-DD"` format, the
+ * value format of Mantine's date pickers. Inverse of {@link parseLocalDay}.
+ *
+ * @param date - Any `Date`; only its local calendar day is used.
+ * @returns The local day, e.g. `"2026-12-14"`.
+ */
+export const formatLocalDay = (date: Date): string => dayjs(date).format("YYYY-MM-DD");
+
+/**
  * The last instant of the given local day — the inclusive upper bound of a
  * date-range filter. See {@link startOfDay}.
  *
@@ -185,7 +212,7 @@ export const endOfDay = (date: Date): Date => {
  * `get_users_time_by_role` in `supabase/migrations/041_users_time_by_role.sql`).
  *
  * ISO weeks start on Monday, matching German convention and the
- * `withWeekNumbers` numbering already shown by `DatePicker`.
+ * week numbering of the Auswertung `WeekPicker`.
  *
  * @param date - Any `Date`; only its local calendar day is used.
  * @returns A new `Date` at `00:00:00.000` local time on that week's Monday.

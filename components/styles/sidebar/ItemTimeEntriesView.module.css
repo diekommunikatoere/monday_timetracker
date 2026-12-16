@@ -1,0 +1,35 @@
+.item {
+	border: 1px solid transparent;
+	box-shadow: none;
+	border-radius: var(--border-radius--md);
+	overflow: hidden;
+
+	&[data-active="true"] {
+		border: 1px solid var(--theme--input);
+		margin-bottom: 4px;
+	}
+}
+
+.control {
+	padding-left: 8px;
+
+	&:hover {
+		background-color: var(--theme--accent);
+	}
+
+	&[data-active="true"] {
+		background-color: var(--theme--card);
+
+		&:hover {
+			background-color: var(--theme--accent);
+		}
+	}
+}
+
+.content {
+	padding: 0;
+}
+
+.badgeLabel {
+	text-transform: none;
+}

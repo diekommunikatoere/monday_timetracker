@@ -167,7 +167,7 @@ All timer operations are POST endpoints under `/api/timer/`:
 
 -   Global styles: `app/globals.scss`
 -   Component styles: `public/css/components/*.css`
--   Monday theme integration: `public/css/mondayThemeMapping.css`
+-   Theme tokens: `components/ui/theme/{palette,tokens,theme}.ts`
 -   Custom fonts: `public/fonts/` (Gibson, Gill Sans, Geist Mono)
 
 ## Environment Variables

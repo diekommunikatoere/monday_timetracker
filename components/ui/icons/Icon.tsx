@@ -6,8 +6,6 @@
 import { IconProps } from "./types";
 import "material-symbols";
 
-import "@/components/styles/ui/icons/Icon.module.css";
-
 /**
  * Renders a Google Material Symbols glyph via the font-ligature technique —
  * **not** a component registry lookup. `name` is written directly as the
@@ -31,7 +29,11 @@ import "@/components/styles/ui/icons/Icon.module.css";
  * @param props.color   - CSS color; defaults to `"currentColor"`.
  * @param props.weight  - `"default"` (`wght` 400) or `"bold"` (`wght` 700); defaults to `"default"`.
  * @param props.filled  - When true, sets the `FILL` axis to `1` for the solid variant; defaults to `false`.
- * @param props.opsz    - Optical-size axis value, as a string; defaults to `24`.
+ * @param props.opsz    - Optical-size axis value, as a number; defaults to `24`.
+ * The `<span>` is `aria-hidden`: the ligature text (e.g. `"delete"`) is not a
+ * label, so it must not leak into the accessible name of the button or menu
+ * item around it. Give icon-only controls an `aria-label`.
+ *
  * @returns A `<span>` whose text content resolves to the glyph via font ligature.
  */
 
@@ -39,7 +41,7 @@ export function Icon({ name, size = 24, color = "currentColor", weight = "defaul
 	const classNames = `icon material-symbols-rounded ${className || ""}`;
 	const fontVariationSettings = `"opsz" ${opsz}, "wght" ${weight === "bold" ? 700 : 400}, "FILL" ${filled ? 1 : 0}, "GRAD" 0`;
 	return (
-		<span style={{ fontVariationSettings, color: color, fontSize: size, lineHeight: 1 }} className={classNames}>
+		<span style={{ fontVariationSettings, color: color, fontSize: size, lineHeight: 1 }} className={classNames} aria-hidden="true">
 			{name}
 		</span>
 	);

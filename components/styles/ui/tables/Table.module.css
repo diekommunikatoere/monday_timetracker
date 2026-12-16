@@ -1,43 +1,57 @@
+/*
+ * Table look, registered on the `table`, `thead`, `tfoot` and `th` slots in
+ * components/ui/theme/theme.ts, so every Mantine Table gets it.
+ *
+ * Row hover is not styled here: Mantine sets `data-hover` on body rows only when
+ * the table has `highlightOnHover`, and colors it with `--table-hover-color`.
+ * Pass `highlightOnHover` only to tables whose rows are interactive (selectable
+ * or expandable), never to read-only tables.
+ */
 .table {
-	background-color: var(--color--table-background);
-	--table-border-color: var(--color--table-border);
-	--table-highlight-on-hover-color: var(--color--table-row-background-hover);
-	--table-hover-color: var(--color--table-row-background-hover);
-	--table-striped-color: var(--color--table-row-background-striped);
-
-	:where(tr)[data-hover] {
-		--tr-hover-bg: var(--color--table-row-background-hover);
-	}
+	background-color: var(--theme--background);
+	--table-border-color: var(--theme--border);
+	--table-hover-color: light-dark(var(--color--tertiary-200), var(--color--tertiary-700));
+	--table-striped-color: color-mix(in srgb, var(--theme--muted) 50%, transparent);
 }
 
-.headerRow {
-	border-bottom: 2px solid var(--color--table-border);
+.thead {
+	border-bottom: 2px solid var(--theme--border);
 }
 
-.headerCell {
-	background-color: var(--color--table-header-background);
+.tfoot {
+	border-top: 2px solid var(--theme--border);
 }
 
-.bodyRow {
-	border-bottom: 1px solid var(--color--table-border);
+.th {
+	background-color: var(--theme--muted);
+	font-weight: 600;
 }
 
+/*
+ * Row states, applied per row by the interactive tables (TimeEntryTable,
+ * AbrechnungTable, AuswertungTable). Their hover shades follow `data-hover`,
+ * so they too only react on a `highlightOnHover` table.
+ */
 .expandedRow {
-	background-color: var(--color--table-row-background-highlighted);
+	background-color: var(--theme--muted);
 
-	&:hover {
-		background-color: var(--color--table-row-background-highlighted-hover);
+	&:where([data-hover]):hover {
+		background-color: var(--table-hover-color);
 	}
-}
-
-.rowStriped {
-	background-color: var(--color--table-row-background-striped);
 }
 
 .selected {
-	background-color: var(--color--table-row-background-selected);
+	background-color: var(--theme--selected);
 
-	&:hover {
-		background-color: var(--color--table-row-background-selected-hover);
+	&:where([data-hover]):hover {
+		background-color: light-dark(var(--color--secondary-300), var(--color--secondary-600));
+	}
+}
+
+.highlighted {
+	background-color: light-dark(var(--color--secondary-50), var(--color--secondary-900));
+
+	&:where([data-hover]):hover {
+		background-color: light-dark(var(--color--secondary-100), var(--color--secondary-800));
 	}
 }

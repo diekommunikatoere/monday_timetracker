@@ -1,0 +1,19 @@
+.inputTime {
+	input {
+		&[data-disabled="true"] {
+			color: var(--theme--muted-foreground);
+			--input-disabled-bg: var(--theme--muted);
+			opacity: 1;
+		}
+	}
+}
+
+.inputDuration {
+	input {
+		&[data-disabled="true"] {
+			color: var(--theme--muted-foreground);
+			--input-disabled-bg: var(--theme--muted);
+			opacity: 1;
+		}
+	}
+}

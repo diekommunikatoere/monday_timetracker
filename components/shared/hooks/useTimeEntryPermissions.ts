@@ -10,9 +10,9 @@ import { useHasPermission } from "./useHasPermission";
 /**
  * Props for {@link useTimeEntryPermissions}.
  *
- * There is **no separate auth mechanism** in this app — identity comes from the
- * monday.com context (per `.kilocode/rules/authentication.md`). The id passed
- * here is the internal Supabase `user_profiles.id`, not the monday user id.
+ * There is **no separate auth mechanism** in this app — identity comes from
+ * monday.com (a signed session-token JWT verified server-side by
+ * `verifyMondayJwt`). The id passed here is the internal Supabase `user_profiles.id`, not the monday user id.
  *
  * @property entry         - The {@link TimeEntry} being permissioned; only `entry.user_id` is read.
  * @property currentUserId - Supabase `user_profiles.id` of the authenticated user, or `undefined` for the unauthenticated / lowest-privilege case.

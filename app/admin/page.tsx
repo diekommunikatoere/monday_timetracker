@@ -3,22 +3,24 @@
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Accordion, Tabs, TextInput, NumberInput, Switch, Modal, Loader, Badge, Tooltip, ColorInput, Textarea, Group, Stack, Text, Flex, Checkbox, ScrollArea, Select, SegmentedControl, Table } from "@mantine/core";
+import { Accordion, ActionIcon, Button, Tabs, NumberInput, TextInput, Textarea, Select, Switch, Loader, Badge, Tooltip, ColorInput, Group, Stack, Text, Flex, Checkbox, ScrollArea, Table, SegmentedControl, Modal } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState, useCallback } from "react";
 
-import { Button, IconButton, IconLink, LoadingState, ErrorState, Icon, Input } from "@/components";
+import { LoadingState, ErrorState, Icon, Input } from "@/components";
 import { PermissionsTab } from "@/components/admin/PermissionsTab";
 import { SentinelTab } from "@/components/admin/SentinelTab";
 import { UsersTab } from "@/components/admin/UsersTab";
-import { Logo } from "@/components/Logo";
+import { Logo } from "@/components/shared/Logo";
+import { api, errorMessage } from "@/lib/api-client";
 import { canAccessRoute } from "@/lib/permissions";
 import { useMondayStore } from "@/stores/mondayStore";
 import { useUserStore } from "@/stores/userStore";
 
 import "@/public/css/components/AdminPage.css";
-import tabStyles from "@/components/styles/features/admin/AdminTabs.module.css";
+import tabStyles from "@/components/styles/admin/AdminTabs.module.css";
 
 import type { Role } from "@/types/database";
 
@@ -136,14 +138,14 @@ function SortableBoardRow({ board, onRemove }: { board: DisplayBoardRow; onRemov
 				)}
 				<span className={`board-sync-badge ${board.sync_enabled ? "enabled" : "disabled"}`}>{board.sync_enabled ? "Sync aktiv" : "Sync inaktiv"}</span>
 				<Tooltip label="Board-Einstellungen">
-					<IconLink variant="filled" color="var(--color--background-secondary)" href={`/admin/boards/${board.board_id}`}>
-						<Icon name="settings" size={20} color="var(--color--text-primary)" />
-					</IconLink>
+					<ActionIcon variant="secondary" component={Link} href={`/admin/boards/${board.board_id}`}>
+						<Icon name="settings" size={20} />
+					</ActionIcon>
 				</Tooltip>
 				<Tooltip label="Board entfernen">
-					<IconButton variant="filled" color="var(--color--primary)" onClick={() => onRemove(board.board_id)}>
-						<Icon name="delete" size={20} color="var(--color--text-on-primary)" />
-					</IconButton>
+					<ActionIcon variant="destructive" onClick={() => onRemove(board.board_id)}>
+						<Icon name="delete" size={20} />
+					</ActionIcon>
 				</Tooltip>
 			</div>
 		</div>
@@ -261,21 +263,11 @@ function AdminPageContent() {
 		if (!sessionToken) return;
 
 		try {
-			const response = await fetch("/api/admin/roles", {
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Rollen konnten nicht geladen werden");
-			}
-
+			const data = await api.get<{ roles?: Role[] }>("/api/admin/roles");
 			setRoles(data.roles || []);
 		} catch (err) {
 			console.error("Error fetching roles:", err);
-			setError(err instanceof Error ? err.message : "Rollen konnten nicht geladen werden");
+			setError(errorMessage(err, "Rollen konnten nicht geladen werden"));
 		}
 	}, [sessionToken]);
 
@@ -284,21 +276,11 @@ function AdminPageContent() {
 		if (!sessionToken) return;
 
 		try {
-			const response = await fetch("/api/admin/boards", {
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Board-Konfigurationen konnten nicht geladen werden");
-			}
-
+			const data = await api.get<{ boards?: any[] }>("/api/admin/boards");
 			setAllBoardConfigs(data.boards || []);
 		} catch (err) {
 			console.error("Error fetching boards:", err);
-			setError(err instanceof Error ? err.message : "Board-Konfigurationen konnten nicht geladen werden");
+			setError(errorMessage(err, "Board-Konfigurationen konnten nicht geladen werden"));
 		}
 	}, [sessionToken]);
 
@@ -308,22 +290,12 @@ function AdminPageContent() {
 
 		setPickerLoading(true);
 		try {
-			const response = await fetch("/api/admin/monday/boards", {
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Monday-Boards konnten nicht geladen werden");
-			}
-
+			const data = await api.get<{ groups?: WorkspaceBoardGroup[] }>("/api/admin/monday/boards");
 			setPickerGroups(data.groups || []);
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Monday-Boards konnten nicht geladen werden",
+				message: errorMessage(err, "Monday-Boards konnten nicht geladen werden"),
 				color: "red",
 			});
 		} finally {
@@ -409,22 +381,9 @@ function AdminPageContent() {
 			if (!sessionToken) return;
 			setSavingBoards(true);
 			try {
-				const response = await fetch("/api/admin/boards/display", {
-					method: "PUT",
-					headers: {
-						"Content-Type": "application/json",
-						Authorization: `Bearer ${sessionToken}`,
-					},
-					body: JSON.stringify({
-						boards: list.map((b) => ({ board_id: b.board_id, board_name: b.board_name, workspace_id: b.workspace_id })),
-					}),
+				await api.put("/api/admin/boards/display", {
+					boards: list.map((b) => ({ board_id: b.board_id, board_name: b.board_name, workspace_id: b.workspace_id })),
 				});
-
-				const data = await response.json();
-
-				if (!response.ok) {
-					throw new Error(data.error || "Board-Auswahl konnte nicht gespeichert werden");
-				}
 
 				notifications.show({
 					title: "Gespeichert",
@@ -434,7 +393,7 @@ function AdminPageContent() {
 			} catch (err) {
 				notifications.show({
 					title: "Fehler",
-					message: err instanceof Error ? err.message : "Board-Auswahl konnte nicht gespeichert werden",
+					message: errorMessage(err, "Board-Auswahl konnte nicht gespeichert werden"),
 					color: "red",
 				});
 			} finally {
@@ -614,20 +573,12 @@ function AdminPageContent() {
 			if (!sessionToken || !boardId) return;
 			setBudgetBoardColumnsLoading(true);
 			try {
-				const response = await fetch(`/api/boards/${boardId}/columns`, {
-					headers: { Authorization: `Bearer ${sessionToken}` },
-				});
-				const data = await response.json();
-
-				if (!response.ok) {
-					throw new Error(data.error || "Spalten konnten nicht geladen werden");
-				}
-
+				const data = await api.get<{ columns?: BudgetColumnOption[] }>(`/api/boards/${boardId}/columns`);
 				setBudgetBoardColumns(data.columns || []);
 			} catch (err) {
 				notifications.show({
 					title: "Fehler",
-					message: err instanceof Error ? err.message : "Spalten konnten nicht geladen werden",
+					message: errorMessage(err, "Spalten konnten nicht geladen werden"),
 					color: "red",
 				});
 				setBudgetBoardColumns([]);
@@ -712,32 +663,19 @@ function AdminPageContent() {
 
 		setSavingBudgetBoard(true);
 		try {
-			const response = await fetch(`/api/admin/boards/${budgetBoardForm.board_id}/budget-config`, {
-				method: "PATCH",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify({
-					board_name: budgetBoardForm.board_name,
-					workspace_id: budgetBoardForm.workspace_id,
-					budget_board_status: budgetBoardForm.budget_board_status,
-					label: budgetBoardForm.budget_board_status === "archived" ? budgetBoardForm.label : null,
-					job_relation_column_id: budgetBoardForm.job_relation_column_id,
-					third_party_relation_column_id: budgetBoardForm.third_party_relation_column_id || undefined,
-					agency_cost_column_id: budgetBoardForm.agency_cost_column_id,
-					third_party_cost_column_id: budgetBoardForm.third_party_cost_column_id || undefined,
-					agency_budget_column_id: budgetBoardForm.agency_budget_column_id,
-					third_party_budget_column_id: budgetBoardForm.third_party_budget_column_id || undefined,
-					status_column_id: budgetBoardForm.status_column_id,
-				}),
+			await api.patch(`/api/admin/boards/${budgetBoardForm.board_id}/budget-config`, {
+				board_name: budgetBoardForm.board_name,
+				workspace_id: budgetBoardForm.workspace_id,
+				budget_board_status: budgetBoardForm.budget_board_status,
+				label: budgetBoardForm.budget_board_status === "archived" ? budgetBoardForm.label : null,
+				job_relation_column_id: budgetBoardForm.job_relation_column_id,
+				third_party_relation_column_id: budgetBoardForm.third_party_relation_column_id || undefined,
+				agency_cost_column_id: budgetBoardForm.agency_cost_column_id,
+				third_party_cost_column_id: budgetBoardForm.third_party_cost_column_id || undefined,
+				agency_budget_column_id: budgetBoardForm.agency_budget_column_id,
+				third_party_budget_column_id: budgetBoardForm.third_party_budget_column_id || undefined,
+				status_column_id: budgetBoardForm.status_column_id,
 			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Budget-Board konnte nicht gespeichert werden");
-			}
 
 			notifications.show({
 				title: "Erfolg",
@@ -750,7 +688,7 @@ function AdminPageContent() {
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Budget-Board konnte nicht gespeichert werden",
+				message: errorMessage(err, "Budget-Board konnte nicht gespeichert werden"),
 				color: "red",
 			});
 		} finally {
@@ -764,23 +702,14 @@ function AdminPageContent() {
 		}
 
 		try {
-			const response = await fetch(`/api/admin/boards?boardId=${board.board_id}`, {
-				method: "DELETE",
-				headers: { Authorization: `Bearer ${sessionToken}` },
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Budget-Board konnte nicht entfernt werden");
-			}
+			await api.delete(`/api/admin/boards?boardId=${board.board_id}`);
 
 			notifications.show({ title: "Erfolg", message: "Budget-Board entfernt", color: "green" });
 			fetchBoards();
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Budget-Board konnte nicht entfernt werden",
+				message: errorMessage(err, "Budget-Board konnte nicht entfernt werden"),
 				color: "red",
 			});
 		}
@@ -827,24 +756,11 @@ function AdminPageContent() {
 
 		setSavingJobBoard(true);
 		try {
-			const response = await fetch(`/api/admin/boards/${jobBoardForm.board_id}/job-status-config`, {
-				method: "PATCH",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify({
-					board_name: jobBoardForm.board_name,
-					workspace_id: jobBoardForm.workspace_id,
-					status_column_id: jobBoardForm.status_column_id,
-				}),
+			await api.patch(`/api/admin/boards/${jobBoardForm.board_id}/job-status-config`, {
+				board_name: jobBoardForm.board_name,
+				workspace_id: jobBoardForm.workspace_id,
+				status_column_id: jobBoardForm.status_column_id,
 			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Job-Board konnte nicht gespeichert werden");
-			}
 
 			notifications.show({
 				title: "Erfolg",
@@ -857,7 +773,7 @@ function AdminPageContent() {
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Job-Board konnte nicht gespeichert werden",
+				message: errorMessage(err, "Job-Board konnte nicht gespeichert werden"),
 				color: "red",
 			});
 		} finally {
@@ -871,23 +787,14 @@ function AdminPageContent() {
 		}
 
 		try {
-			const response = await fetch(`/api/admin/boards/${board.board_id}/job-status-config`, {
-				method: "DELETE",
-				headers: { Authorization: `Bearer ${sessionToken}` },
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Status-Zuordnung konnte nicht entfernt werden");
-			}
+			await api.delete(`/api/admin/boards/${board.board_id}/job-status-config`);
 
 			notifications.show({ title: "Erfolg", message: "Status-Zuordnung entfernt", color: "green" });
 			fetchBoards();
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Status-Zuordnung konnte nicht entfernt werden",
+				message: errorMessage(err, "Status-Zuordnung konnte nicht entfernt werden"),
 				color: "red",
 			});
 		}
@@ -937,25 +844,12 @@ function AdminPageContent() {
 
 		setSavingThirdPartyBoard(true);
 		try {
-			const response = await fetch(`/api/admin/boards/${thirdPartyBoardForm.board_id}/third-party-board-config`, {
-				method: "PATCH",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify({
-					board_name: thirdPartyBoardForm.board_name,
-					workspace_id: thirdPartyBoardForm.workspace_id,
-					third_party_status_column_id: thirdPartyBoardForm.third_party_status_column_id,
-					third_party_item_cost_column_id: thirdPartyBoardForm.third_party_item_cost_column_id,
-				}),
+			await api.patch(`/api/admin/boards/${thirdPartyBoardForm.board_id}/third-party-board-config`, {
+				board_name: thirdPartyBoardForm.board_name,
+				workspace_id: thirdPartyBoardForm.workspace_id,
+				third_party_status_column_id: thirdPartyBoardForm.third_party_status_column_id,
+				third_party_item_cost_column_id: thirdPartyBoardForm.third_party_item_cost_column_id,
 			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Fremdkosten-Board konnte nicht gespeichert werden");
-			}
 
 			notifications.show({
 				title: "Erfolg",
@@ -968,7 +862,7 @@ function AdminPageContent() {
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Fremdkosten-Board konnte nicht gespeichert werden",
+				message: errorMessage(err, "Fremdkosten-Board konnte nicht gespeichert werden"),
 				color: "red",
 			});
 		} finally {
@@ -982,23 +876,14 @@ function AdminPageContent() {
 		}
 
 		try {
-			const response = await fetch(`/api/admin/boards/${board.board_id}/third-party-board-config`, {
-				method: "DELETE",
-				headers: { Authorization: `Bearer ${sessionToken}` },
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Status-Zuordnung konnte nicht entfernt werden");
-			}
+			await api.delete(`/api/admin/boards/${board.board_id}/third-party-board-config`);
 
 			notifications.show({ title: "Erfolg", message: "Status-Zuordnung entfernt", color: "green" });
 			fetchBoards();
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Status-Zuordnung konnte nicht entfernt werden",
+				message: errorMessage(err, "Status-Zuordnung konnte nicht entfernt werden"),
 				color: "red",
 			});
 		}
@@ -1043,20 +928,8 @@ function AdminPageContent() {
 			const method = editingRole ? "PATCH" : "POST";
 			const body = editingRole ? { id: editingRole.id, ...roleForm } : roleForm;
 
-			const response = await fetch("/api/admin/roles", {
-				method,
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify(body),
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Rolle konnte nicht gespeichert werden");
-			}
+			if (method === "PATCH") await api.patch("/api/admin/roles", body);
+			else await api.post("/api/admin/roles", body);
 
 			notifications.show({
 				title: "Erfolg",
@@ -1069,7 +942,7 @@ function AdminPageContent() {
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Rolle konnte nicht gespeichert werden",
+				message: errorMessage(err, "Rolle konnte nicht gespeichert werden"),
 				color: "red",
 			});
 		} finally {
@@ -1083,18 +956,7 @@ function AdminPageContent() {
 		}
 
 		try {
-			const response = await fetch(`/api/admin/roles?id=${role.id}`, {
-				method: "DELETE",
-				headers: {
-					Authorization: `Bearer ${sessionToken}`,
-				},
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.error || "Rolle konnte nicht deaktiviert werden");
-			}
+			await api.delete(`/api/admin/roles?id=${role.id}`);
 
 			notifications.show({
 				title: "Erfolg",
@@ -1106,7 +968,7 @@ function AdminPageContent() {
 		} catch (err) {
 			notifications.show({
 				title: "Fehler",
-				message: err instanceof Error ? err.message : "Rolle konnte nicht deaktiviert werden",
+				message: errorMessage(err, "Rolle konnte nicht deaktiviert werden"),
 				color: "red",
 			});
 		}
@@ -1192,7 +1054,7 @@ function AdminPageContent() {
 								<h2>Boards verwalten</h2>
 								<p className="admin-section-description">Boards für die Zeiterfassung freigeben und ihre Reihenfolge in der Board-Auswahl festlegen.</p>
 							</div>
-							<Button leftSection={<Icon name="add" size={21} color="white" />} onClick={handleOpenPicker}>
+							<Button leftSection={<Icon name="add" size={21} />} onClick={handleOpenPicker}>
 								Board hinzufügen
 							</Button>
 						</div>
@@ -1227,7 +1089,7 @@ function AdminPageContent() {
 								<h2>Budget-Boards</h2>
 								<p className="admin-section-description">Boards mit Budget-Items (z. B. „Retainer") für die Abrechnungs-Ansicht konfigurieren. Jedes Jahr wird ein archiviertes Board neu hinzugefügt, sobald Budget-Items ans Archiv-Board verschoben werden.</p>
 							</div>
-							<Button leftSection={<Icon name="add" size={21} color="white" />} onClick={() => handleOpenBudgetBoardModal()}>
+							<Button leftSection={<Icon name="add" size={21} />} onClick={() => handleOpenBudgetBoardModal()}>
 								Board hinzufügen
 							</Button>
 						</div>
@@ -1270,12 +1132,12 @@ function AdminPageContent() {
 														<Table.Td>{board.workspace_name}</Table.Td>
 														<Table.Td>
 															<Group gap="xs">
-																<IconButton variant="light" onClick={() => handleOpenBudgetBoardModal(board)}>
+																<ActionIcon variant="secondary" onClick={() => handleOpenBudgetBoardModal(board)}>
 																	<Icon name="edit" size={21} />
-																</IconButton>
-																<IconButton variant="light" color="red" onClick={() => handleRemoveBudgetBoard(board)}>
+																</ActionIcon>
+																<ActionIcon variant="destructive" onClick={() => handleRemoveBudgetBoard(board)}>
 																	<Icon name="delete" size={21} />
-																</IconButton>
+																</ActionIcon>
 															</Group>
 														</Table.Td>
 													</Table.Tr>
@@ -1315,12 +1177,12 @@ function AdminPageContent() {
 														<Table.Td>{board.workspace_name}</Table.Td>
 														<Table.Td>
 															<Group gap="xs">
-																<IconButton variant="light" onClick={() => handleOpenBudgetBoardModal(board)}>
+																<ActionIcon variant="secondary" onClick={() => handleOpenBudgetBoardModal(board)}>
 																	<Icon name="edit" size={21} />
-																</IconButton>
-																<IconButton variant="light" color="red" onClick={() => handleRemoveBudgetBoard(board)}>
+																</ActionIcon>
+																<ActionIcon variant="destructive" onClick={() => handleRemoveBudgetBoard(board)}>
 																	<Icon name="delete" size={21} />
-																</IconButton>
+																</ActionIcon>
 															</Group>
 														</Table.Td>
 													</Table.Tr>
@@ -1340,7 +1202,7 @@ function AdminPageContent() {
 								<h2>Job-Boards</h2>
 								<p className="admin-section-description">Status-Spalte der Boards, auf denen die verknüpften Agentur-Projekte liegen.</p>
 							</div>
-							<Button leftSection={<Icon name="add" size={21} color="white" />} onClick={() => handleOpenJobBoardModal()}>
+							<Button leftSection={<Icon name="add" size={21} />} onClick={() => handleOpenJobBoardModal()}>
 								Board hinzufügen
 							</Button>
 						</div>
@@ -1376,12 +1238,12 @@ function AdminPageContent() {
 											</Table.Td>
 											<Table.Td>
 												<Group gap="xs">
-													<IconButton variant="light" onClick={() => handleOpenJobBoardModal(board)}>
+													<ActionIcon variant="secondary" onClick={() => handleOpenJobBoardModal(board)}>
 														<Icon name="edit" size={21} />
-													</IconButton>
-													<IconButton variant="light" color="red" onClick={() => handleRemoveJobBoard(board)}>
+													</ActionIcon>
+													<ActionIcon variant="destructive" onClick={() => handleRemoveJobBoard(board)}>
 														<Icon name="delete" size={21} />
-													</IconButton>
+													</ActionIcon>
 												</Group>
 											</Table.Td>
 										</Table.Tr>
@@ -1398,7 +1260,7 @@ function AdminPageContent() {
 								<h2>Fremdkosten-Boards</h2>
 								<p className="admin-section-description">Status- und Kostenspalte der Boards, auf denen die verknüpften Fremdleistungen liegen.</p>
 							</div>
-							<Button leftSection={<Icon name="add" size={21} color="white" />} onClick={() => handleOpenThirdPartyBoardModal()}>
+							<Button leftSection={<Icon name="add" size={21} />} onClick={() => handleOpenThirdPartyBoardModal()}>
 								Board hinzufügen
 							</Button>
 						</div>
@@ -1434,12 +1296,12 @@ function AdminPageContent() {
 											</Table.Td>
 											<Table.Td>
 												<Group gap="xs">
-													<IconButton variant="light" onClick={() => handleOpenThirdPartyBoardModal(board)}>
+													<ActionIcon variant="secondary" onClick={() => handleOpenThirdPartyBoardModal(board)}>
 														<Icon name="edit" size={21} />
-													</IconButton>
-													<IconButton variant="light" color="red" onClick={() => handleRemoveThirdPartyBoard(board)}>
+													</ActionIcon>
+													<ActionIcon variant="destructive" onClick={() => handleRemoveThirdPartyBoard(board)}>
 														<Icon name="delete" size={21} />
-													</IconButton>
+													</ActionIcon>
 												</Group>
 											</Table.Td>
 										</Table.Tr>
@@ -1458,7 +1320,7 @@ function AdminPageContent() {
 								<h2>Rollen</h2>
 								<p className="admin-section-description">Rollen und ihre Standard-Stundensätze für die Zeiterfassung definieren.</p>
 							</div>
-							<Button leftSection={<Icon name="add" size={21} color="white" />} onClick={() => handleOpenRoleModal()}>
+							<Button leftSection={<Icon name="add" size={21} />} onClick={() => handleOpenRoleModal()}>
 								Rolle hinzufügen
 							</Button>
 						</div>
@@ -1496,9 +1358,9 @@ function AdminPageContent() {
 										</div>
 										<div className="role-card-actions">
 											<Tooltip label="Rolle bearbeiten">
-												<IconButton colorVariant="primary-muted" onClick={() => handleOpenRoleModal(role)}>
+												<ActionIcon variant="secondary" onClick={() => handleOpenRoleModal(role)}>
 													<Icon name="edit" size={21} />
-												</IconButton>
+												</ActionIcon>
 											</Tooltip>
 										</div>
 									</div>
@@ -1522,9 +1384,9 @@ function AdminPageContent() {
 			</Tabs>
 
 			{/* Board Picker Modal */}
-			<Modal opened={pickerOpen} onClose={() => setPickerOpen(false)} title="Boards hinzufügen" size="lg">
+			<Modal opened={pickerOpen} onClose={() => setPickerOpen(false)} size="lg" title="Boards hinzufügen">
 				<Stack gap="md">
-					<Input placeholder="Board suchen…" value={pickerSearch} onChange={(e) => setPickerSearch(e.target.value)} leftSection={<Icon name="search" size={18} />} clearable onClear={() => setPickerSearch("")} />
+					<Input placeholder="Board suchen…" value={pickerSearch} onChange={(e) => setPickerSearch(e.target.value)} leftSection={<Icon name="search" size={18} />} clearable onClear={() => setPickerSearch("")} clearButtonLabel="Suche löschen" />
 
 					{pickerLoading ? (
 						<div className="admin-loading">
@@ -1558,7 +1420,7 @@ function AdminPageContent() {
 							{pickerSelectedIds.size} ausgewählt
 						</Text>
 						<Group>
-							<Button variant="default" onClick={() => setPickerOpen(false)}>
+							<Button variant="outline" onClick={() => setPickerOpen(false)}>
 								Abbrechen
 							</Button>
 							<Button onClick={handleAddSelectedBoards} disabled={pickerSelectedIds.size === 0}>
@@ -1570,7 +1432,7 @@ function AdminPageContent() {
 			</Modal>
 
 			{/* Role Modal */}
-			<Modal opened={roleModalOpen} onClose={() => setRoleModalOpen(false)} title={editingRole ? "Rolle bearbeiten" : "Rolle erstellen"} size="md">
+			<Modal opened={roleModalOpen} onClose={() => setRoleModalOpen(false)} size="md" title={editingRole ? "Rolle bearbeiten" : "Rolle erstellen"}>
 				<Stack gap="md">
 					<TextInput label="Rollenname" placeholder="z. B. Entwickler, Designer" value={roleForm.name} onChange={(e) => setRoleForm({ ...roleForm, name: e.target.value })} required />
 
@@ -1580,10 +1442,10 @@ function AdminPageContent() {
 
 					<ColorInput label="Farbe" value={roleForm.color_hex} onChange={(val) => setRoleForm({ ...roleForm, color_hex: val })} format="hex" swatches={["#0073ea", "#00c875", "#fdab3d", "#e2445c", "#a25ddc", "#037f4c", "#579bfc", "#ff5ac4", "#cab641", "#784bd1"]} />
 
-					<Switch label="Aktiv" checked={roleForm.is_active} onChange={(e) => setRoleForm({ ...roleForm, is_active: e.currentTarget.checked })} />
+					<Switch label={roleForm.is_active ? "Aktiv" : "Inaktiv"} checked={roleForm.is_active} onChange={(e) => setRoleForm({ ...roleForm, is_active: e.currentTarget.checked })} />
 
 					<Group justify="flex-end" mt="md">
-						<Button variant="default" onClick={() => setRoleModalOpen(false)}>
+						<Button variant="outline" onClick={() => setRoleModalOpen(false)}>
 							Abbrechen
 						</Button>
 						<Button onClick={handleSaveRole} loading={savingRole}>
@@ -1594,11 +1456,11 @@ function AdminPageContent() {
 			</Modal>
 
 			{/* Budget-Board Modal */}
-			<Modal opened={budgetBoardModalOpen} onClose={() => setBudgetBoardModalOpen(false)} title={editingBudgetBoardId ? "Board bearbeiten" : "Board hinzufügen"} size="lg">
+			<Modal opened={budgetBoardModalOpen} onClose={() => setBudgetBoardModalOpen(false)} size="lg" title={editingBudgetBoardId ? "Board bearbeiten" : "Board hinzufügen"}>
 				<Stack gap="md">
 					{!editingBudgetBoardId && <Select label="Board auswählen" placeholder="Wähle ein monday.com-Board" data={budgetBoardSelectOptions} value={budgetBoardForm.board_id || null} onChange={handleSelectBudgetBoardBoard} searchable />}
 
-					{editingBudgetBoardId && <Input label="Board" value={budgetBoardForm.board_name} disabled />}
+					{editingBudgetBoardId && <TextInput label="Board" value={budgetBoardForm.board_name} disabled />}
 
 					<div>
 						<Text size="sm" fw={500} mb={4}>
@@ -1703,7 +1565,7 @@ function AdminPageContent() {
 					)}
 
 					<Group justify="flex-end" mt="md">
-						<Button variant="default" onClick={() => setBudgetBoardModalOpen(false)}>
+						<Button variant="outline" onClick={() => setBudgetBoardModalOpen(false)}>
 							Abbrechen
 						</Button>
 						<Button onClick={handleSaveBudgetBoard} loading={savingBudgetBoard}>
@@ -1714,11 +1576,11 @@ function AdminPageContent() {
 			</Modal>
 
 			{/* Job-Board Modal */}
-			<Modal opened={jobBoardModalOpen} onClose={() => setJobBoardModalOpen(false)} title={editingJobBoardId ? "Job-Board bearbeiten" : "Job-Board hinzufügen"} size="lg">
+			<Modal opened={jobBoardModalOpen} onClose={() => setJobBoardModalOpen(false)} size="lg" title={editingJobBoardId ? "Job-Board bearbeiten" : "Job-Board hinzufügen"}>
 				<Stack gap="md">
 					{!editingJobBoardId && <Select label="Board auswählen" placeholder="Wähle ein monday.com-Board" data={budgetBoardSelectOptions} value={jobBoardForm.board_id || null} onChange={handleSelectJobBoardBoard} searchable />}
 
-					{editingJobBoardId && <Input label="Board" value={jobBoardForm.board_name} disabled />}
+					{editingJobBoardId && <TextInput label="Board" value={jobBoardForm.board_name} disabled />}
 
 					{budgetBoardColumnsLoading ? (
 						<div className="admin-loading">
@@ -1741,7 +1603,7 @@ function AdminPageContent() {
 					)}
 
 					<Group justify="flex-end" mt="md">
-						<Button variant="default" onClick={() => setJobBoardModalOpen(false)}>
+						<Button variant="outline" onClick={() => setJobBoardModalOpen(false)}>
 							Abbrechen
 						</Button>
 						<Button onClick={handleSaveJobBoard} loading={savingJobBoard}>
@@ -1752,11 +1614,11 @@ function AdminPageContent() {
 			</Modal>
 
 			{/* Third-Party-Board Modal */}
-			<Modal opened={thirdPartyBoardModalOpen} onClose={() => setThirdPartyBoardModalOpen(false)} title={editingThirdPartyBoardId ? "Fremdkosten-Board bearbeiten" : "Fremdkosten-Board hinzufügen"} size="lg">
+			<Modal opened={thirdPartyBoardModalOpen} onClose={() => setThirdPartyBoardModalOpen(false)} size="lg" title={editingThirdPartyBoardId ? "Fremdkosten-Board bearbeiten" : "Fremdkosten-Board hinzufügen"}>
 				<Stack gap="md">
 					{!editingThirdPartyBoardId && <Select label="Board auswählen" placeholder="Wähle ein monday.com-Board" data={budgetBoardSelectOptions} value={thirdPartyBoardForm.board_id || null} onChange={handleSelectThirdPartyBoardBoard} searchable />}
 
-					{editingThirdPartyBoardId && <Input label="Board" value={thirdPartyBoardForm.board_name} disabled />}
+					{editingThirdPartyBoardId && <TextInput label="Board" value={thirdPartyBoardForm.board_name} disabled />}
 
 					{budgetBoardColumnsLoading ? (
 						<div className="admin-loading">
@@ -1790,7 +1652,7 @@ function AdminPageContent() {
 					)}
 
 					<Group justify="flex-end" mt="md">
-						<Button variant="default" onClick={() => setThirdPartyBoardModalOpen(false)}>
+						<Button variant="outline" onClick={() => setThirdPartyBoardModalOpen(false)}>
 							Abbrechen
 						</Button>
 						<Button onClick={handleSaveThirdPartyBoard} loading={savingThirdPartyBoard}>

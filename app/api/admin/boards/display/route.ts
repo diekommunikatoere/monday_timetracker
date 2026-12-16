@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
+import { withCaller } from "@/lib/caller";
 import { upsertMondayBoard } from "@/lib/database";
-import { requireAdmin } from "@/lib/monday-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 interface DisplayBoardInput {
@@ -18,14 +18,9 @@ interface DisplayBoardInput {
  * reorder. Array index becomes `sort_order`. Boards no longer in the list have
  * `display_enabled` cleared (their `board_config` row otherwise stays intact —
  * e.g. an existing `sync_enabled` configuration is preserved).
- *
- * Note: Authentication is handled server-side via requireAdmin
  */
-export async function PUT(request: NextRequest) {
-	try {
-		const auth = requireAdmin(request);
-		if (auth instanceof NextResponse) return auth;
-
+export const PUT = withCaller(
+	async (request) => {
 		const body = await request.json();
 		const boards: DisplayBoardInput[] = Array.isArray(body?.boards) ? body.boards : [];
 
@@ -67,8 +62,6 @@ export async function PUT(request: NextRequest) {
 		}
 
 		return NextResponse.json({ success: true });
-	} catch (error) {
-		console.error("Error in PUT /api/admin/boards/display:", error);
-		return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-	}
-}
+	},
+	{ admin: true },
+);

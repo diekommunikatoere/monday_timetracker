@@ -7,8 +7,22 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Icon, Input } from "@/components";
+import { api } from "@/lib/api-client";
 import { useMondayStore } from "@/stores/mondayStore";
 
+/**
+ * A `user_profiles` row of the caller's monday account, as returned by
+ * `GET /api/admin/users` (ordered by `name`) and rendered by {@link UsersTab}.
+ *
+ * @property id             - Internal `user_profiles.id` (what `time_entry.user_id` references), **not** the monday id.
+ * @property monday_user_id - monday user id.
+ * @property name           - monday display name, or `null` if never resolved.
+ * @property email          - monday email, or `null`.
+ * @property photo_urls     - monday avatar URLs at several sizes (`thumb_small` is used in the table).
+ * @property is_admin       - monday admin flag as last synced on app boot; `null` when unknown.
+ * @property is_active      - Reporting/assignment flag toggled by the "Aktiv" switch; not access control.
+ * @property updated_at     - ISO 8601 timestamp string of the last profile update.
+ */
 export interface AdminUserProfile {
 	id: string;
 	monday_user_id: string;
@@ -38,23 +52,13 @@ export function UsersTab() {
 	const [search, setSearch] = useState("");
 	const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
 
-	const authHeaders = useMemo(
-		() => ({
-			"Content-Type": "application/json",
-			Authorization: `Bearer ${sessionToken}`,
-		}),
-		[sessionToken],
-	);
-
 	useEffect(() => {
 		if (!sessionToken) return;
 		let cancelled = false;
 
 		(async () => {
 			try {
-				const response = await fetch("/api/admin/users", { headers: authHeaders });
-				if (!response.ok) throw new Error();
-				const data = await response.json();
+				const data = await api.get<{ users?: AdminUserProfile[] }>("/api/admin/users");
 				if (!cancelled) setUsers(data.users ?? []);
 			} catch {
 				if (!cancelled) {
@@ -72,7 +76,7 @@ export function UsersTab() {
 		return () => {
 			cancelled = true;
 		};
-	}, [sessionToken, authHeaders]);
+	}, [sessionToken]);
 
 	const toggleActive = useCallback(
 		async (user: AdminUserProfile, nextActive: boolean) => {
@@ -80,15 +84,7 @@ export function UsersTab() {
 			setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, is_active: nextActive } : u)));
 
 			try {
-				const response = await fetch(`/api/admin/users/${user.id}`, {
-					method: "PATCH",
-					headers: authHeaders,
-					body: JSON.stringify({ is_active: nextActive }),
-				});
-
-				if (!response.ok) throw new Error();
-
-				const { user: updated } = await response.json();
+				const { user: updated } = await api.patch<{ user: AdminUserProfile }>(`/api/admin/users/${user.id}`, { is_active: nextActive });
 				setUsers((prev) => prev.map((u) => (u.id === user.id ? updated : u)));
 				void queryClient.invalidateQueries({ queryKey: ["assignable-users"] });
 				void queryClient.invalidateQueries({ queryKey: ["admin-all-users"] });
@@ -107,7 +103,7 @@ export function UsersTab() {
 				});
 			}
 		},
-		[authHeaders, queryClient],
+		[queryClient],
 	);
 
 	const filteredUsers = useMemo(() => {
@@ -139,7 +135,7 @@ export function UsersTab() {
 						<Input placeholder="Benutzer suchen…" value={search} onChange={(e) => setSearch(e.currentTarget.value)} leftSection={<Icon name="search" size={16} />} leftSectionPointerEvents="none" clearable onClear={() => setSearch("")} clearButtonLabel="Suche löschen" />
 					</div>
 
-					<Table highlightOnHover withTableBorder verticalSpacing="sm">
+					<Table withTableBorder verticalSpacing="sm">
 						<Table.Thead>
 							<Table.Tr>
 								<Table.Th>Benutzer</Table.Th>

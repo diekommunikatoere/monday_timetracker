@@ -1,7 +1,7 @@
 // components/dashboard/analytics/AuswertungTable.tsx
 "use client";
 
-import { Table, Center, Loader, Text, Avatar, Badge, Group, ActionIcon, Stack, Box, SimpleGrid, Card } from "@mantine/core";
+import { ActionIcon, Table, Center, Loader, Text, Avatar, Badge, Group, Stack, Box, SimpleGrid, Card } from "@mantine/core";
 import { Fragment, useMemo, useState } from "react";
 
 import { Icon } from "@/components";
@@ -15,7 +15,7 @@ import type { AuswertungRoleBreakdown, AuswertungUserRow } from "@/types/auswert
 /** Dims a duration cell when its value is `0` so real numbers stand out. */
 function DurationCell({ seconds, fw }: { seconds: number; fw?: number }) {
 	return (
-		<Text size="sm" fw={fw} c={seconds === 0 ? "var(--color--text-secondary)" : undefined} style={{ letterSpacing: "-2%" }}>
+		<Text size="sm" fw={fw} c={seconds === 0 ? "var(--theme--muted-foreground)" : undefined} style={{ letterSpacing: "-2%" }}>
 			{formatDuration(seconds)}
 		</Text>
 	);
@@ -38,12 +38,11 @@ export interface AuswertungTableProps {
  * Presentational table for the Auswertung (per-user weekly utilization) view.
  *
  * One row per user, with their selected week's tracked time split into
- * "Fakturierbar" (billable, role `hourly_rate > 0`) / "Nicht fakturierbar"
- * (non-billable, rate `0`) / "Gesamt" (total) columns. The "Ohne Rolle" column
- * (role-less time entries) only renders when at least one visible row has any —
- * most weeks won't. Rows expand (click the chevron) to a drill-down panel with
- * the per-role breakdown behind the two summary numbers — see `lib/auswertung.ts`
- * for how these are rolled up and classified.
+ * "Fakturierbar" (finalized, role `hourly_rate > 0`) / "Nicht fakturierbar"
+ * (finalized, rate `0` or no role) / "Entwürfe" (parked drafts) / "Gesamt"
+ * (all three) columns, plus a totals footer. Rows expand (click the chevron) to a
+ * drill-down panel with the per-role breakdown behind the summary numbers — see
+ * `lib/auswertung/loader.ts` for how these are rolled up and classified.
  *
  * Follows the `ColumnDef`-driven convention used by `AbrechnungTable.tsx`
  * (itself following `components/shared/time-entries/TimeEntryTable.tsx`),
@@ -61,18 +60,16 @@ export function AuswertungTable({ items, loading, error }: AuswertungTableProps)
 		});
 	};
 
-	const showUnassignedColumn = useMemo(() => items.some((row) => row.unassignedSeconds > 0), [items]);
-
 	const totals = useMemo(
 		() =>
 			items.reduce(
 				(acc, row) => ({
 					billable: acc.billable + row.billableSeconds,
 					nonBillable: acc.nonBillable + row.nonBillableSeconds,
-					unassigned: acc.unassigned + row.unassignedSeconds,
+					draft: acc.draft + row.draftSeconds,
 					total: acc.total + row.totalSeconds,
 				}),
-				{ billable: 0, nonBillable: 0, unassigned: 0, total: 0 },
+				{ billable: 0, nonBillable: 0, draft: 0, total: 0 },
 			),
 		[items],
 	);
@@ -85,7 +82,7 @@ export function AuswertungTable({ items, loading, error }: AuswertungTableProps)
 				minWidth: 260,
 				cell: ({ row }) => (
 					<Group gap="xs" wrap="nowrap">
-						<ActionIcon variant="subtle" size="sm" onClick={() => toggleExpand(row.userId)} aria-label={expandedIds.has(row.userId) ? "Details ausblenden" : "Details anzeigen"}>
+						<ActionIcon variant="secondary" size="sm" onClick={() => toggleExpand(row.userId)} aria-label={expandedIds.has(row.userId) ? "Details ausblenden" : "Details anzeigen"}>
 							<Icon name={expandedIds.has(row.userId) ? "expand_more" : "chevron_right"} size={18} />
 						</ActionIcon>
 						<Avatar src={row.photoUrl} alt={row.name} radius="xl" size="sm">
@@ -117,12 +114,11 @@ export function AuswertungTable({ items, loading, error }: AuswertungTableProps)
 				cell: ({ row }) => <DurationCell seconds={row.nonBillableSeconds} />,
 			},
 			{
-				id: "unassigned",
-				header: "Ohne Rolle",
+				id: "draft",
+				header: "Entwürfe",
 				align: "right",
 				minWidth: 110,
-				hidden: !showUnassignedColumn,
-				cell: ({ row }) => <DurationCell seconds={row.unassignedSeconds} />,
+				cell: ({ row }) => <DurationCell seconds={row.draftSeconds} />,
 			},
 			{
 				id: "total",
@@ -132,7 +128,7 @@ export function AuswertungTable({ items, loading, error }: AuswertungTableProps)
 				cell: ({ row }) => <DurationCell seconds={row.totalSeconds} fw={600} />,
 			},
 		],
-		[expandedIds, showUnassignedColumn],
+		[expandedIds],
 	);
 
 	const visibleColumns = useMemo(() => columns.filter((col) => !col.hidden), [columns]);
@@ -172,11 +168,11 @@ export function AuswertungTable({ items, loading, error }: AuswertungTableProps)
 
 	return (
 		<Table.ScrollContainer minWidth={calculatedMinWidth} maxHeight={750} style={{ flex: 1, width: "100%" }} scrollAreaProps={{ type: "auto", offsetScrollbars: "present" }}>
-			<Table stickyHeader highlightOnHover withTableBorder withColumnBorders withRowBorders verticalSpacing="sm" layout="auto" style={{ width: "100%" }} className={styles.table}>
-				<Table.Thead className={styles.headerRow}>
+			<Table stickyHeader highlightOnHover withTableBorder withColumnBorders withRowBorders verticalSpacing="sm" layout="auto" style={{ width: "100%" }}>
+				<Table.Thead>
 					<Table.Tr>
 						{visibleColumns.map((col) => (
-							<Table.Th key={col.id} fw={600} style={{ minWidth: col.minWidth }} ta={col.align || "left"} className={styles.headerCell}>
+							<Table.Th key={col.id} style={{ minWidth: col.minWidth }} ta={col.align || "left"}>
 								{typeof col.header === "function" ? col.header({ data: items }) : col.header}
 							</Table.Th>
 						))}
@@ -185,7 +181,7 @@ export function AuswertungTable({ items, loading, error }: AuswertungTableProps)
 				<Table.Tbody>
 					{items.map((item, rowIndex) => (
 						<Fragment key={item.userId}>
-							<Table.Tr className={expandedIds.has(item.userId) ? styles.expandedRow : styles.bodyRow}>
+							<Table.Tr className={expandedIds.has(item.userId) ? styles.expandedRow : undefined}>
 								{visibleColumns.map((col) => (
 									<Table.Td key={col.id} ta={col.align || "left"} style={{ minWidth: col.minWidth }}>
 										{col.cell({ row: item, index: rowIndex })}
@@ -194,7 +190,7 @@ export function AuswertungTable({ items, loading, error }: AuswertungTableProps)
 							</Table.Tr>
 							{expandedIds.has(item.userId) && (
 								<Table.Tr>
-									<Table.Td colSpan={visibleColumns.length} style={{ background: "var(--color--background-secondary)" }}>
+									<Table.Td colSpan={visibleColumns.length} style={{ background: "var(--theme--card)" }}>
 										<AuswertungUserDetails user={item} />
 									</Table.Td>
 								</Table.Tr>
@@ -203,20 +199,18 @@ export function AuswertungTable({ items, loading, error }: AuswertungTableProps)
 					))}
 				</Table.Tbody>
 				<Table.Tfoot>
-					<Table.Tr className={styles.headerRow}>
-						<Table.Th className={styles.headerCell}>Gesamt</Table.Th>
-						<Table.Th className={styles.headerCell} ta="right">
+					<Table.Tr>
+						<Table.Th>Gesamt</Table.Th>
+						<Table.Th ta="right">
 							<DurationCell seconds={totals.billable} fw={600} />
 						</Table.Th>
-						<Table.Th className={styles.headerCell} ta="right">
+						<Table.Th ta="right">
 							<DurationCell seconds={totals.nonBillable} fw={600} />
 						</Table.Th>
-						{showUnassignedColumn && (
-							<Table.Th className={styles.headerCell} ta="right">
-								<DurationCell seconds={totals.unassigned} fw={600} />
-							</Table.Th>
-						)}
-						<Table.Th className={styles.headerCell} ta="right">
+						<Table.Th ta="right">
+							<DurationCell seconds={totals.draft} fw={600} />
+						</Table.Th>
+						<Table.Th ta="right">
 							<DurationCell seconds={totals.total} fw={600} />
 						</Table.Th>
 					</Table.Tr>
@@ -226,16 +220,16 @@ export function AuswertungTable({ items, loading, error }: AuswertungTableProps)
 	);
 }
 
-/** Card grid showing time per role, grouped into one bucket (billable or non-billable/role-less). */
+/** Card grid showing time per role, grouped into one bucket (billable, non-billable or drafts). */
 function RoleBreakdownCards({ roles }: { roles: AuswertungRoleBreakdown[] }) {
 	return (
 		<SimpleGrid type="container" cols={{ base: 1, "500px": 2, "620px": 3, "800px": 4 }} spacing={8}>
 			{roles.map((role) => (
-				<Card key={role.roleId ?? "unassigned"} withBorder padding="sm" radius="sm" style={{ flex: 1, minWidth: "150px", flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: "8px", borderColor: "var(--color--border-layout)", backgroundColor: "var(--color--background-primary)" }}>
-					<Text size="xs" c="var(--color--text-secondary)" fw={600} lh={1}>
+				<Card key={role.roleId ?? "no-role"} withBorder padding="sm" radius="sm" style={{ flex: 1, minWidth: "150px", flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: "8px", borderColor: "var(--theme--border)", backgroundColor: "var(--theme--background)" }}>
+					<Text size="xs" c="var(--theme--muted-foreground)" fw={600} lh={1}>
 						{role.roleName}
 					</Text>
-					<Text c="var(--color--text-primary)" fw={600} size="xs" lh={1}>
+					<Text c="var(--theme--foreground)" fw={600} size="xs" lh={1}>
 						{formatDuration(role.totalSeconds)}
 					</Text>
 				</Card>
@@ -244,11 +238,11 @@ function RoleBreakdownCards({ roles }: { roles: AuswertungRoleBreakdown[] }) {
 	);
 }
 
-/** Drill-down panel shown under an expanded user row: per-role breakdown, grouped into the same billable / non-billable / role-less buckets as the summary columns. */
+/** Drill-down panel shown under an expanded user row: per-role breakdown, grouped into the same billable / non-billable / draft buckets as the summary columns. */
 function AuswertungUserDetails({ user }: { user: AuswertungUserRow }) {
 	const billableRoles = user.byRole.filter((r) => r.rateClass === "billable");
 	const nonBillableRoles = user.byRole.filter((r) => r.rateClass === "nonBillable");
-	const unassignedRoles = user.byRole.filter((r) => r.rateClass === "unassigned");
+	const draftRoles = user.byRole.filter((r) => r.rateClass === "draft");
 
 	if (user.byRole.length === 0) {
 		return (
@@ -276,12 +270,12 @@ function AuswertungUserDetails({ user }: { user: AuswertungUserRow }) {
 					<RoleBreakdownCards roles={nonBillableRoles} />
 				</Box>
 			)}
-			{unassignedRoles.length > 0 && (
+			{draftRoles.length > 0 && (
 				<Box>
 					<Text size="sm" fw={600} mb={8}>
-						Ohne Rolle
+						Entwürfe
 					</Text>
-					<RoleBreakdownCards roles={unassignedRoles} />
+					<RoleBreakdownCards roles={draftRoles} />
 				</Box>
 			)}
 		</Stack>

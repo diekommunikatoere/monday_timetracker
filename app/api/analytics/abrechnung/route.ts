@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 import { getAbrechnungData } from "@/lib/abrechnung";
-import { verifyMondayJwt } from "@/lib/monday-auth";
+import { withCaller } from "@/lib/caller";
 
 /**
  * GET /api/analytics/abrechnung?from=<ISO>&to=<ISO>&refresh=1
@@ -21,29 +21,14 @@ import { verifyMondayJwt } from "@/lib/monday-auth";
  * rewrites it — the toolbar's "Aktualisieren" button, for when a budget/status value was
  * just edited directly in monday and the cache's TTL hasn't lapsed yet.
  */
-export async function GET(request: NextRequest) {
-	try {
-		const authHeader = request.headers.get("authorization");
-		if (!authHeader) {
-			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-		}
+export const GET = withCaller(async (request) => {
+	const fromParam = request.nextUrl.searchParams.get("from");
+	const toParam = request.nextUrl.searchParams.get("to");
+	const startDate = fromParam && !isNaN(new Date(fromParam).getTime()) ? fromParam : null;
+	const endDate = toParam && !isNaN(new Date(toParam).getTime()) ? toParam : null;
+	const forceRefresh = request.nextUrl.searchParams.get("refresh") === "1";
 
-		const session = verifyMondayJwt(authHeader);
-		if (!session.isValid) {
-			return NextResponse.json({ error: "Invalid session" }, { status: 401 });
-		}
+	const boards = await getAbrechnungData("active", undefined, { startDate, endDate }, forceRefresh);
 
-		const fromParam = request.nextUrl.searchParams.get("from");
-		const toParam = request.nextUrl.searchParams.get("to");
-		const startDate = fromParam && !isNaN(new Date(fromParam).getTime()) ? fromParam : null;
-		const endDate = toParam && !isNaN(new Date(toParam).getTime()) ? toParam : null;
-		const forceRefresh = request.nextUrl.searchParams.get("refresh") === "1";
-
-		const boards = await getAbrechnungData("active", undefined, { startDate, endDate }, forceRefresh);
-
-		return NextResponse.json({ boards });
-	} catch (error) {
-		console.error("Error in GET /api/analytics/abrechnung:", error);
-		return NextResponse.json({ error: "Failed to load Abrechnung data" }, { status: 500 });
-	}
-}
+	return NextResponse.json({ boards });
+});

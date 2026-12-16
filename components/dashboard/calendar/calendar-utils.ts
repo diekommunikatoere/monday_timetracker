@@ -4,6 +4,7 @@
 import { ScheduleEventData } from "@mantine/schedule";
 import dayjs from "dayjs";
 
+import { isDraft, isFinalized } from "@/lib/time-entry-state";
 import { TimeEntry } from "@/types/time-entry";
 
 /** Payload carried by every calendar event, so handlers can get back to the source entry. */
@@ -21,15 +22,15 @@ export type CalendarEventPayload = { entry: TimeEntry };
  * @returns A `ScheduleEventData` ready to pass to `Schedule`'s `events` prop.
  */
 export function entryToScheduleEvent(entry: TimeEntry): ScheduleEventData<CalendarEventPayload> {
-	const isFinalized = entry.timer_state === "finalized";
+	const finalized = isFinalized(entry);
 
 	return {
 		id: entry.id,
 		title: entry.item_name || entry.task_name || "Unzugeordneter Zeiteintrag",
 		start: dayjs(entry.start_time).format("YYYY-MM-DD HH:mm:ss"),
 		end: dayjs(entry.end_time).format("YYYY-MM-DD HH:mm:ss"),
-		color: isFinalized ? "dki-primary" : "dki-tertiary",
-		variant: isFinalized ? "filled" : "light",
+		color: finalized ? "dki-primary" : "dki-tertiary",
+		variant: finalized ? "filled" : "light",
 		payload: { entry },
 	};
 }
@@ -82,11 +83,13 @@ export function filterEntriesForVisibleRange(entries: TimeEntry[], rangeStart: D
 	const bufferedEnd = new Date(rangeEnd.getTime() + 24 * 60 * 60 * 1000);
 
 	return entries.filter((entry) => {
-		if (entry.timer_state !== "finalized" && entry.timer_state !== "parked") return false;
+		if (!isFinalized(entry) && !isDraft(entry)) return false;
 		if (!entry.start_time || !entry.end_time) return false;
 
 		const start = new Date(entry.start_time);
 		const end = new Date(entry.end_time);
+		// An inverted legacy entry would break the schedule layout; it stays visible in the table.
+		if (end.getTime() <= start.getTime()) return false;
 
 		return end.getTime() > bufferedStart.getTime() && start.getTime() < bufferedEnd.getTime();
 	});

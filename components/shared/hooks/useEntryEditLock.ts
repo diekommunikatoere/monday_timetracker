@@ -4,7 +4,6 @@
 import { FREE_LOCK_INFO, useEditPresenceStore, type EntryEditLockInfo } from "@/stores/editPresenceStore";
 
 export type { EntryEditLockInfo, EntryEditLockState } from "@/stores/editPresenceStore";
-export { EditLockMenuItem, EntryEditLockIcon } from "../time-entries/EditLockMenuItem";
 
 /**
  * Subscribes to the derived soft edit-lock state for a single `time_entry`.

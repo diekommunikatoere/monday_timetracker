@@ -11,8 +11,9 @@
  * `user_id`); the human-readable `*_name` fields and the `parent_item_*` fields
  * below are resolved by JOINs in the read-side RPCs (e.g. `get_user_time_entries`,
  * `get_item_time_entries`) and flattened in `lib/database.ts` before reaching the
- * client. When writing back, strip these derived fields (see how `lib/database.ts`
- * destructures them out before an insert/update).
+ * client. When writing back, strip these derived fields (the time-entry writes
+ * module in `lib/time-entries/` keeps only whitelisted columns and splits the
+ * names off as `Dimensions`).
  *
  * @property id                - Time-entry UUID (`time_entry.id`).
  * @property user_id           - Internal `user_profiles.id` (Supabase UUID), not the monday user id.

@@ -1,0 +1,56 @@
+import { DatePickerInput } from "@mantine/dates";
+import { useState } from "react";
+
+import { Icon } from "@/components/ui/icons/Icon";
+
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+
+function SingleDateDemo() {
+	const [value, setValue] = useState<string | null>("2026-11-25");
+
+	return (
+		<div style={{ maxWidth: "320px" }}>
+			<DatePickerInput label="Datum" placeholder="Datum auswählen" value={value} onChange={setValue} valueFormat="DD.MM.YYYY" leftSection={<Icon name="calendar_today" size={18} />} leftSectionPointerEvents="none" clearable clearButtonProps={{ "aria-label": "Datum löschen" }} highlightToday />
+		</div>
+	);
+}
+
+function RangeDateDemo() {
+	const [range, setRange] = useState<[string | null, string | null]>(["2026-11-01", "2026-11-30"]);
+
+	return (
+		<div style={{ maxWidth: "360px" }}>
+			<DatePickerInput type="range" label="Zeitraum" placeholder="Zeitraum auswählen" value={range} onChange={setRange} valueFormat="DD.MM.YYYY" allowSingleDateInRange clearable clearButtonProps={{ "aria-label": "Zeitraum löschen" }} />
+		</div>
+	);
+}
+
+const meta: Meta<typeof DatePickerInput> = {
+	component: DatePickerInput,
+	tags: ["autodocs"],
+	args: {
+		label: "Datum",
+		placeholder: "Datum auswählen",
+		valueFormat: "DD.MM.YYYY",
+	},
+};
+
+export default meta;
+type Story = StoryObj<typeof DatePickerInput>;
+
+export const SingleDate: Story = {
+	render: () => <SingleDateDemo />,
+};
+
+export const DateRange: Story = {
+	render: () => <RangeDateDemo />,
+};
+
+export const ErrorAndDisabled: Story = {
+	render: () => (
+		<div style={{ display: "flex", flexDirection: "column", gap: "16px", maxWidth: "320px" }}>
+			<DatePickerInput label="Fehler" placeholder="Datum auswählen" error="Das Datum liegt in der Zukunft." />
+			<DatePickerInput label="Deaktiviert" value="2026-11-25" valueFormat="DD.MM.YYYY" disabled />
+		</div>
+	),
+};

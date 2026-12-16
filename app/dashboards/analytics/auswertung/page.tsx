@@ -12,10 +12,10 @@ import { useMondayStore } from "@/stores/mondayStore";
 
 /**
  * Auswertung (per-user weekly utilization) view — one row per user, showing how
- * the selected ISO work week split between billable (`role.hourly_rate > 0`)
- * and non-billable (`0`) tracked time, with a per-role drill-down. Every user
+ * the selected ISO work week split between billable (`role.hourly_rate > 0`),
+ * non-billable (`0`) and draft (parked) time, with a per-role drill-down. Every user
  * appears even with zero tracked time that week — this view is meant to
- * surface gaps, not just activity (see `lib/auswertung.ts`).
+ * surface gaps, not just activity (see `lib/auswertung/loader.ts`).
  *
  * Navigated via `AuswertungToolbar`'s ◀ / ▶ week stepper, a date-jump picker,
  * and a "Diese Woche" reset; only the search filter is client-side (see

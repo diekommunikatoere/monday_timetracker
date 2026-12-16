@@ -7,10 +7,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 
 import { useAssignableUsers } from "@/components/shared/hooks/useAssignableUsers";
+import { ApiError, api } from "@/lib/api-client";
 import { PERMISSION_DEFINITIONS, type PermissionKey } from "@/lib/permissions/keys";
 import { useMondayStore } from "@/stores/mondayStore";
 
-import styles from "@/components/styles/features/admin/PermissionsTab.module.css";
+import styles from "@/components/styles/admin/PermissionsTab.module.css";
 
 /** A `permission_grant` row as returned by `/api/admin/permissions`. */
 interface Grant {
@@ -39,7 +40,6 @@ const TEMP_PREFIX = "temp:";
  */
 export function PermissionsTab() {
 	const sessionToken = useMondayStore((state) => state.sessionToken);
-	const authHeaders = useMemo(() => ({ "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` }), [sessionToken]);
 
 	const [grants, setGrants] = useState<Grant[]>([]);
 	const [loadingGrants, setLoadingGrants] = useState(true);
@@ -48,9 +48,13 @@ export function PermissionsTab() {
 	const { data: allAccountUsers = [] } = useQuery({
 		queryKey: ["admin-all-users"],
 		queryFn: async (): Promise<Array<{ id: string; name: string | null; photo_urls: { thumb_small?: string | null } | null; is_active: boolean }>> => {
-			const response = await fetch("/api/admin/users", { headers: authHeaders });
-			if (!response.ok) return [];
-			return (await response.json()).users ?? [];
+			try {
+				const { users } = await api.get<{ users?: Array<{ id: string; name: string | null; photo_urls: { thumb_small?: string | null } | null; is_active: boolean }> }>("/api/admin/users");
+				return users ?? [];
+			} catch (err) {
+				if (err instanceof ApiError) return [];
+				throw err;
+			}
 		},
 		enabled: !!sessionToken,
 		staleTime: 5 * 60 * 1000,
@@ -59,9 +63,13 @@ export function PermissionsTab() {
 	const { data: teams = [], isLoading: loadingTeams } = useQuery({
 		queryKey: ["admin-monday-teams"],
 		queryFn: async (): Promise<Team[]> => {
-			const response = await fetch("/api/admin/monday/teams", { headers: authHeaders });
-			if (!response.ok) throw new Error("Teams konnten nicht geladen werden");
-			return (await response.json()).teams;
+			try {
+				const { teams } = await api.get<{ teams: Team[] }>("/api/admin/monday/teams");
+				return teams;
+			} catch (err) {
+				if (err instanceof ApiError) throw new Error("Teams konnten nicht geladen werden");
+				throw err;
+			}
 		},
 		enabled: !!sessionToken,
 		staleTime: 5 * 60 * 1000,
@@ -74,16 +82,15 @@ export function PermissionsTab() {
 		if (!sessionToken) return;
 		(async () => {
 			try {
-				const response = await fetch("/api/admin/permissions", { headers: authHeaders });
-				if (!response.ok) throw new Error();
-				setGrants((await response.json()).grants);
+				const { grants } = await api.get<{ grants: Grant[] }>("/api/admin/permissions");
+				setGrants(grants);
 			} catch {
 				fail("Berechtigungen konnten nicht geladen werden.");
 			} finally {
 				setLoadingGrants(false);
 			}
 		})();
-	}, [sessionToken, authHeaders, fail]);
+	}, [sessionToken, fail]);
 
 	const addGrant = async (permission: PermissionKey, target: { userId: string } | { teamId: string }) => {
 		const tempId = `${TEMP_PREFIX}${crypto.randomUUID()}`;
@@ -91,16 +98,13 @@ export function PermissionsTab() {
 		setGrants((prev) => [...prev, optimistic]);
 
 		try {
-			const response = await fetch("/api/admin/permissions", { method: "POST", headers: authHeaders, body: JSON.stringify({ permission, ...target }) });
-			if (!response.ok && response.status !== 409) throw new Error();
-			if (response.status === 409) {
-				// Already granted (e.g. from another tab): drop the placeholder, the row exists.
+			const { grant } = await api.post<{ grant: Grant }>("/api/admin/permissions", { permission, ...target });
+			setGrants((prev) => prev.map((g) => (g.id === tempId ? grant : g)));
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 409) {
 				setGrants((prev) => prev.filter((g) => g.id !== tempId));
 				return;
 			}
-			const { grant } = await response.json();
-			setGrants((prev) => prev.map((g) => (g.id === tempId ? grant : g)));
-		} catch {
 			setGrants((prev) => prev.filter((g) => g.id !== tempId));
 			fail("Berechtigung konnte nicht hinzugefügt werden.");
 		}
@@ -111,8 +115,7 @@ export function PermissionsTab() {
 		setGrants((prev) => prev.filter((g) => g.id !== grant.id));
 
 		try {
-			const response = await fetch(`/api/admin/permissions/${grant.id}`, { method: "DELETE", headers: authHeaders });
-			if (!response.ok) throw new Error();
+			await api.delete(`/api/admin/permissions/${grant.id}`);
 		} catch {
 			setGrants((prev) => [...prev, grant]);
 			fail("Berechtigung konnte nicht entfernt werden.");

@@ -8,14 +8,13 @@ import { getCurrentTimeString, addSecondsToTimeString, subtractSecondsFromTimeSt
 /**
  * The editable values for a single time-entry form.
  *
- * Note the unit convention: `date`, `startTime`, `endTime`, and `duration` are
- * all in the **form's local timezone** and formatted as `"HH:MM"` wall-clock /
- * duration strings (not ISO timestamps and not seconds). The DB column
+ * `date` is a local calendar day. `startTime` and `endTime` are local wall-clock
+ * values, and `duration` is elapsed time; all three use `"HH:MM"`. The DB column
  * `time_entry.duration` is in **seconds**, so the conversion happens outside
  * this hook — see `durationToSeconds` / `secondsToDuration` in `lib/time`.
  * {@link TimeEntryFormFields} renders these fields.
  *
- * @property date      - Calendar day the entry belongs to (form-level `Date`).
+ * @property date      - Local calendar day on which the entry starts.
  * @property duration  - Tracked duration as an `"HH:MM"` string; hours may exceed 23 (e.g. `"25:30"`).
  * @property startTime - Entry start time as an `"HH:MM"` 24-hour local-time string.
  * @property endTime   - Entry end time as an `"HH:MM"` 24-hour local-time string.
@@ -81,8 +80,10 @@ export interface UseTimeEntryFormOptions {
  *
  * All arithmetic uses the helpers from `lib/time` (e.g.
  * `calculateDurationBetweenTimes`, `addSecondsToTimeString`), which work on
- * `"HH:MM"` strings and **seconds** and wrap around midnight — a multi-day
- * interval is therefore **not** representable here (max ~24h).
+ * `"HH:MM"` strings and **seconds**. `date` never moves by itself: an entry
+ * may not cross midnight, so an end before the start yields a zero duration,
+ * and a window that wraps past midnight is left for `validateTimeWindow` (in
+ * `timeEntryCommands`) to flag; the modals show that error and block saving.
  *
  * A `useRef<"duration" | "times" | "reset" | null>` ("`updateSource`") guards
  * against feedback loops so internal state-machine updates don't double back
@@ -151,7 +152,7 @@ export function useTimeEntryForm(options: UseTimeEntryFormOptions = {}) {
 				setDuration(secondsToDuration(Math.max(0, newDurationSeconds)));
 			}
 		},
-		[endTime, duration, durationLocked],
+		[startTime, endTime, duration, durationLocked],
 	);
 
 	const handleEndTimeChange = useCallback(
@@ -168,7 +169,7 @@ export function useTimeEntryForm(options: UseTimeEntryFormOptions = {}) {
 				setDuration(secondsToDuration(Math.max(0, newDurationSeconds)));
 			}
 		},
-		[startTime, duration, durationLocked],
+		[startTime, endTime, duration, durationLocked],
 	);
 
 	const handleDurationChange = useCallback((val: string) => {

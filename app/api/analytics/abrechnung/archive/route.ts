@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 import { getArchivedBudgetBoards } from "@/lib/abrechnung";
-import { verifyMondayJwt } from "@/lib/monday-auth";
+import { withCaller } from "@/lib/caller";
 
 /**
  * GET /api/analytics/abrechnung/archive
@@ -10,23 +10,8 @@ import { verifyMondayJwt } from "@/lib/monday-auth";
  * Backs the Abrechnung page's Archiv section; a specific period's rolled-up data is
  * fetched only once selected, via `GET /api/analytics/abrechnung/archive/[boardId]`.
  */
-export async function GET(request: NextRequest) {
-	try {
-		const authHeader = request.headers.get("authorization");
-		if (!authHeader) {
-			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-		}
+export const GET = withCaller(async () => {
+	const periods = await getArchivedBudgetBoards();
 
-		const session = verifyMondayJwt(authHeader);
-		if (!session.isValid) {
-			return NextResponse.json({ error: "Invalid session" }, { status: 401 });
-		}
-
-		const periods = await getArchivedBudgetBoards();
-
-		return NextResponse.json({ periods });
-	} catch (error) {
-		console.error("Error in GET /api/analytics/abrechnung/archive:", error);
-		return NextResponse.json({ error: "Failed to load archived Abrechnung periods" }, { status: 500 });
-	}
-}
+	return NextResponse.json({ periods });
+});

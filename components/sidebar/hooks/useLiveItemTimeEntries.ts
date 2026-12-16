@@ -4,13 +4,14 @@
 import { useEffect, useRef } from "react";
 
 import { supabase } from "@/lib/supabase/client";
+import { isDraft, isFinalized } from "@/lib/time-entry-state";
 import { useEditPresenceStore } from "@/stores/editPresenceStore";
 import { useItemTimeEntriesStore } from "@/stores/itemTimeEntriesStore";
 
 const DEBOUNCE_MS = 750;
 
-function isFinalizedOrParked(timerState: unknown): boolean {
-	return timerState === "finalized" || timerState === "parked";
+function isListed(entry: { timer_state?: unknown } | null): boolean {
+	return entry != null && (isFinalized(entry) || isDraft(entry));
 }
 
 /**
@@ -63,9 +64,7 @@ export function useLiveItemTimeEntries(itemId: string | null | undefined) {
 		};
 
 		const handleChange = (payload: { new: unknown; old: unknown }) => {
-			const newState = (payload.new as { timer_state?: unknown } | null)?.timer_state;
-			const oldState = (payload.old as { timer_state?: unknown } | null)?.timer_state;
-			if (!isFinalizedOrParked(newState) && !isFinalizedOrParked(oldState)) {
+			if (!isListed(payload.new) && !isListed(payload.old)) {
 				return;
 			}
 			triggerOrDefer(false);

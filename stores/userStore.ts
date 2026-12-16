@@ -1,10 +1,10 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+import { api } from "@/lib/api-client";
 import { getMondaySdk } from "@/lib/monday-browser-sdk";
 
-import { useMondayStore } from "./mondayStore";
-
+import type { DashboardPath } from "@/lib/dashboard-paths";
 import type { PermissionKey } from "@/lib/permissions/keys";
 
 /** Raw theme value as reported by the monday context. */
@@ -59,8 +59,9 @@ type SupabaseUser = {
 
 /**
  * The authenticated user: monday identity, the linked Supabase profile, and
- * theme preference. Only `theme` is persisted (localStorage) — user data is
- * session-based and repopulated on boot. In practice these fields are populated
+ * theme preference. `theme`, `dashboardViewMode` and `lastDashboardPath` are
+ * persisted (localStorage, per device) — user data is session-based and
+ * repopulated on boot. In practice these fields are populated
  * by `mondayStore.initializeMondayContext`; the setters below are secondary
  * entry points used by a few flows.
  */
@@ -83,8 +84,15 @@ interface UserState {
 	/** Theme actually rendered, derived from `theme`. */
 	appTheme: AppTheme;
 
-	/** Dashboard view mode: table or calendar. */
+	/** Dashboard view mode: table or calendar. Persisted, so the last one is restored at app start. */
 	dashboardViewMode: "table" | "calendar";
+
+	/**
+	 * Last dashboard view visited on this device, restored at app start by
+	 * `app/dashboards/layout.tsx`. Persisted; read it through `resolveStartPath`,
+	 * since a stored value may be stale or no longer permitted.
+	 */
+	lastDashboardPath: DashboardPath;
 
 	authenticated: boolean;
 
@@ -93,6 +101,7 @@ interface UserState {
 	/** Flip light/dark, update derived `appTheme`, and persist to the DB via `/api/user/theme`. */
 	setTheme: (newTheme: AppTheme) => Promise<void>;
 	setDashboardViewMode: (newMode: "table" | "calendar") => void;
+	setLastDashboardPath: (path: DashboardPath) => void;
 }
 
 export const useUserStore = create<UserState>()(
@@ -104,6 +113,7 @@ export const useUserStore = create<UserState>()(
 			theme: "black",
 			appTheme: "dark",
 			dashboardViewMode: "table",
+			lastDashboardPath: "/dashboards",
 			authenticated: false,
 
 			/**
@@ -158,23 +168,9 @@ export const useUserStore = create<UserState>()(
 				// Persist to database asynchronously
 				try {
 					const mondayUserId = get().mondayUser?.id;
-					if (!mondayUserId) return;
+					if (!mondayUserId || !api.hasSession()) return;
 
-					const sessionToken = useMondayStore.getState().sessionToken;
-					if (!sessionToken) return;
-
-					// Get fresh context for authentication header
-					const context = await getMondaySdk().get("context");
-
-					await fetch("/api/user/theme", {
-						method: "POST",
-						headers: {
-							"Content-Type": "application/json",
-							"monday-context": JSON.stringify(context),
-							Authorization: `Bearer ${sessionToken}`,
-						},
-						body: JSON.stringify({ theme: mondayTheme }),
-					});
+					await api.post("/api/user/theme", { theme: mondayTheme });
 				} catch (error) {
 					console.error("Failed to persist theme change:", error);
 				}
@@ -183,35 +179,8 @@ export const useUserStore = create<UserState>()(
 				set({ dashboardViewMode: newMode });
 				console.log(`Dashboard view mode set to: ${newMode}`);
 			},
-			/**
-			 * Find or create the Supabase user for the current monday session via
-			 * `/api/auth/monday-user`, then flip `authenticated`. Not declared on
-			 * `UserState` — `mondayStore` runs this during the main boot flow.
-			 */
-			setAuthenticated: async () => {
-				const sessionToken = useMondayStore.getState().sessionToken;
-				if (!sessionToken) return;
-
-				// Find or create user in our database
-				const response = await fetch("/api/auth/monday-user", {
-					method: "POST",
-					headers: {
-						"Content-Type": "application/json",
-						Authorization: `Bearer ${sessionToken}`,
-					},
-					body: JSON.stringify({
-						email: useUserStore.getState().mondayUser?.email,
-						name: useUserStore.getState().mondayUser?.name,
-					}),
-				});
-
-				if (!response.ok) {
-					set({ authenticated: false });
-					throw new Error("Failed to authenticate user");
-				}
-
-				const { permissions } = await response.json();
-				set({ authenticated: true, permissions: permissions ?? [] });
+			setLastDashboardPath: (path: DashboardPath) => {
+				if (get().lastDashboardPath !== path) set({ lastDashboardPath: path });
 			},
 		}),
 		{
@@ -219,6 +188,8 @@ export const useUserStore = create<UserState>()(
 			skipHydration: true, // Important for Next.js SSR
 			partialize: (state) => ({
 				theme: state.theme,
+				dashboardViewMode: state.dashboardViewMode,
+				lastDashboardPath: state.lastDashboardPath,
 				// Don't persist user data - it's session-based
 			}),
 		},

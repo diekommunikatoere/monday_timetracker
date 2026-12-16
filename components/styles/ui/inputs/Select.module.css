@@ -1,0 +1,36 @@
+.option {
+	border-radius: var(--border-radius--sm);
+	padding-block: 0.25rem;
+
+	&[aria-selected="true"] {
+		background-color: var(--theme--card);
+		color: var(--theme--foreground);
+		font-weight: 600;
+
+		&:hover {
+			background-color: var(--theme--accent);
+		}
+	}
+
+	&:hover {
+		background-color: var(--theme--accent);
+	}
+
+	&:focus,
+	&[data-combobox-selected] {
+		background-color: var(--theme--accent);
+		outline: 2px solid var(--theme--ring);
+		outline-offset: -2px;
+	}
+
+	svg {
+		color: var(--theme--primary);
+		opacity: 1;
+	}
+}
+
+.dropdown {
+	background-color: var(--theme--popover);
+	border: 1px solid var(--theme--border);
+	border-radius: var(--mantine-radius-sm);
+}

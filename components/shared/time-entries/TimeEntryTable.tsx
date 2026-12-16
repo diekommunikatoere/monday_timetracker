@@ -5,9 +5,10 @@ import { Table, Center, Loader, Text, Box, LoadingOverlay } from "@mantine/core"
 import { useMemo } from "react";
 
 import { ColumnDef } from "@/components/ui/tables/types";
+import { isDraft } from "@/lib/time-entry-state";
 import { TimeEntry } from "@/types/time-entry";
 
-import styles from "@/components/styles/features/time-entries/TimeEntryTable.module.css";
+import styles from "@/components/styles/ui/tables/Table.module.css";
 
 /**
  * Props for {@link TimeEntryTable}.
@@ -47,8 +48,8 @@ export interface TimeEntryTableProps {
  * shows a centered `Loader`; a `loading` refetch with existing rows keeps the
  * table mounted and dims it with a `LoadingOverlay` instead, so pagination
  * doesn't collapse/restore the surrounding layout. Draft rows
- * (`entry.timer_state !== "finalized"`) are highlighted, and selected rows get a stronger
- * highlight via the `TimeEntryTable.module.css` styles.
+ * (parked entries) are highlighted, and selected rows get a stronger
+ * highlight via the row-state classes in `Table.module.css`.
  *
  * @param props - {@link TimeEntryTableProps}.
  * @returns A Mantine `Table` (optionally inside a `ScrollContainer`), or one of the loading/error/empty states.
@@ -101,11 +102,11 @@ export function TimeEntryTable({ timeEntries, columns, loading, error, selectedI
 	if (!hasRows) {
 		return (
 			<>
-				<Table withTableBorder highlightOnHover withColumnBorders withRowBorders stickyHeader verticalSpacing="sm" className={styles.timeEntryTable} layout="auto" style={{ width: "100%", minWidth: "100%" }}>
-					<Table.Thead className={styles.headerRow}>
+				<Table withTableBorder highlightOnHover withColumnBorders withRowBorders stickyHeader verticalSpacing="sm" layout="auto" style={{ width: "100%", minWidth: "100%" }}>
+					<Table.Thead>
 						<Table.Tr>
 							{visibleColumns.map((col) => (
-								<Table.Th key={col.id} fw={600} style={{ width: col.width, maxWidth: col.maxWidth, minWidth: col.minWidth }} ta={col.align || "left"} className={styles.headerCell}>
+								<Table.Th key={col.id} style={{ width: col.width, maxWidth: col.maxWidth, minWidth: col.minWidth }} ta={col.align || "left"}>
 									{typeof col.header === "function" ? col.header({ data: timeEntries }) : col.header}
 								</Table.Th>
 							))}
@@ -120,11 +121,11 @@ export function TimeEntryTable({ timeEntries, columns, loading, error, selectedI
 	}
 
 	const renderTable = () => (
-		<Table withTableBorder highlightOnHover withColumnBorders withRowBorders stickyHeader verticalSpacing="sm" className={styles.timeEntryTable} layout="auto" style={{ width: "100%", minWidth: "100%" }}>
-			<Table.Thead className={styles.headerRow}>
+		<Table withTableBorder highlightOnHover withColumnBorders withRowBorders stickyHeader verticalSpacing="sm" layout="auto" style={{ width: "100%", minWidth: "100%" }}>
+			<Table.Thead>
 				<Table.Tr>
 					{visibleColumns.map((col) => (
-						<Table.Th key={col.id} fw={600} style={{ width: col.width, maxWidth: col.maxWidth, minWidth: col.minWidth }} ta={col.align || "left"} className={styles.headerCell}>
+						<Table.Th key={col.id} style={{ width: col.width, maxWidth: col.maxWidth, minWidth: col.minWidth }} ta={col.align || "left"}>
 							{typeof col.header === "function" ? col.header({ data: timeEntries }) : col.header}
 						</Table.Th>
 					))}
@@ -132,7 +133,7 @@ export function TimeEntryTable({ timeEntries, columns, loading, error, selectedI
 			</Table.Thead>
 			<Table.Tbody>
 				{timeEntries.map((entry, rowIndex) => (
-					<Table.Tr key={entry.id} className={selectedIds.includes(entry.id) ? styles.selected : entry.timer_state !== "finalized" ? styles.highlighted : undefined}>
+					<Table.Tr key={entry.id} className={selectedIds.includes(entry.id) ? styles.selected : isDraft(entry) ? styles.highlighted : undefined}>
 						{visibleColumns.map((col) => (
 							<Table.Td key={col.id} ta={col.align || "left"} style={{ lineHeight: 1, width: col.width, maxWidth: col.maxWidth, minWidth: col.minWidth }}>
 								{col.cell({ row: entry, index: rowIndex })}

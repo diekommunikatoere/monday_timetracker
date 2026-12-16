@@ -1,20 +1,18 @@
 // components/dashboard/EditDraftEntryModal.tsx
 "use client";
 
-import { Alert, Flex, Text, Group } from "@mantine/core";
+import { Alert, Button, Flex, Text, Group, Modal } from "@mantine/core";
 import { useState, useEffect, useMemo } from "react";
 
-import { Button, Icon, Modal } from "@/components";
-import { useToast } from "@/components/ToastProvider";
-import { combineDateAndTime, durationToSeconds, secondsToDuration } from "@/lib/utils";
-import { useMondayStore } from "@/stores/mondayStore";
-import { useTimeEntriesStore } from "@/stores/timeEntriesStore";
-import { useUserStore } from "@/stores/userStore";
+import { Icon } from "@/components";
+import { useTimeEntryCommands } from "@/components/shared/hooks/useTimeEntryCommands";
 import { TimeEntry } from "@/types/time-entry";
 
 import { useEntryEditSession } from "../shared/hooks/useEntryEditSession";
 import { useRoles } from "../shared/hooks/useRoles";
 import { useTimeEntryForm } from "../shared/hooks/useTimeEntryForm";
+import { useSaveShortcut } from "../shared/time-entries/SaveShortcut";
+import { entryFormValues, saveBlockedReason, validateTimeWindow } from "../shared/time-entries/timeEntryCommands";
 import { TimeEntryFormFields } from "../shared/time-entries/TimeEntryFormFields";
 
 import "@mantine/dates/styles.css";
@@ -25,13 +23,11 @@ import "@mantine/dates/styles.css";
  * @property show     - Controls {@link Modal} visibility.
  * @property onClose  - Closes the modal (cancel / after a successful save).
  * @property entry    - The existing **parked** (`timer_state === "parked"`) {@link TimeEntry} to edit; its fields seed the form when the modal opens.
- * @property onSaved  - Fired after a successful PATCH so the parent can refresh.
  */
 interface EditDraftEntryModalProps {
 	show: boolean;
 	onClose: () => void;
 	entry: TimeEntry;
-	onSaved: () => void;
 }
 
 /**
@@ -57,134 +53,77 @@ interface EditDraftEntryModalProps {
  *
  * Seeding and save/conflict handling mirror {@link EditTimeEntryModal}: on
  * open it splits `start_time`/`end_time` (ISO 8601) into a date + `HH:MM`
- * strings and converts `duration` (seconds) via `secondsToDuration`. On save
- * it PATCHes `/api/time-entries/:id` with `comment`, `role_id` (optional),
- * `duration` (back to seconds), `start_time`/`end_time` (recombined to ISO
- * 8601), and `expectedUpdatedAt` (`entry.updated_at`) for optimistic-concurrency
- * control — no `board_id`/`item_id` are sent, and the PATCH route only requires
- * `role_id` when the entry is `finalized` (see `app/api/time-entries/[id]/route.ts`),
- * so leaving it unset on a parked entry is valid. A `409` response is surfaced
- * as a conflict toast and the save is aborted without closing; other errors
- * set the inline error. On success it `refetch`es `useTimeEntriesStore` for
- * the current user, calls `onSaved`, and closes.
- *
- * Reads from: `useTimeEntriesStore` (refetch), `useUserStore` (Supabase user),
- * `useMondayStore` (session token), `useToast`.
+ * strings and converts `duration` (seconds) via `secondsToDuration`. The update
+ * command leaves the board and task unchanged and allows an empty role.
  *
  * @param props - Component props.
  * @returns A {@link Modal} titled "Entwurf bearbeiten" with the reduced form and update/cancel buttons.
  */
-export default function EditDraftEntryModal({ show, onClose, entry, onSaved }: EditDraftEntryModalProps) {
+export default function EditDraftEntryModal({ show, onClose, entry }: EditDraftEntryModalProps) {
 	const [isSaving, setIsSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	// The time-window error shows only once the user tries to save (button or shortcut).
+	const [saveAttempted, setSaveAttempted] = useState(false);
 	const [selectedRoleId, setSelectedRoleId] = useState<string>("");
 
 	const { values, anchor, durationLocked, handlers } = useTimeEntryForm({ initialAnchor: "none" });
+	// A legacy overnight entry stays valid while its date and times are unchanged.
+	const timeError = validateTimeWindow(values, entryFormValues(entry));
 	const { roles, isLoading: loadingRoles } = useRoles();
-
-	const { refetch } = useTimeEntriesStore();
-	const { showToast } = useToast();
-	const userProfile = useUserStore((state) => state.supabaseUser);
-	const { sessionToken } = useMondayStore();
 
 	// Initialize form with entry data
 	useEffect(() => {
 		if (show && entry) {
-			const start = new Date(entry.start_time);
-			const end = new Date(entry.end_time);
-
-			handlers.reset(
-				{
-					date: start,
-					startTime: `${String(start.getHours()).padStart(2, "0")}:${String(start.getMinutes()).padStart(2, "0")}`,
-					endTime: `${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`,
-					duration: secondsToDuration(entry.duration),
-					comment: entry.comment || "",
-				},
-				"none",
-				false,
-			);
+			handlers.reset(entryFormValues(entry), "none", false);
 			setSelectedRoleId(entry.role_id || "");
 			setError(null);
+			setSaveAttempted(false);
 		}
 	}, [show, entry?.id]); // Only re-run when modal opens or entry ID changes
 
 	const dirty = useMemo(() => {
 		if (!show || !entry) return false;
-		const start = new Date(entry.start_time);
-		const end = new Date(entry.end_time);
-		const initStart = `${String(start.getHours()).padStart(2, "0")}:${String(start.getMinutes()).padStart(2, "0")}`;
-		const initEnd = `${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`;
-		const initDuration = secondsToDuration(entry.duration);
+		const initial = entryFormValues(entry);
 
-		return values.date.toDateString() !== start.toDateString() || values.startTime !== initStart || values.endTime !== initEnd || values.duration !== initDuration || values.comment !== (entry.comment || "") || selectedRoleId !== (entry.role_id || "");
+		return values.date.toDateString() !== initial.date.toDateString() || values.startTime !== initial.startTime || values.endTime !== initial.endTime || values.duration !== initial.duration || values.comment !== initial.comment || selectedRoleId !== (entry.role_id || "");
 	}, [show, entry, values, selectedRoleId]);
 
 	const { takenOverBy, connectionLost } = useEntryEditSession(entry?.id, show, dirty);
 	const isReadOnly = Boolean(takenOverBy);
 
+	const commands = useTimeEntryCommands();
+
 	const handleSave = async () => {
-		if (!userProfile?.id) {
-			console.error("Cannot save: missing user profile");
-			return;
-		}
-
-		const durationSeconds = durationToSeconds(values.duration);
-		if (durationSeconds === 0) {
-			setError("Bitte gib eine Dauer an");
-			return;
-		}
-
+		if (isReadOnly) return;
+		setSaveAttempted(true);
+		if (timeError) return; // shown on its field
 		setIsSaving(true);
 		setError(null);
-
 		try {
-			const startTimeIso = combineDateAndTime(values.date, values.startTime);
-			const endTimeIso = combineDateAndTime(values.date, values.endTime);
-
-			const response = await fetch(`/api/time-entries/${entry.id}`, {
-				method: "PATCH",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${sessionToken}`,
-				},
-				body: JSON.stringify({
-					id: entry.id,
-					comment: values.comment,
-					role_id: selectedRoleId || null,
-					duration: durationSeconds,
-					start_time: startTimeIso,
-					end_time: endTimeIso,
-					expectedUpdatedAt: entry.updated_at,
-				}),
-			});
-
-			if (!response.ok) {
-				const errorData = await response.json();
-				if (response.status === 409) {
-					setError("Dieser Eintrag wurde von einem anderen Benutzer geändert.");
-					showToast("Konflikt erkannt", "negative", 3000);
-					return;
-				}
-				throw new Error(errorData.error || "Failed to update time entry");
+			const result = await commands.update(entry, { form: values, roleId: selectedRoleId || null });
+			if (result.ok === true) {
+				onClose();
+			} else {
+				setError(result.error);
 			}
-
-			showToast("Zeiteintrag aktualisiert", "positive", 2000);
-			refetch(userProfile.id);
-			onSaved();
-			onClose();
-		} catch (err: any) {
-			setError(err.message || "Fehler beim Aktualisieren");
-			showToast("Fehler beim Aktualisieren", "negative", 2000);
 		} finally {
 			setIsSaving(false);
 		}
 	};
 
+	const { shortcutProps, confirmDialog, confirming } = useSaveShortcut({
+		onSave: handleSave,
+		blockedReason: saveBlockedReason({ form: values, roleId: selectedRoleId }, true, entryFormValues(entry)),
+		onBlocked: (reason) => {
+			setSaveAttempted(true);
+			if (!timeError) setError(reason);
+		},
+		disabled: isReadOnly || isSaving,
+	});
+
 	return (
-		<Modal show={show} onClose={onClose} size={"lg"}>
-			<Modal.Header>Entwurf bearbeiten</Modal.Header>
-			<Modal.Body>
+		<>
+			<Modal opened={show} onClose={onClose} closeOnEscape={!confirming} size={"lg"} title="Entwurf bearbeiten" {...shortcutProps}>
 				<Flex direction="column" gap="md">
 					{takenOverBy && (
 						<Alert color="red" icon={<Icon name="lock" size={18} />}>
@@ -199,6 +138,7 @@ export default function EditDraftEntryModal({ show, onClose, entry, onSaved }: E
 					{error && <Text c="red">{error}</Text>}
 
 					<TimeEntryFormFields
+						timeError={saveAttempted ? timeError : undefined}
 						readOnly={isReadOnly}
 						date={values.date}
 						onDateChange={handlers.setDate}
@@ -242,12 +182,12 @@ export default function EditDraftEntryModal({ show, onClose, entry, onSaved }: E
 
 					<Group justify="flex-end" mt="md">
 						{isReadOnly ? (
-							<Button variant="default" onClick={onClose}>
+							<Button variant="outline" onClick={onClose}>
 								Schließen
 							</Button>
 						) : (
 							<>
-								<Button variant="default" onClick={onClose}>
+								<Button variant="outline" onClick={onClose}>
 									Abbrechen
 								</Button>
 								<Button onClick={handleSave} disabled={isSaving} loading={isSaving}>
@@ -257,7 +197,8 @@ export default function EditDraftEntryModal({ show, onClose, entry, onSaved }: E
 						)}
 					</Group>
 				</Flex>
-			</Modal.Body>
-		</Modal>
+			</Modal>
+			{confirmDialog}
+		</>
 	);
 }

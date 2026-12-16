@@ -1,0 +1,29 @@
+/* DatePickerInput and WeekPicker parts, registered in components/ui/theme/theme.ts. */
+
+/* Mantine draws a border around today's date when `highlightToday` is set. */
+.day[data-today] {
+	border-color: var(--theme--border);
+	position: relative;
+
+	&::before {
+		content: "";
+		position: absolute;
+		top: 2px;
+		right: 2px;
+		width: 4px;
+		height: 4px;
+		background-color: var(--theme--primary);
+		border-radius: 100%;
+	}
+
+	&[data-selected]::before {
+		background-color: white;
+	}
+}
+
+.dropdown {
+	background-color: var(--theme--popover);
+	border: 1px solid var(--theme--border);
+	border-radius: var(--border-radius--sm);
+	box-shadow: var(--mantine-shadow-sm);
+}
