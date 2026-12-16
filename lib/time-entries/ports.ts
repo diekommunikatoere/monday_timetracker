@@ -69,6 +69,8 @@ export interface TimeEntryRepository {
 	softDelete(id: string, actorId: string): Promise<TimeEntryRow>;
 	restore(id: string, actorId: string): Promise<TimeEntryRow>;
 	targetProfile(id: string): Promise<{ accountId: string; active: boolean } | null>;
+	/** Hard-deletes every entry soft-deleted before `cutoffIso`; returns how many were removed. */
+	purgeDeletedBefore(cutoffIso: string): Promise<number>;
 }
 
 export interface ColumnSyncPort {
@@ -83,4 +85,6 @@ export interface TimeEntryWrites {
 	remove(actor: Actor, id: string): Promise<{ entry: TimeEntryRow; undoToken: string }>;
 	restore(actor: Actor, id: string, undoToken: string): Promise<TimeEntryRow>;
 	removeMany(actor: Actor, ids: string[]): Promise<{ deleted: number; failed: number; errors: string[] }>;
+	/** Hard-deletes entries whose soft-delete is older than the 7-day retention; returns the count. */
+	purgeExpired(): Promise<number>;
 }

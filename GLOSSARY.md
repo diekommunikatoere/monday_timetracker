@@ -14,9 +14,9 @@ Domain terms for the time-entry lifecycle, permissions, sync, and core modules i
 - **Actor**: The user performing a write (`created_by`, `updated_by`, `deleted_by`). Differs from the owner when someone with `time_entries.manage_others` (or an admin) writes on another user's behalf.
 - **Caller**: The authenticated monday user behind an HTTP API request (verified via monday session-token JWT and resolved to a `user_profiles` row and permissions).
 - **Column sync**: Write-back of aggregated time, per-role breakdown, and remaining budget to configured monday board columns (`lib/columnSync.ts`). Runs **immediate** (inline/fire-and-forget on user time-entry mutations) or **queued** (deferred via Redis `sync_queue:*` or Sentinel Pipes for webhook-driven bursts).
-- **Soft delete**: Reversible deletion that sets `deleted_at` and `deleted_by` on `time_entry`, schedules a deferred hard delete in Redis (`hard_delete:<id>`, 5 s TTL), and returns an **undo token**.
-- **Undo token**: A short-lived base64 payload (`{ entryId, userId, exp }`) returned by soft delete that lets the actor restore the entry within the **5 s undo window**, cancelling the scheduled hard delete.
-- **Hard delete**: Permanent `DELETE` of a `time_entry` row (run by the cleanup cron after the undo window expires, or immediately when discarding a timer via `timer_reset`).
+- **Soft delete**: Reversible deletion that sets `deleted_at` and `deleted_by` on `time_entry` and returns an **undo token**. The row is kept for **7 days** (retention), then hard-deleted. Running or paused timers cannot be soft-deleted (409), and a soft-deleted entry cannot be edited, finalized, or deleted again (404).
+- **Undo token**: A short-lived base64 payload (`{ entryId, userId, exp }`) returned by soft delete that lets the actor restore the entry. The client shows the undo notification for **10 s**; the server accepts the token for **10 min** (undo window).
+- **Hard delete**: Permanent `DELETE` of a `time_entry` row (run by the cleanup cron once the 7-day retention has passed, or immediately when discarding a timer via `timer_reset`).
 
 ## Core modules
 

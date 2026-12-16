@@ -55,7 +55,7 @@ function ConfirmationModalDemo({ onConfirm }: { onConfirm: () => void }) {
 			</Button>
 			<Modal opened={open} onClose={() => setOpen(false)} size="sm" title="Eintrag löschen">
 				<Text size="sm" mb="lg">
-					Möchtest du diesen Zeiteintrag wirklich löschen? Du kannst die Aktion 5 Sekunden lang rückgängig machen.
+					Möchtest du diesen Zeiteintrag wirklich löschen? Du kannst die Aktion 10 Sekunden lang rückgängig machen.
 				</Text>
 				<Group justify="flex-end">
 					<Button variant="outline" onClick={() => setOpen(false)}>

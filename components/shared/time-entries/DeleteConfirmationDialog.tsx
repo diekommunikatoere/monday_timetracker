@@ -43,7 +43,7 @@ export default function DeleteConfirmationDialog({ show, onConfirm, onCancel, co
 				)}
 			</Text>
 			<Text size="xs" c="dimmed" mb="lg">
-				Du hast 5 Sekunden Zeit, um die Löschung rückgängig zu machen.
+				Du hast 10 Sekunden Zeit, um die Löschung rückgängig zu machen.
 			</Text>
 			<Group justify="flex-end">
 				<Button variant="outline" onClick={onCancel}>

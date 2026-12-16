@@ -164,7 +164,7 @@ describe("time-entry commands", () => {
 
 		expect(await commands.remove(entry)).toEqual({ ok: true });
 		expect(remove).toHaveBeenCalledWith("/api/time-entries/entry");
-		expect(notify).toHaveBeenCalledWith("Eintrag gelöscht", "warning", 5000, expect.objectContaining({ actionLabel: "Rückgängig" }));
+		expect(notify).toHaveBeenCalledWith("Eintrag gelöscht", "warning", 10_000, expect.objectContaining({ actionLabel: "Rückgängig" }));
 		expect(refreshLists).toHaveBeenCalledOnce();
 		const action = notify.mock.calls[0][3];
 		if (!action) throw new Error("Missing undo action");

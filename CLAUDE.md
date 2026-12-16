@@ -75,7 +75,7 @@ Timer API routes under `app/api/timer/`: `GET /` (active timers via `get_active_
 
 - **`supabaseAdmin`** ([lib/supabase/server.ts](lib/supabase/server.ts), service-role key `NEXT_SUPABASE_SECRET_KEY`) — all server-side DB work. RLS-bypassing; never import into client code.
 - **`supabase`** ([lib/supabase/client.ts](lib/supabase/client.ts), anon key `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY`) — client-side real-time subscriptions only.
-- **Redis** ([lib/redis.ts](lib/redis.ts)) via `cacheHelper.get/set/del/clearPattern`. Holds the monday API caches (`monday:*`), the `hard_delete:*` deferred-work queue drained by the cleanup cron, and the `sync_queue:*` keys for deferred column syncs. Time-entry reads are not cached.
+- **Redis** ([lib/redis.ts](lib/redis.ts)) via `cacheHelper.get/set/del/clearPattern`. Holds the monday API caches (`monday:*`) and the `sync_queue:*` keys for deferred column syncs. Time-entry reads are not cached.
 - **Time-entry writes** ([lib/time-entries/index.ts](lib/time-entries/index.ts)): every user-facing write (`create`, `update`, `finalize`, `remove`, `restore`, `removeMany`) goes through `timeEntryWrites` with `await actorOf(caller)`. All write rules (privilege, target user, merged-entry finalized assignment, partial draft assignment, optimistic locking, undo tokens, actor stamping, column sync) live in the pure [lib/time-entries/writes.ts](lib/time-entries/writes.ts) factory.
 - **Audit trail**: `time_entry.created_by` / `updated_by` record who performed a write (may differ from `user_id` when a privileged user edits someone else's entry). **Every write to `time_entry` goes through `timeEntryWrites`** (or the timer RPCs with `p_user_id`), which stamps `updated_by` (`created_by` too on insert). A trigger (`log_time_entry_change`) writes `time_entry_log` rows (action `create|update|soft_delete|restore|hard_delete`, `actor_id`, `owner_id`, field diffs in `changes`) for entries that are or were `finalized`/`parked`; running/paused churn and comment auto-saves are skipped, hard deletes by cron/`timer_reset` log a `NULL` (system) actor. Kept forever, no UI yet, service-role only.
 - DB types are generated into `types/database/` and re-exported as `@/types/database`. Use `Database["public"]["Tables"]["time_entry"]["Row" | "Insert" | "Update"]`.
@@ -92,14 +92,14 @@ All monday API access goes through [lib/monday.ts](lib/monday.ts) (and `lib/mond
 **Cron routes** (auth: optional `Bearer ${CRON_SECRET}`, no user session):
 
 - `/api/cron/sync-boards` — reconciles `monday_board` rows with the monday API and registers/reconciles webhooks (`?reconcile=true` prunes stale ones).
-- `/api/cron/cleanup-soft-deletes` — purges orphaned soft-deletes, drains the Redis `hard_delete:*` queue into column syncs, and purges trashed monday items.
+- `/api/cron/cleanup-soft-deletes` — hard-deletes time entries soft-deleted more than 7 days ago (`timeEntryWrites.purgeExpired`; no column sync, `remove` already queued it) and purges trashed monday items.
 - `/api/cron/sentinel` — runs one Sentinel Valve cycle (respects a closed Valve). **Not scheduled by default** — a recurring ping would keep the Railway app from sleeping; use it for manual recovery.
 
 There is no `vercel.json`; cron scheduling is configured on the deployment platform, not in-repo.
 
 ## Sentinel (deferred, deduplicated column syncs)
 
-`lib/sentinel/` batches the column syncs triggered by **monday webhooks** (item moved / trashed / restored, subitem re-parented). Time-entry syncs (`syncAfterFinalize/Update/Delete`, undo, `queueItemSync`) are untouched and stay live.
+`lib/sentinel/` batches the column syncs triggered by **monday webhooks** (item moved / trashed / restored, subitem re-parented). Time-entry syncs (`syncAfterFinalize`, delete, undo, `queueItemSync`) are untouched and stay live.
 
 | Part | Job |
 |---|---|
@@ -161,4 +161,4 @@ APP_ID, PORT (8301), NODE_ENV
 
 - TypeScript is **non-strict** (`strict: false`, `noImplicitAny: false`) and `any` is common — but `npm run build` still fails the build on type errors (`noEmitOnError`).
 - The legacy SQLite mention in `README.md` is dead — storage is Supabase only.
-- Soft-delete is a real workflow: deletes are reversible via an undo token + the cleanup cron; don't assume a "deleted" entry is gone.
+- Soft-delete is a real workflow: a deleted entry stays in `time_entry` (with `deleted_at`) for 7 days before the cleanup cron hard-deletes it; the undo token restores it for 10 min. Don't assume a "deleted" entry is gone — filter on `deleted_at IS NULL`.

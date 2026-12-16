@@ -25,7 +25,6 @@
  * Main entry points:
  * - {@link syncAfterFinalize} — called from the finalize time-entry API route.
  * - {@link syncAfterUpdate}   — called when a time entry is edited.
- * - {@link syncAfterDelete}   — called when a time entry is deleted (soft-delete aware).
  * - {@link syncItemColumns}   — sync all configured columns for an item directly.
  */
 
@@ -1266,24 +1265,4 @@ async function processQueueBatch(items: SyncQueueItem[]): Promise<ItemSyncResult
 export async function resolveEffectiveSyncTarget(itemId: string, boardId: string): Promise<{ itemId: string; boardId: string }> {
 	const { data } = await supabaseAdmin.from("monday_item").select("parent_item_id").eq("id", itemId).not("parent_item_id", "is", null).maybeSingle();
 	return { itemId: data?.parent_item_id ?? itemId, boardId };
-}
-
-/**
- * Queue a column sync after a time entry is deleted (including soft-delete).
- *
- * Skips silently when the deleted entry has no `item_id` or `board_id` (e.g.
- * a manually entered entry with no monday association). Otherwise queues the item
- * via {@link queueItemSync} so the columns reflect the removed time.
- *
- * @param deletedEntry - The deleted (or soft-deleted) time entry object.
- * @param userId       - Actor user ID forwarded to `item_sync_log`.
- */
-export async function syncAfterDelete(deletedEntry: any, userId: string): Promise<void> {
-	if (!deletedEntry.item_id || !deletedEntry.board_id) {
-		console.log(`[ColumnSync] No item/board for deleted entry ${deletedEntry.id}`);
-		return;
-	}
-
-	console.log(`[ColumnSync] Queueing item ${deletedEntry.item_id} after delete`);
-	await queueItemSync(deletedEntry.item_id, deletedEntry.board_id, userId, deletedEntry.id);
 }

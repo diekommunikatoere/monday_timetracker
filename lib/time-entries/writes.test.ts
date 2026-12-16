@@ -145,6 +145,16 @@ function makeHarness(
 		async targetProfile(id: string) {
 			return profiles.get(id) ?? null;
 		},
+		async purgeDeletedBefore(cutoffIso: string) {
+			let purged = 0;
+			for (const [id, row] of store) {
+				if (row.deleted_at !== null && row.deleted_at < cutoffIso) {
+					store.delete(id);
+					purged++;
+				}
+			}
+			return purged;
+		},
 	};
 
 	const syncNow = vi.fn<(entries: TimeEntryRow[], actorId: string) => void>();
@@ -669,14 +679,45 @@ describe("createTimeEntryWrites", () => {
 			expect(queue).not.toHaveBeenCalled();
 		});
 
-		it("rejects an expired undo token with 400", async () => {
-			const harness = makeHarness({ rows: [makeRow({ id: "e1", user_id: "user-1" })] });
+		it("restores 9 minutes after delete and rejects the token after 11 minutes with 400", async () => {
+			const harness = makeHarness({ rows: [makeRow({ id: "e1", user_id: "user-1" }), makeRow({ id: "e2", user_id: "user-1" })] });
 			const { actor } = makeActor({ id: "user-1" });
 
-			const { undoToken } = await harness.writes.remove(actor, "e1");
-			harness.setTime(1_700_000_005_001);
+			const { undoToken: firstToken } = await harness.writes.remove(actor, "e1");
+			const { undoToken: secondToken } = await harness.writes.remove(actor, "e2");
 
-			await expectHttpError(harness.writes.restore(actor, "e1", undoToken), 400, "Ungültiges oder abgelaufenes Rückgängig-Token");
+			harness.setTime(1_700_000_540_000);
+			const restored = await harness.writes.restore(actor, "e1", firstToken);
+			expect(restored.deleted_at).toBeNull();
+
+			harness.setTime(1_700_000_660_000);
+			await expectHttpError(harness.writes.restore(actor, "e2", secondToken), 400, "Ungültiges oder abgelaufenes Rückgängig-Token");
+		});
+
+		it("rejects removing a running or paused timer with 409 and leaves the row untouched", async () => {
+			const running = makeRow({ id: "run-1", user_id: "user-1", timer_state: "running" });
+			const paused = makeRow({ id: "pause-1", user_id: "user-1", timer_state: "paused" });
+			const { writes, store, queue } = makeHarness({ rows: [running, paused] });
+			const { actor } = makeActor({ id: "user-1" });
+
+			await expectHttpError(writes.remove(actor, "run-1"), 409, "Laufende oder pausierte Timer können nicht gelöscht werden.");
+			await expectHttpError(writes.remove(actor, "pause-1"), 409, "Laufende oder pausierte Timer können nicht gelöscht werden.");
+			expect(store.get("run-1")).toEqual(running);
+			expect(store.get("pause-1")).toEqual(paused);
+			expect(queue).not.toHaveBeenCalled();
+		});
+
+		it("returns 404 when updating, finalizing or removing a soft-deleted entry", async () => {
+			const { writes, store } = makeHarness({
+				rows: [makeRow({ id: "e1", user_id: "user-1", timer_state: "finalized", deleted_at: "2026-06-15T11:00:00.000Z", deleted_by: "user-1" }), makeRow({ id: "t1", user_id: "user-1", timer_state: "parked", deleted_at: "2026-06-15T11:00:00.000Z", deleted_by: "user-1" })],
+			});
+			const { actor } = makeActor({ id: "user-1" });
+
+			await expectHttpError(writes.update(actor, "e1", { comment: "stale tab" }), 404, "Zeiteintrag nicht gefunden");
+			await expectHttpError(writes.finalize(actor, { entryId: "t1" }), 404, "Zeiteintrag nicht gefunden");
+			await expectHttpError(writes.remove(actor, "e1"), 404, "Zeiteintrag nicht gefunden");
+			expect(store.get("e1")?.deleted_at).toBe("2026-06-15T11:00:00.000Z");
+			expect(store.get("e1")?.comment).toBe("Work");
 		});
 
 		it("rejects another actor's undo token with 400", async () => {
@@ -696,6 +737,18 @@ describe("createTimeEntryWrites", () => {
 
 			const token = Buffer.from(JSON.stringify({ entryId: "missing", userId: "user-1", exp: 1_700_000_005_000 })).toString("base64");
 			await expectHttpError(writes.restore(actor, "missing", token), 404, "Zeiteintrag nicht gefunden");
+		});
+	});
+
+	describe("purgeExpired", () => {
+		it("hard-deletes entries soft-deleted more than 7 days ago and keeps younger and live rows", async () => {
+			const { writes, store } = makeHarness({
+				now: () => Date.parse("2026-06-15T12:00:00.000Z"),
+				rows: [makeRow({ id: "old", deleted_at: "2026-06-08T11:59:59.000Z", deleted_by: "user-1" }), makeRow({ id: "young", deleted_at: "2026-06-08T12:00:01.000Z", deleted_by: "user-1" }), makeRow({ id: "live" })],
+			});
+
+			expect(await writes.purgeExpired()).toBe(1);
+			expect([...store.keys()]).toEqual(["young", "live"]);
 		});
 	});
 

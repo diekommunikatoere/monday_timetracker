@@ -1,5 +1,4 @@
 import { upsertMondayBoard, upsertMondayItem } from "@/lib/database";
-import { cacheHelper } from "@/lib/redis";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 import type { Dimensions, FinalizeTimerInput, NewTimeEntryRow, TimeEntryRepository, TimeEntryRow, TimeEntryUpdate } from "./ports";
@@ -157,20 +156,6 @@ export const supabaseTimeEntryRepository: TimeEntryRepository = {
 			throw error;
 		}
 
-		// Schedule hard delete in Redis (5 second TTL)
-		const hardDeleteKey = `hard_delete:${id}`;
-		await cacheHelper.set(
-			hardDeleteKey,
-			JSON.stringify({
-				entryId: id,
-				userId: actorId,
-				itemId: data.item_id,
-				boardId: data.board_id,
-				deletedAt: data.deleted_at,
-			}),
-			5,
-		);
-
 		return data;
 	},
 
@@ -190,10 +175,6 @@ export const supabaseTimeEntryRepository: TimeEntryRepository = {
 			throw error;
 		}
 
-		// Cancel scheduled hard delete
-		const hardDeleteKey = `hard_delete:${id}`;
-		await cacheHelper.del(hardDeleteKey);
-
 		return data;
 	},
 
@@ -205,5 +186,11 @@ export const supabaseTimeEntryRepository: TimeEntryRepository = {
 			accountId: data.monday_account_id,
 			active: data.is_active !== false,
 		};
+	},
+
+	async purgeDeletedBefore(cutoffIso: string): Promise<number> {
+		const { data, error } = await supabaseAdmin.from("time_entry").delete().not("deleted_at", "is", null).lt("deleted_at", cutoffIso).select("id");
+		if (error) throw error;
+		return data.length;
 	},
 };

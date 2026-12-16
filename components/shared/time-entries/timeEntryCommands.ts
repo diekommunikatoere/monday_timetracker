@@ -169,7 +169,7 @@ export function createTimeEntryCommands({ api, notify, refreshLists }: { api: Ap
 			} catch (err) {
 				return requestFailure(err, DELETE_ERROR);
 			}
-			notify("Eintrag gelöscht", "warning", 5000, {
+			notify("Eintrag gelöscht", "warning", 10_000, {
 				actionLabel: "Rückgängig",
 				onAction: async () => {
 					try {

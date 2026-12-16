@@ -3,7 +3,6 @@
 //
 // Key namespaces:
 //   `monday:*`         — monday.com API read caches (boards, columns, teams, budget items).
-//   `hard_delete:<id>` — deferred hard-delete queue drained by the cleanup cron.
 //   `sync_queue:*`     — deferred column-sync queue drained by flushSyncQueue.
 //   `sentinel:<env>:*` — Sentinel's Pipes/lock/status; owned by lib/sentinel/ with its own
 //                        client (not this one).
@@ -90,7 +89,7 @@ export const cacheHelper = {
 	/**
 	 * Delete a single key from the cache.
 	 *
-	 * @param key - Exact Redis key to delete (e.g. `monday:columns:<boardId>` or `hard_delete:<id>`).
+	 * @param key - Exact Redis key to delete (e.g. `monday:columns:<boardId>`).
 	 */
 	async del(key: string): Promise<void> {
 		try {
@@ -122,10 +121,9 @@ export const cacheHelper = {
 	/**
 	 * Return all Redis keys matching a glob pattern.
 	 *
-	 * Useful for inspecting the `hard_delete:*` deferred-work queue before
-	 * draining it. Returns `[]` on error.
+	 * Used to drain the `sync_queue:*` deferred column-sync queue. Returns `[]` on error.
 	 *
-	 * @param pattern - Glob-style pattern (e.g. `"hard_delete:*"`).
+	 * @param pattern - Glob-style pattern (e.g. `"sync_queue:*"`).
 	 * @returns Array of matching key strings, or `[]` on error.
 	 */
 	async keys(pattern: string): Promise<string[]> {

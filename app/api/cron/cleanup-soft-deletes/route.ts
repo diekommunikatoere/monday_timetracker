@@ -1,14 +1,13 @@
 // app/api/cron/cleanup-soft-deletes/route.ts
 import { NextRequest, NextResponse } from "next/server";
 
-import { syncAfterDelete } from "@/lib/columnSync";
-import { cleanupOrphanedSoftDeletes, purgeTrashedMondayItems } from "@/lib/database";
-import { cacheHelper } from "@/lib/redis";
+import { purgeTrashedMondayItems } from "@/lib/database";
+import { timeEntryWrites } from "@/lib/time-entries";
 
 /**
  * GET /api/cron/cleanup-soft-deletes
- * Cleanup orphaned soft-deleted entries
- * Called by cron job every minute
+ * Hard-deletes time entries soft-deleted more than 7 days ago and purges
+ * monday items trashed more than 31 days ago (with their time entries).
  */
 export async function GET(request: NextRequest) {
 	try {
@@ -27,41 +26,9 @@ export async function GET(request: NextRequest) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
-		// Cleanup orphaned soft-deletes
-		const deletedEntries = await cleanupOrphanedSoftDeletes();
-
-		// Process Redis hard_delete keys
-		const hardDeleteKeys = await cacheHelper.keys("hard_delete:*");
-		let processedFromRedis = 0;
-
-		for (const key of hardDeleteKeys) {
-			try {
-				const data = await cacheHelper.get<string>(key);
-				if (data) {
-					const { itemId, boardId, userId } = JSON.parse(data);
-
-					// Queue for sync
-					if (itemId && boardId && userId) {
-						await syncAfterDelete({ item_id: itemId, board_id: boardId, id: key.replace("hard_delete:", "") }, userId);
-						processedFromRedis++;
-					}
-				}
-
-				// Delete the Redis key
-				await cacheHelper.del(key);
-			} catch (err) {
-				console.error(`[Cleanup] Error processing Redis key ${key}:`, err);
-			}
-		}
-
-		// Queue deleted entries for sync
-		for (const entry of deletedEntries) {
-			try {
-				await syncAfterDelete(entry, entry.user_id);
-			} catch (err) {
-				console.error(`[Cleanup] Error queueing sync for entry ${entry.id}:`, err);
-			}
-		}
+		// Hard-delete entries soft-deleted longer than the retention. No column sync here:
+		// remove() already queued one, and the rollup RPCs exclude deleted_at rows.
+		const purgedEntries = await timeEntryWrites.purgeExpired();
 
 		// Permanently purge monday_items trashed > 31 days ago and their time entries.
 		// No Monday sync needed — the item is already permanently gone from Monday.
@@ -69,8 +36,7 @@ export async function GET(request: NextRequest) {
 
 		return NextResponse.json({
 			success: true,
-			orphanedDeleted: deletedEntries.length,
-			redisProcessed: processedFromRedis,
+			purgedSoftDeletes: purgedEntries,
 			purgedItems: purged.items,
 			purgedTimeEntries: purged.timeEntries,
 			timestamp: new Date().toISOString(),

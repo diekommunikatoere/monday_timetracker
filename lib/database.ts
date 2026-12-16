@@ -16,10 +16,6 @@ import { TimeEntry as FrontendTimeEntry } from "@/types/time-entry";
 
 import { fetchAllWithKeyset } from "./supabase/pagination";
 
-import type { Database } from "@/types/database";
-
-/** Raw `time_entry` table row from the generated DB types. */
-type TimeEntry = Database["public"]["Tables"]["time_entry"]["Row"];
 /** {@link FrontendTimeEntry} alias — the flattened, display-ready shape returned by read RPCs. */
 type TimeEntryWithRole = FrontendTimeEntry;
 
@@ -301,26 +297,6 @@ export async function upsertMondayItemsBatch(items: MondayItemData[]) {
 }
 
 /**
- * Fetch a single `time_entry` row by its UUID.
- *
- * Returns the raw DB row (not the display-ready {@link FrontendTimeEntry} shape).
- * Returns `null` (rather than throwing) when the entry is not found or on any error.
- *
- * @param id - The `time_entry.id` UUID to fetch.
- * @returns The raw `time_entry` row, or `null` if not found.
- */
-export async function getTimeEntryById(id: string): Promise<TimeEntry | null> {
-	const { data, error } = await supabaseAdmin.from("time_entry").select("*").eq("id", id).single();
-
-	if (error) {
-		console.error(`Error fetching time entry ${id}:`, error);
-		return null;
-	}
-
-	return data;
-}
-
-/**
  * Fetch all finalized time entries for a specific monday item, across all users.
  *
  * Delegates to the `get_item_time_entries` Postgres RPC, which JOINs dimension
@@ -368,7 +344,7 @@ export async function getItemTimeEntries(itemId: string, boardId: string, startD
  * `timer_state` to render draft-row styling for parked rows.
  * Each row also carries a `total_count` column (identical on every row via
  * `COUNT(*) OVER()`); it's only used internally to drive the loop and is
- * otherwise ignored by the {@link TimeEntry} type.
+ * otherwise ignored by the {@link FrontendTimeEntry} type.
  *
  * @param userId - Internal `user_profiles.id` UUID; passed as `p_user_id` to the RPC.
  * @returns All of the user's entries (newest first, per the RPC's `ORDER BY start_time DESC`).
@@ -407,77 +383,6 @@ export async function getAllUserTimeEntries(userId: string): Promise<{ entries: 
 // =====================================
 // Cleanup & Hard-Delete Functions
 // =====================================
-
-/**
- * Permanently deletes a time entry row from the database. **Irreversible** — use
- * `timeEntryWrites.remove` if an undo window is required.
- *
- * Called by the cleanup cron (`/api/cron/cleanup-soft-deletes`) after the undo window
- * expires, or directly when an immediate hard delete is needed. Ownership is verified
- * against `userId` before deletion.
- *
- * @param id     - UUID of the time entry to permanently delete.
- * @param userId - Internal Supabase `user_profiles.id` — must match the entry's owner.
- * @returns The deleted {@link TimeEntry} row (fetched before deletion).
- */
-export async function hardDeleteTimeEntry(id: string, userId: string): Promise<TimeEntry> {
-	const entry = await getTimeEntryById(id);
-	if (!entry) {
-		throw new Error(`Time entry ${id} not found`);
-	}
-
-	if (entry.user_id !== userId) {
-		throw new Error("Unauthorized to delete this time entry");
-	}
-
-	const { error } = await supabaseAdmin.from("time_entry").delete().eq("id", id);
-
-	if (error) {
-		throw error;
-	}
-
-	return entry;
-}
-
-/**
- * Hard-deletes time entries whose soft-delete was never restored within the undo window.
- *
- * Scans for rows where `deleted_at` is set and is older than 10 seconds — the expected
- * undo window. Each matched entry is passed to {@link hardDeleteTimeEntry} individually so
- * a single failure does not abort the rest. This function is the fallback for entries whose
- * `hard_delete:*` Redis key was lost or never written; the primary drain path is the
- * cleanup cron which reads that key queue first.
- *
- * @returns Array of {@link TimeEntry} rows that were successfully hard-deleted.
- */
-export async function cleanupOrphanedSoftDeletes(): Promise<TimeEntry[]> {
-	const tenSecondsAgo = new Date(Date.now() - 10000).toISOString();
-
-	// Find orphaned soft-deleted entries
-	const { data: orphanedEntries, error: fetchError } = await supabaseAdmin.from("time_entry").select("*").not("deleted_at", "is", null).lt("deleted_at", tenSecondsAgo);
-
-	if (fetchError) {
-		console.error("Error fetching orphaned soft-deletes:", fetchError);
-		return [];
-	}
-
-	if (!orphanedEntries || orphanedEntries.length === 0) {
-		return [];
-	}
-
-	// Hard delete them
-	const deletedEntries: TimeEntry[] = [];
-	for (const entry of orphanedEntries) {
-		try {
-			await hardDeleteTimeEntry(entry.id, entry.user_id);
-			deletedEntries.push(entry);
-		} catch (err) {
-			console.error(`Error hard deleting orphaned entry ${entry.id}:`, err);
-		}
-	}
-
-	return deletedEntries;
-}
 
 /**
  * Permanently delete monday_items trashed more than `days` ago (default 31, a 1-day

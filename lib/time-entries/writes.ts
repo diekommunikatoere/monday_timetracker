@@ -4,7 +4,10 @@ import { roundDuration } from "@/lib/time/formatting";
 
 import type { Actor, ColumnSyncPort, CreateTimeEntryInput, Dimensions, FinalizeTimerInput, TimeEntryPatch, TimeEntryRepository, TimeEntryRow, TimeEntryUpdate, TimeEntryWrites } from "./ports";
 
-const UNDO_WINDOW_MS = 5_000;
+/** How long the server accepts an undo token after a delete. Outlives the 10 s client notification. */
+const UNDO_WINDOW_MS = 10 * 60_000;
+/** How long a soft-deleted entry is kept before {@link TimeEntryWrites.purgeExpired} hard-deletes it. */
+const SOFT_DELETE_RETENTION_MS = 7 * 24 * 60 * 60_000;
 const BULK_DELETE_BATCH_SIZE = 20;
 
 export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; sync: ColumnSyncPort; now?: () => number }): TimeEntryWrites {
@@ -19,6 +22,15 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 		if (!target.active) {
 			throw new HttpError(400, "Inaktiver Benutzer kann nicht zugewiesen werden");
 		}
+	}
+
+	/** Loads an entry that is not soft-deleted; a deleted one is 404 so a stale tab cannot edit it or restart its retention clock. */
+	async function findLive(id: string): Promise<TimeEntryRow> {
+		const entry = await repository.findById(id);
+		if (!entry || entry.deleted_at !== null) {
+			throw new HttpError(404, "Zeiteintrag nicht gefunden");
+		}
+		return entry;
 	}
 
 	async function create(actor: Actor, input: CreateTimeEntryInput): Promise<TimeEntryRow> {
@@ -111,10 +123,7 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 	}
 
 	async function update(actor: Actor, id: string, patch: TimeEntryPatch, expectedUpdatedAt?: string): Promise<TimeEntryRow> {
-		const oldEntry = await repository.findById(id);
-		if (!oldEntry) {
-			throw new HttpError(404, "Zeiteintrag nicht gefunden");
-		}
+		const oldEntry = await findLive(id);
 
 		const isOwner = oldEntry.user_id === actor.id;
 		const wantsReassign = patch.user_id !== undefined && patch.user_id !== oldEntry.user_id;
@@ -199,10 +208,7 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 			throw new HttpError(400, "Ungültige Eintrags-ID.");
 		}
 
-		const existing = await repository.findById(input.entryId);
-		if (!existing) {
-			throw new HttpError(404, "Zeiteintrag nicht gefunden");
-		}
+		const existing = await findLive(input.entryId);
 		if (existing.user_id !== actor.id) {
 			throw new HttpError(403, "Keine Berechtigung");
 		}
@@ -234,13 +240,16 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 	}
 
 	async function remove(actor: Actor, id: string): Promise<{ entry: TimeEntryRow; undoToken: string }> {
-		const entry = await repository.findById(id);
-		if (!entry) {
-			throw new HttpError(404, "Zeiteintrag nicht gefunden");
-		}
+		const entry = await findLive(id);
 
 		if (entry.user_id !== actor.id && !(await actor.canManageOthers())) {
 			throw new HttpError(403, "Keine Berechtigung");
+		}
+
+		// timer_start's single-active-timer guard ignores deleted_at, so a soft-deleted
+		// running/paused entry would block the user from starting a timer for a week.
+		if (entry.timer_state === "running" || entry.timer_state === "paused") {
+			throw new HttpError(409, "Laufende oder pausierte Timer können nicht gelöscht werden.");
 		}
 
 		const deleted = await repository.softDelete(id, actor.id);
@@ -323,6 +332,10 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 		return results;
 	}
 
+	async function purgeExpired(): Promise<number> {
+		return repository.purgeDeletedBefore(new Date(now() - SOFT_DELETE_RETENTION_MS).toISOString());
+	}
+
 	return {
 		create,
 		update,
@@ -330,5 +343,6 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 		remove,
 		restore,
 		removeMany,
+		purgeExpired,
 	};
 }
