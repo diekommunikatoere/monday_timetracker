@@ -32,12 +32,12 @@ export const PastWeek: Story = {
 
 		await userEvent.click(canvas.getByRole("button", { name: "Woche wählen" }));
 		// The popover renders in a portal, outside the story canvas. Week numbers are buttons
-		// labeled with the week's first and last day (Mantine's default English locale).
-		await userEvent.click(await screen.findByRole("button", { name: "8 December 2025 – 14 December 2025" }));
+		// labeled with the week's first and last day (German locale from the app-wide DatesProvider).
+		await userEvent.click(await screen.findByRole("button", { name: "8 Dezember 2025 – 14 Dezember 2025" }));
 
 		await expect(useAuswertungStore.getState().weekStart).toEqual(new Date(2025, 11, 8));
 		await expect(canvas.getByText("KW 50 · 08.12. – 14.12.2025")).toBeVisible();
-		await waitFor(() => expect(screen.queryByRole("button", { name: "8 December 2025 – 14 December 2025" })).not.toBeInTheDocument());
+		await waitFor(() => expect(screen.queryByRole("button", { name: "8 Dezember 2025 – 14 Dezember 2025" })).not.toBeInTheDocument());
 	},
 };
 

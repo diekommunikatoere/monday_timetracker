@@ -84,7 +84,6 @@ export default function AuswertungToolbar() {
 									if (value) goToWeekOf(parseLocalDay(value));
 									setWeekPickerOpened(false);
 								}}
-								firstDayOfWeek={1}
 								highlightToday
 							/>
 						</Popover.Dropdown>

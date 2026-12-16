@@ -7,6 +7,7 @@ import "@mantine/notifications/styles.css";
 import "@/public/css/fonts.css";
 import "./globals.scss";
 import { ColorSchemeScript, MantineProvider } from "@mantine/core";
+import { DatesProvider } from "@mantine/dates";
 import { Notifications } from "@mantine/notifications";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -14,6 +15,7 @@ import { EditPresenceProvider } from "@/components/providers/EditPresenceProvide
 import { StoreProvider } from "@/components/providers/StoreProvider";
 import { ToastProvider } from "@/components/providers/ToastProvider";
 import { TimerProvider } from "@/components/timer/TimerProvider";
+import { datesSettings } from "@/components/ui/theme/dates";
 import { theme } from "@/components/ui/theme/theme";
 import { themeTokens } from "@/components/ui/theme/tokens";
 import { useUserStore } from "@/stores/userStore";
@@ -30,16 +32,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 			</head>
 			<body>
 				<MantineProvider theme={theme} cssVariablesResolver={themeTokens} forceColorScheme={appTheme}>
-					<Notifications />
-					<QueryClientProvider client={queryClient}>
-						<StoreProvider>
-							<TimerProvider>
-								<EditPresenceProvider>
-									<ToastProvider>{children}</ToastProvider>
-								</EditPresenceProvider>
-							</TimerProvider>
-						</StoreProvider>
-					</QueryClientProvider>
+					<DatesProvider settings={datesSettings}>
+						<Notifications />
+						<QueryClientProvider client={queryClient}>
+							<StoreProvider>
+								<TimerProvider>
+									<EditPresenceProvider>
+										<ToastProvider>{children}</ToastProvider>
+									</EditPresenceProvider>
+								</TimerProvider>
+							</StoreProvider>
+						</QueryClientProvider>
+					</DatesProvider>
 				</MantineProvider>
 			</body>
 		</html>

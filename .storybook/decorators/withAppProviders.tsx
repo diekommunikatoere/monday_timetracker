@@ -1,10 +1,12 @@
 // .storybook/decorators/withAppProviders.tsx
-// Global Storybook decorator providing Mantine theme, tokens and notifications.
+// Global Storybook decorator providing Mantine theme, tokens, German dates settings and notifications.
 
 import { MantineProvider } from "@mantine/core";
+import { DatesProvider } from "@mantine/dates";
 import { Notifications } from "@mantine/notifications";
 import { useEffect } from "react";
 
+import { datesSettings } from "@/components/ui/theme/dates";
 import { theme } from "@/components/ui/theme/theme";
 import { themeTokens } from "@/components/ui/theme/tokens";
 import { useUserStore } from "@/stores/userStore";
@@ -30,17 +32,19 @@ function AppProvidersShell({ initialTheme, children }: { initialTheme: AppTheme;
 
 	return (
 		<MantineProvider theme={theme} cssVariablesResolver={themeTokens} forceColorScheme={appTheme}>
-			<Notifications />
-			<div
-				style={{
-					padding: "16px",
-					color: "var(--theme--foreground)",
-					backgroundColor: "var(--theme--background)",
-					fontFamily: "var(--font--primary)",
-				}}
-			>
-				{children}
-			</div>
+			<DatesProvider settings={datesSettings}>
+				<Notifications />
+				<div
+					style={{
+						padding: "16px",
+						color: "var(--theme--foreground)",
+						backgroundColor: "var(--theme--background)",
+						fontFamily: "var(--font--primary)",
+					}}
+				>
+					{children}
+				</div>
+			</DatesProvider>
 		</MantineProvider>
 	);
 }
