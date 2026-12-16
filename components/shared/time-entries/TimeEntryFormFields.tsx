@@ -9,6 +9,8 @@ import { RoleSelector } from "./RoleSelector";
 
 import styles from "@/components/styles/shared/time-entries/TimeEntryFormFields.module.css";
 
+import type { TimeWindowError } from "./timeEntryCommands";
+
 /**
  * Descriptor for a single quick-adjust (+/-) button rendered under the duration
  * field by {@link TimeEntryFormFields}.
@@ -53,6 +55,7 @@ export type TimeEntryQuickAdjust = {
  * @property userSelector         - Optional `{ show, node }`; when `show` is true, `node` (a {@link UserSelect} plus hint, for users with `time_entries.manage_others`) is inserted above the task selector.
  * @property taskSelector         - Optional `{ show, node }`; when `show` is true, `node` is inserted into the form (e.g. a monday task picker).
  * @property roleSelector         - Optional `{ show, roles, selectedRoleId, onRoleChange, loading?, required? }`; when `show` is true, renders a {@link RoleSelector}.
+ * @property timeError            - Optional time-window error from `validateTimeWindow`; its message is shown under Endzeit or Dauer, per its `field`.
  */
 export interface TimeEntryFormFieldsProps {
 	// Core fields
@@ -104,6 +107,7 @@ export interface TimeEntryFormFieldsProps {
 	};
 	/** When `true` (e.g. after edit takeover), freezes controls while keeping text selectable/copyable. */
 	readOnly?: boolean;
+	timeError?: TimeWindowError;
 }
 
 /**
@@ -166,6 +170,7 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 		taskSelector,
 		roleSelector,
 		readOnly = false,
+		timeError,
 	} = props;
 
 	// Disabled-state matrix (see spec): a locked anchor field is read-only unless
@@ -199,6 +204,7 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 				<TimeInput
 					label="Endzeit"
 					value={endTime}
+					error={timeError?.field === "endTime" ? timeError.message : undefined}
 					onChange={(event) => !readOnly && onEndTimeChange(event.currentTarget.value)}
 					style={{ flex: 1 }}
 					disabled={endInputDisabled}
@@ -223,6 +229,7 @@ export function TimeEntryFormFields(props: TimeEntryFormFieldsProps) {
 					label="Dauer"
 					required
 					value={duration}
+					error={timeError?.field === "duration" ? timeError.message : undefined}
 					onChange={(event) => !readOnly && onDurationChange(event.currentTarget.value)}
 					disabled={durationLocked && !readOnly}
 					readOnly={readOnly}

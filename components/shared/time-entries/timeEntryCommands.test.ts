@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-client/client";
 
-import { createTimeEntryCommands } from "./timeEntryCommands";
+import { createTimeEntryCommands, entryFormValues } from "./timeEntryCommands";
 
 import type { ToastAction } from "@/components/providers/ToastProvider";
 import type { TimeEntry } from "@/types/time-entry";
@@ -227,24 +227,56 @@ describe("time-entry commands", () => {
 		expect(refreshLists).toHaveBeenCalledOnce();
 	});
 
-	it("saves a manual draft from 23:00 to 01:00 on consecutive local days", async () => {
+	it.each([
+		["23:00", "01:00", "02:00", "Ein Zeiteintrag darf nicht über Mitternacht gehen."],
+		["14:00", "13:00", "00:00", "Die Endzeit muss nach der Startzeit liegen."],
+		["23:00", "00:00", "25:00", "Ein Zeiteintrag darf nicht über Mitternacht gehen."],
+	])("rejects a manual entry from %s to %s (%s) without a request", async (startTime, endTime, duration, error) => {
 		const { commands, post } = setup();
 
 		expect(
 			await commands.createManual({
-				form: { date: new Date(2026, 11, 10), startTime: "23:00", endTime: "01:00", duration: "02:00", comment: "" },
+				form: { date: new Date(2026, 11, 10), startTime, endTime, duration, comment: "" },
 				asDraft: true,
 				ownerId: "owner",
 			}),
-		).toEqual({ ok: true });
-		expect(post).toHaveBeenCalledWith(
-			"/api/time-entries/manual",
+		).toEqual({ ok: false, error });
+		expect(post).not.toHaveBeenCalled();
+	});
+
+	it("saves an unchanged legacy overnight entry with its stored times and rejects changed times", async () => {
+		const { commands, patch } = setup();
+		const legacy: TimeEntry = { ...entry, start_time: new Date(2026, 11, 10, 23).toISOString(), end_time: new Date(2026, 11, 11, 1).toISOString(), duration: 7200 };
+		const stored = entryFormValues(legacy);
+
+		expect(await commands.update(legacy, { form: { ...stored, comment: "Nur Kommentar" }, task, roleId: "role" })).toEqual({ ok: true });
+		expect(patch).toHaveBeenCalledWith(
+			"/api/time-entries/entry",
 			expect.objectContaining({
-				startTime: new Date(2026, 11, 10, 23).toISOString(),
-				endTime: new Date(2026, 11, 11, 1).toISOString(),
+				comment: "Nur Kommentar",
+				start_time: legacy.start_time,
+				end_time: legacy.end_time,
 				duration: 7200,
 			}),
 		);
+
+		expect(await commands.update(legacy, { form: { ...stored, endTime: "02:00", duration: "03:00" }, task, roleId: "role" })).toEqual({
+			ok: false,
+			error: "Ein Zeiteintrag darf nicht über Mitternacht gehen.",
+		});
+		expect(patch).toHaveBeenCalledOnce();
+	});
+
+	it("rejects a move across local midnight with a toast and without a request", async () => {
+		const { commands, patch, notify, refreshLists } = setup();
+
+		expect(await commands.reschedule(entry, new Date(2026, 11, 10, 23), new Date(2026, 11, 11, 1))).toEqual({
+			ok: false,
+			error: "Ein Zeiteintrag darf nicht über Mitternacht gehen.",
+		});
+		expect(patch).not.toHaveBeenCalled();
+		expect(notify).toHaveBeenCalledWith("Ein Zeiteintrag darf nicht über Mitternacht gehen.", "negative", 3000);
+		expect(refreshLists).not.toHaveBeenCalled();
 	});
 
 	it("reports the count returned by bulk delete and refreshes before resolving", async () => {

@@ -78,38 +78,28 @@ export const subtractSecondsFromTimeString = (timeStr: string, seconds: number):
  * Calculates the elapsed duration between two `"HH:MM"` wall-clock strings
  * and returns it in **seconds**.
  *
- * If `endTime` is numerically earlier than `startTime` (i.e. the interval
- * crosses midnight), a full 24-hour wrap is assumed — the result will be the
- * duration from `startTime` to `endTime` on the **next** calendar day. This
- * means the maximum return value is just under 24 hours (86 340 s).
+ * Both times are on the same day: time entries may not cross midnight, so an
+ * `endTime` at or before `startTime` does **not** wrap to the next day and
+ * yields `0` (the form then shows the time-window error).
  *
  * @param startTime - Entry start time in `"HH:MM"` format.
  * @param endTime   - Entry end time in `"HH:MM"` format.
- * @returns Elapsed duration in **seconds** (always ≥ 0).
+ * @returns Elapsed duration in **seconds**; `0` when `endTime <= startTime`.
  */
 export const calculateDurationBetweenTimes = (startTime: string, endTime: string): number => {
 	const [startHours, startMinutes] = startTime.split(":").map(Number);
 	const [endHours, endMinutes] = endTime.split(":").map(Number);
 
 	const startTotalMinutes = (startHours || 0) * 60 + (startMinutes || 0);
-	let endTotalMinutes = (endHours || 0) * 60 + (endMinutes || 0);
+	const endTotalMinutes = (endHours || 0) * 60 + (endMinutes || 0);
 
-	// Handle case where end time is before start time (next day)
-	if (endTotalMinutes < startTotalMinutes) {
-		endTotalMinutes += 24 * 60; // Add 24 hours
-	}
-
-	return (endTotalMinutes - startTotalMinutes) * 60; // Return seconds
+	return Math.max(0, endTotalMinutes - startTotalMinutes) * 60; // Return seconds
 };
 
 function shiftDay(day: Date, offset: number): Date {
 	const result = new Date(day);
 	result.setDate(result.getDate() + offset);
 	return result;
-}
-
-export function endDayOf(startDay: Date, startTime: string, endTime: string): Date {
-	return endTime < startTime ? shiftDay(startDay, 1) : startDay;
 }
 
 export function startDayOf(endDay: Date, startTime: string, endTime: string): Date {

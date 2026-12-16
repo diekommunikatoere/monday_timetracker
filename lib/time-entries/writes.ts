@@ -33,6 +33,18 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 		return entry;
 	}
 
+	/** Rejects an unparseable window or one whose end is not after its start (400). A `null` end (live timer) is not checked. */
+	function assertTimeWindow(startTime: string, endTime: string | null): void {
+		const start = Date.parse(startTime);
+		const end = endTime === null ? null : Date.parse(endTime);
+		if (!Number.isFinite(start) || (end !== null && !Number.isFinite(end))) {
+			throw new HttpError(400, "Ungültiges Start- oder Endzeitformat.");
+		}
+		if (end !== null && end <= start) {
+			throw new HttpError(400, "Die Endzeit muss nach der Startzeit liegen.");
+		}
+	}
+
 	async function create(actor: Actor, input: CreateTimeEntryInput): Promise<TimeEntryRow> {
 		if (!input.userId) {
 			throw new HttpError(400, "Ungültige Benutzer-ID.");
@@ -59,17 +71,10 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 		let finalDuration: number;
 
 		if (input.startTime && input.endTime) {
+			assertTimeWindow(input.startTime, input.endTime);
 			const startDate = new Date(input.startTime);
 			const endDate = new Date(input.endTime);
-
-			if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
-				throw new HttpError(400, "Ungültiges Start- oder Endzeitformat.");
-			}
-
 			const rawDuration = Math.floor((endDate.getTime() - startDate.getTime()) / 1000);
-			if (rawDuration <= 0) {
-				throw new HttpError(400, "Die Endzeit muss nach der Startzeit liegen.");
-			}
 
 			finalStartTime = startDate.toISOString();
 			finalEndTime = endDate.toISOString();
@@ -179,15 +184,7 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 		}
 
 		if (fields.start_time !== undefined || fields.end_time !== undefined) {
-			const start = Date.parse(fields.start_time ?? oldEntry.start_time);
-			const endTime = fields.end_time === undefined ? oldEntry.end_time : fields.end_time;
-			const end = endTime === null ? null : Date.parse(endTime);
-			if (!Number.isFinite(start) || (end !== null && !Number.isFinite(end))) {
-				throw new HttpError(400, "Ungültiges Start- oder Endzeitformat.");
-			}
-			if (end !== null && end <= start) {
-				throw new HttpError(400, "Die Endzeit muss nach der Startzeit liegen.");
-			}
+			assertTimeWindow(fields.start_time ?? oldEntry.start_time, fields.end_time === undefined ? oldEntry.end_time : fields.end_time);
 		}
 
 		if (fields.duration !== undefined && fields.duration !== null) {
@@ -211,6 +208,10 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 		const existing = await findLive(input.entryId);
 		if (existing.user_id !== actor.id) {
 			throw new HttpError(403, "Keine Berechtigung");
+		}
+
+		if (input.startTime !== undefined || input.endTime !== undefined) {
+			assertTimeWindow(input.startTime ?? existing.start_time, input.endTime ?? existing.end_time);
 		}
 
 		const merged: FinalizeTimerInput = {

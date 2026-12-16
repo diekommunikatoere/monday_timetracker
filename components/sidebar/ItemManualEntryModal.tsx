@@ -14,6 +14,7 @@ import { useEntryEditSession } from "../shared/hooks/useEntryEditSession";
 import { useHasPermission } from "../shared/hooks/useHasPermission";
 import { useRoles } from "../shared/hooks/useRoles";
 import { useTimeEntryForm } from "../shared/hooks/useTimeEntryForm";
+import { validateTimeWindow } from "../shared/time-entries/timeEntryCommands";
 import { TimeEntryFormFields } from "../shared/time-entries/TimeEntryFormFields";
 import { UserSelect } from "../shared/UserSelect";
 
@@ -69,6 +70,7 @@ export interface ItemManualEntryModalProps {
  */
 export function ItemManualEntryModal({ show, onClose, itemId, boardId, itemName, boardName, parentItemId, parentItemName, roleId }: ItemManualEntryModalProps) {
 	const { values, anchor, durationLocked, handlers } = useTimeEntryForm({ initialAnchor: "end" });
+	const timeError = validateTimeWindow(values);
 	const [isSaving, setIsSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [selectedRoleId, setSelectedRoleId] = useState<string>(roleId);
@@ -141,6 +143,7 @@ export function ItemManualEntryModal({ show, onClose, itemId, boardId, itemName,
 				</Flex>
 
 				<TimeEntryFormFields
+					timeError={timeError}
 					userSelector={{
 						show: canManageOthers,
 						node: (
@@ -198,7 +201,7 @@ export function ItemManualEntryModal({ show, onClose, itemId, boardId, itemName,
 					<Button variant="outline" onClick={onClose}>
 						Abbrechen
 					</Button>
-					<Button onClick={handleSave} loading={isSaving}>
+					<Button onClick={handleSave} disabled={Boolean(timeError)} loading={isSaving}>
 						Speichern
 					</Button>
 				</Group>

@@ -3,7 +3,6 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 
-import { endDayOf, startDayOf } from "@/lib/time/calculations";
 import { getCurrentTimeString, addSecondsToTimeString, subtractSecondsFromTimeString, calculateDurationBetweenTimes, durationToSeconds, secondsToDuration } from "@/lib/utils";
 
 /**
@@ -81,8 +80,10 @@ export interface UseTimeEntryFormOptions {
  *
  * All arithmetic uses the helpers from `lib/time` (e.g.
  * `calculateDurationBetweenTimes`, `addSecondsToTimeString`), which work on
- * `"HH:MM"` strings and **seconds** and wrap around midnight — a multi-day
- * interval is therefore **not** representable here (max ~24h).
+ * `"HH:MM"` strings and **seconds**. `date` never moves by itself: an entry
+ * may not cross midnight, so an end before the start yields a zero duration,
+ * and a window that wraps past midnight is left for `validateTimeWindow` (in
+ * `timeEntryCommands`) to flag; the modals show that error and block saving.
  *
  * A `useRef<"duration" | "times" | "reset" | null>` ("`updateSource`") guards
  * against feedback loops so internal state-machine updates don't double back
@@ -128,9 +129,6 @@ export function useTimeEntryForm(options: UseTimeEntryFormOptions = {}) {
 		const durationSeconds = durationToSeconds(duration);
 		if (anchor === "end") {
 			const newStartTime = subtractSecondsFromTimeString(endTime, durationSeconds);
-			if (newStartTime !== startTime && newStartTime > endTime !== startTime > endTime) {
-				setDate((day) => startDayOf(endDayOf(day, startTime, endTime), newStartTime, endTime));
-			}
 			updateSource.current = "duration";
 			setStartTime(newStartTime);
 		} else {
@@ -149,10 +147,7 @@ export function useTimeEntryForm(options: UseTimeEntryFormOptions = {}) {
 				const durationSeconds = durationToSeconds(duration);
 				setEndTime(addSecondsToTimeString(val, durationSeconds));
 			} else {
-				// Recompute the duration; the end stays put, so the start may move to the other day.
-				if (val > endTime !== startTime > endTime) {
-					setDate((day) => startDayOf(endDayOf(day, startTime, endTime), val, endTime));
-				}
+				// Recompute the duration; the end stays put.
 				const newDurationSeconds = calculateDurationBetweenTimes(val, endTime);
 				setDuration(secondsToDuration(Math.max(0, newDurationSeconds)));
 			}
@@ -167,11 +162,7 @@ export function useTimeEntryForm(options: UseTimeEntryFormOptions = {}) {
 			if (durationLocked) {
 				// Window slides: keep duration, move the start with the end.
 				const durationSeconds = durationToSeconds(duration);
-				const newStartTime = subtractSecondsFromTimeString(val, durationSeconds);
-				if (newStartTime > val !== startTime > endTime) {
-					setDate((day) => startDayOf(endDayOf(day, startTime, endTime), newStartTime, val));
-				}
-				setStartTime(newStartTime);
+				setStartTime(subtractSecondsFromTimeString(val, durationSeconds));
 			} else {
 				// Recompute the duration; the start stays put.
 				const newDurationSeconds = calculateDurationBetweenTimes(startTime, val);

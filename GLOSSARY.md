@@ -6,6 +6,7 @@ Domain terms for the time-entry lifecycle, permissions, sync, and core modules i
 
 - **Time entry**: A row in `time_entry` representing a tracked interval of work, from a live timer through a saved draft to a finalized record.
 - **Timer state**: The lifecycle state stored on `time_entry.timer_state` (`running | paused | parked | finalized`).
+- **Time window**: An entry's start and end. The end must be after the start and on the same local day as its "Datum" (no overnight entries; an end at 24:00 counts as the next day). The client enforces the same-day rule (`validateTimeWindow`, `rescheduleError`), because the server has no local timezone; the server and the `time_entry_end_not_before_start` constraint enforce only end after start. About 20 legacy finalized overnight entries remain valid and can be edited as long as their date and times stay unchanged.
 - **Active timer**: A `time_entry` in state `running` or `paused`. Only one active timer is allowed per user; its run intervals live in `timer_segment`.
 - **Draft**: A `time_entry` in state `parked`. Saved but not finalized; may be partly assigned (board, item, and role are all optional, and manual drafts keep whatever assignment was sent). On every write, an omitted field (`undefined`) keeps the stored value and `null` clears it. Excluded from totals and monday column sync.
 - **Finalized entry**: A `time_entry` in state `finalized`. Requires a full assignment (board, item, and role), counts toward totals, and syncs to monday board columns.
@@ -23,4 +24,4 @@ Domain terms for the time-entry lifecycle, permissions, sync, and core modules i
 - **Caller module**: Server-side request authentication and caller-resolution wrapper (`withCaller` / `createWithCaller`) that verifies the monday JWT, loads the `user_profiles` row, and checks admin/permission gates.
 - **Time-entry writes module**: Server-side write boundary (`createTimeEntryWrites`) owning time-entry insert, update, soft-delete, restore, and validation rules.
 - **Client API module**: Shared browser HTTP client (`createApiClient`) that attaches the monday session token, sets headers, and parses `{ error }` responses uniformly.
-- **Time-entry commands module**: Client-side command boundary (`createTimeEntryCommands`) that translates UI actions and form inputs (dates, overnight windows, drafts, undoable deletes) into API calls and store updates.
+- **Time-entry commands module**: Client-side command boundary (`createTimeEntryCommands`) that translates UI actions and form inputs (dates, same-day time windows, drafts, undoable deletes) into API calls and store updates.

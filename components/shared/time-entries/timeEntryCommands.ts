@@ -1,6 +1,6 @@
 import { ApiError, errorMessage } from "@/lib/api-client/client";
 import { isFinalized } from "@/lib/time-entry-state";
-import { durationToSeconds } from "@/lib/time/calculations";
+import { durationToSeconds, formatTimeString, secondsToDuration } from "@/lib/time/calculations";
 import { combineDateAndTime } from "@/lib/time/formatting";
 
 import type { TimeEntryFormValues } from "../hooks/useTimeEntryForm";
@@ -28,8 +28,58 @@ function failure(error: string): CommandResult {
 	return { ok: false, error };
 }
 
-function validate({ form, task, roleId }: FormInput, asDraft: boolean): string | undefined {
-	if (durationToSeconds(form.duration) <= 0) return "Bitte gib eine Dauer an";
+const MIDNIGHT_ERROR = "Ein Zeiteintrag darf nicht über Mitternacht gehen.";
+const END_BEFORE_START_ERROR = "Die Endzeit muss nach der Startzeit liegen.";
+const NO_DURATION_ERROR = "Bitte gib eine Dauer an";
+const DAY_MINUTES = 24 * 60;
+
+export type TimeWindowError = { field: "endTime" | "duration"; message: string };
+
+/** Form values of a stored entry: its local start day, `HH:MM` start/end, and duration. */
+export function entryFormValues(entry: TimeEntry): TimeEntryFormValues {
+	const start = new Date(entry.start_time);
+	return {
+		date: start,
+		startTime: formatTimeString(start),
+		endTime: formatTimeString(new Date(entry.end_time)),
+		duration: secondsToDuration(entry.duration),
+		comment: entry.comment || "",
+	};
+}
+
+function sameWindow(a: TimeEntryFormValues, b: TimeEntryFormValues): boolean {
+	return a.date.toDateString() === b.date.toDateString() && a.startTime === b.startTime && a.endTime === b.endTime && a.duration === b.duration;
+}
+
+/**
+ * Checks that a form's window starts and ends on its "Datum": the end must be after the
+ * start and no later than the start day's midnight (an entry may not end at 24:00 either).
+ * The server has no local timezone, so this same-day rule lives only in the client.
+ *
+ * @param form     - The form values; `startTime` + `duration` give the end timestamp.
+ * @param original - The stored entry's values when editing. A legacy overnight entry passes
+ *                   while its date, times, and duration are unchanged.
+ * @returns The field to flag and the German message, or `undefined` when the window is valid.
+ */
+export function validateTimeWindow(form: TimeEntryFormValues, original?: TimeEntryFormValues): TimeWindowError | undefined {
+	if (original && sameWindow(form, original)) return undefined;
+	const start = durationToSeconds(form.startTime) / 60;
+	const end = durationToSeconds(form.endTime) / 60;
+	const duration = durationToSeconds(form.duration) / 60;
+	if (start + duration >= DAY_MINUTES) return { field: "endTime", message: MIDNIGHT_ERROR };
+	if (end < start) return { field: "endTime", message: END_BEFORE_START_ERROR };
+	if (duration <= 0) return { field: "duration", message: NO_DURATION_ERROR };
+}
+
+/** Checks a calendar move or resize: the end must be after the start, on the same local day. */
+export function rescheduleError(start: Date, end: Date): string | undefined {
+	if (!(end.getTime() > start.getTime())) return END_BEFORE_START_ERROR;
+	if (start.toDateString() !== end.toDateString()) return MIDNIGHT_ERROR;
+}
+
+function validate({ form, task, roleId }: FormInput, asDraft: boolean, original?: TimeEntryFormValues): string | undefined {
+	const windowError = validateTimeWindow(form, original);
+	if (windowError) return windowError.message;
 	if (!asDraft && !hasAssignment(task, roleId)) return "Bitte wähle eine Aufgabe und Rolle aus";
 }
 
@@ -122,7 +172,7 @@ export function createTimeEntryCommands({ api, notify, refreshLists }: { api: Ap
 			if (!api.hasSession()) return failure(NO_SESSION);
 			const { form, task, roleId, ownerId } = input;
 			const finalized = isFinalized(entry);
-			const error = validate(input, !finalized);
+			const error = validate(input, !finalized, entryFormValues(entry));
 			if (error) return failure(error);
 			try {
 				const { startTime, endTime, duration } = formTimes(form);
@@ -144,8 +194,16 @@ export function createTimeEntryCommands({ api, notify, refreshLists }: { api: Ap
 		},
 
 		async reschedule(entry: TimeEntry, start: Date, end: Date): Promise<CommandResult> {
+			if (!api.hasSession()) {
+				refreshLists();
+				return failure(NO_SESSION);
+			}
+			const windowError = rescheduleError(start, end);
+			if (windowError) {
+				notify(windowError, "negative", 3000);
+				return failure(windowError);
+			}
 			try {
-				if (!api.hasSession()) return failure(NO_SESSION);
 				await api.patch(`/api/time-entries/${entry.id}`, {
 					start_time: start.toISOString(),
 					end_time: end.toISOString(),

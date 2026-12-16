@@ -88,6 +88,8 @@ export function filterEntriesForVisibleRange(entries: TimeEntry[], rangeStart: D
 
 		const start = new Date(entry.start_time);
 		const end = new Date(entry.end_time);
+		// An inverted legacy entry would break the schedule layout; it stays visible in the table.
+		if (end.getTime() <= start.getTime()) return false;
 
 		return end.getTime() > bufferedStart.getTime() && start.getTime() < bufferedEnd.getTime();
 	});

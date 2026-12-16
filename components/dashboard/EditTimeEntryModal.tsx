@@ -7,9 +7,8 @@ import { useState, useEffect, useMemo } from "react";
 import { Icon } from "@/components";
 import { useTimeEntryCommands } from "@/components/shared/hooks/useTimeEntryCommands";
 import TaskItemSelector, { TaskSelection } from "@/components/shared/TaskItemSelector";
-import { hasAssignment } from "@/components/shared/time-entries/timeEntryCommands";
+import { entryFormValues, hasAssignment, validateTimeWindow } from "@/components/shared/time-entries/timeEntryCommands";
 import { PERMISSIONS } from "@/lib/permissions/keys";
-import { secondsToDuration } from "@/lib/utils";
 import { useUserStore } from "@/stores/userStore";
 import { TimeEntry } from "@/types/time-entry";
 
@@ -70,6 +69,8 @@ export default function EditTimeEntryModal({ show, onClose, entry }: EditTimeEnt
 	const [error, setError] = useState<string | null>(null);
 
 	const { values, anchor, durationLocked, handlers } = useTimeEntryForm({ initialAnchor: "none" });
+	// A legacy overnight entry stays valid while its date and times are unchanged.
+	const timeError = validateTimeWindow(values, entryFormValues(entry));
 	const { roles, isLoading: loadingRoles } = useRoles();
 	const userProfile = useUserStore((state) => state.supabaseUser);
 
@@ -81,20 +82,7 @@ export default function EditTimeEntryModal({ show, onClose, entry }: EditTimeEnt
 	// Initialize form with entry data
 	useEffect(() => {
 		if (show && entry) {
-			const start = new Date(entry.start_time);
-			const end = new Date(entry.end_time);
-
-			handlers.reset(
-				{
-					date: start,
-					startTime: `${String(start.getHours()).padStart(2, "0")}:${String(start.getMinutes()).padStart(2, "0")}`,
-					endTime: `${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`,
-					duration: secondsToDuration(entry.duration),
-					comment: entry.comment || "",
-				},
-				"none",
-				false,
-			);
+			handlers.reset(entryFormValues(entry), "none", false);
 
 			setSelectedTask({
 				boardId: entry.board_id || "",
@@ -112,18 +100,14 @@ export default function EditTimeEntryModal({ show, onClose, entry }: EditTimeEnt
 
 	const dirty = useMemo(() => {
 		if (!show || !entry) return false;
-		const start = new Date(entry.start_time);
-		const end = new Date(entry.end_time);
-		const initStart = `${String(start.getHours()).padStart(2, "0")}:${String(start.getMinutes()).padStart(2, "0")}`;
-		const initEnd = `${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`;
-		const initDuration = secondsToDuration(entry.duration);
+		const initial = entryFormValues(entry);
 
 		return (
-			values.date.toDateString() !== start.toDateString() ||
-			values.startTime !== initStart ||
-			values.endTime !== initEnd ||
-			values.duration !== initDuration ||
-			values.comment !== (entry.comment || "") ||
+			values.date.toDateString() !== initial.date.toDateString() ||
+			values.startTime !== initial.startTime ||
+			values.endTime !== initial.endTime ||
+			values.duration !== initial.duration ||
+			values.comment !== initial.comment ||
 			(selectedTask?.boardId || "") !== (entry.board_id || "") ||
 			(selectedTask?.itemId || "") !== (entry.item_id || "") ||
 			selectedRoleId !== (entry.role_id || "") ||
@@ -168,6 +152,7 @@ export default function EditTimeEntryModal({ show, onClose, entry }: EditTimeEnt
 				{error && <Text c="red">{error}</Text>}
 
 				<TimeEntryFormFields
+					timeError={timeError}
 					readOnly={isReadOnly}
 					date={values.date}
 					onDateChange={handlers.setDate}
@@ -269,7 +254,7 @@ export default function EditTimeEntryModal({ show, onClose, entry }: EditTimeEnt
 							<Button variant="outline" onClick={onClose}>
 								Abbrechen
 							</Button>
-							<Button onClick={handleSave} disabled={!hasAssignment(selectedTask, selectedRoleId) || isSaving} loading={isSaving}>
+							<Button onClick={handleSave} disabled={!hasAssignment(selectedTask, selectedRoleId) || Boolean(timeError) || isSaving} loading={isSaving}>
 								Aktualisieren
 							</Button>
 						</>

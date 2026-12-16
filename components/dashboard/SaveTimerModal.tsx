@@ -7,7 +7,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Icon } from "@/components";
 import { useTimeEntryCommands } from "@/components/shared/hooks/useTimeEntryCommands";
 import TaskItemSelector, { TaskSelection } from "@/components/shared/TaskItemSelector";
-import { hasAssignment } from "@/components/shared/time-entries/timeEntryCommands";
+import { hasAssignment, validateTimeWindow } from "@/components/shared/time-entries/timeEntryCommands";
 import { startDayOf } from "@/lib/time/calculations";
 import { ceilToMinute, durationToSeconds, secondsToDuration, getCurrentTimeString, subtractSecondsFromTimeString } from "@/lib/utils";
 import { useTimerStore } from "@/stores/timerStore";
@@ -95,6 +95,8 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 	const [localComment, setLocalComment] = useState<string>("");
 
 	const { values, anchor, durationLocked, handlers } = useTimeEntryForm({ initialAnchor: "end" });
+	// A live timer that ran past midnight opens with the midnight error; the user must adjust it.
+	const timeError = validateTimeWindow(values);
 	const { roles, isLoading: loadingRoles } = useRoles();
 
 	// Store selectors
@@ -210,6 +212,7 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 				{error && <Text c="dki-error">{error}</Text>}
 
 				<TimeEntryFormFields
+					timeError={timeError}
 					readOnly={isReadOnly}
 					date={values.date}
 					onDateChange={handlers.setDate}
@@ -269,7 +272,7 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 							<Button variant="outline" onClick={onClose}>
 								Abbrechen
 							</Button>
-							<Button onClick={handleSave} disabled={(!asDraft && !hasAssignment(selectedTask, selectedRoleId)) || isSaving} loading={isSaving}>
+							<Button onClick={handleSave} disabled={(!asDraft && !hasAssignment(selectedTask, selectedRoleId)) || Boolean(timeError) || isSaving} loading={isSaving}>
 								{isSaving ? "Speichern..." : "Speichern"}
 							</Button>
 						</Group>

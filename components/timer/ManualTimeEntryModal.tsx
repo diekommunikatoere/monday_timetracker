@@ -9,7 +9,7 @@ import { useRoles } from "@/components/shared/hooks/useRoles";
 import { useTimeEntryCommands } from "@/components/shared/hooks/useTimeEntryCommands";
 import { useTimeEntryForm } from "@/components/shared/hooks/useTimeEntryForm";
 import TaskItemSelector, { TaskSelection } from "@/components/shared/TaskItemSelector";
-import { hasAssignment } from "@/components/shared/time-entries/timeEntryCommands";
+import { hasAssignment, validateTimeWindow } from "@/components/shared/time-entries/timeEntryCommands";
 import { TimeEntryFormFields } from "@/components/shared/time-entries/TimeEntryFormFields";
 import { calculateDurationBetweenTimes, getCurrentTimeString, secondsToDuration } from "@/lib/utils";
 import { useUserStore } from "@/stores/userStore";
@@ -57,6 +57,7 @@ export function ManualTimeEntryModal({ show, onClose, initialRange }: ManualTime
 	const [selectedRoleId, setSelectedRoleId] = useState<string>("");
 
 	const { values, anchor, durationLocked, handlers } = useTimeEntryForm({ initialAnchor: "end" });
+	const timeError = validateTimeWindow(values);
 	const { roles, isLoading: loadingRoles } = useRoles();
 
 	const userProfile = useUserStore((state) => state.supabaseUser);
@@ -108,6 +109,7 @@ export function ManualTimeEntryModal({ show, onClose, initialRange }: ManualTime
 				{error && <Text c="red">{error}</Text>}
 
 				<TimeEntryFormFields
+					timeError={timeError}
 					date={values.date}
 					onDateChange={handlers.setDate}
 					duration={values.duration}
@@ -159,7 +161,7 @@ export function ManualTimeEntryModal({ show, onClose, initialRange }: ManualTime
 						<Button variant="outline" onClick={onClose}>
 							Abbrechen
 						</Button>
-						<Button onClick={handleSave} disabled={(!asDraft && !hasAssignment(selectedTask, selectedRoleId)) || isSaving} loading={isSaving}>
+						<Button onClick={handleSave} disabled={(!asDraft && !hasAssignment(selectedTask, selectedRoleId)) || Boolean(timeError) || isSaving} loading={isSaving}>
 							Speichern
 						</Button>
 					</Group>

@@ -6,12 +6,12 @@ import { useState, useEffect, useMemo } from "react";
 
 import { Icon } from "@/components";
 import { useTimeEntryCommands } from "@/components/shared/hooks/useTimeEntryCommands";
-import { secondsToDuration } from "@/lib/utils";
 import { TimeEntry } from "@/types/time-entry";
 
 import { useEntryEditSession } from "../shared/hooks/useEntryEditSession";
 import { useRoles } from "../shared/hooks/useRoles";
 import { useTimeEntryForm } from "../shared/hooks/useTimeEntryForm";
+import { entryFormValues, validateTimeWindow } from "../shared/time-entries/timeEntryCommands";
 import { TimeEntryFormFields } from "../shared/time-entries/TimeEntryFormFields";
 
 import "@mantine/dates/styles.css";
@@ -64,25 +64,14 @@ export default function EditDraftEntryModal({ show, onClose, entry }: EditDraftE
 	const [selectedRoleId, setSelectedRoleId] = useState<string>("");
 
 	const { values, anchor, durationLocked, handlers } = useTimeEntryForm({ initialAnchor: "none" });
+	// A legacy overnight entry stays valid while its date and times are unchanged.
+	const timeError = validateTimeWindow(values, entryFormValues(entry));
 	const { roles, isLoading: loadingRoles } = useRoles();
 
 	// Initialize form with entry data
 	useEffect(() => {
 		if (show && entry) {
-			const start = new Date(entry.start_time);
-			const end = new Date(entry.end_time);
-
-			handlers.reset(
-				{
-					date: start,
-					startTime: `${String(start.getHours()).padStart(2, "0")}:${String(start.getMinutes()).padStart(2, "0")}`,
-					endTime: `${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`,
-					duration: secondsToDuration(entry.duration),
-					comment: entry.comment || "",
-				},
-				"none",
-				false,
-			);
+			handlers.reset(entryFormValues(entry), "none", false);
 			setSelectedRoleId(entry.role_id || "");
 			setError(null);
 		}
@@ -90,13 +79,9 @@ export default function EditDraftEntryModal({ show, onClose, entry }: EditDraftE
 
 	const dirty = useMemo(() => {
 		if (!show || !entry) return false;
-		const start = new Date(entry.start_time);
-		const end = new Date(entry.end_time);
-		const initStart = `${String(start.getHours()).padStart(2, "0")}:${String(start.getMinutes()).padStart(2, "0")}`;
-		const initEnd = `${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`;
-		const initDuration = secondsToDuration(entry.duration);
+		const initial = entryFormValues(entry);
 
-		return values.date.toDateString() !== start.toDateString() || values.startTime !== initStart || values.endTime !== initEnd || values.duration !== initDuration || values.comment !== (entry.comment || "") || selectedRoleId !== (entry.role_id || "");
+		return values.date.toDateString() !== initial.date.toDateString() || values.startTime !== initial.startTime || values.endTime !== initial.endTime || values.duration !== initial.duration || values.comment !== initial.comment || selectedRoleId !== (entry.role_id || "");
 	}, [show, entry, values, selectedRoleId]);
 
 	const { takenOverBy, connectionLost } = useEntryEditSession(entry?.id, show, dirty);
@@ -136,6 +121,7 @@ export default function EditDraftEntryModal({ show, onClose, entry }: EditDraftE
 				{error && <Text c="red">{error}</Text>}
 
 				<TimeEntryFormFields
+					timeError={timeError}
 					readOnly={isReadOnly}
 					date={values.date}
 					onDateChange={handlers.setDate}
@@ -187,7 +173,7 @@ export default function EditDraftEntryModal({ show, onClose, entry }: EditDraftE
 							<Button variant="outline" onClick={onClose}>
 								Abbrechen
 							</Button>
-							<Button onClick={handleSave} disabled={isSaving} loading={isSaving}>
+							<Button onClick={handleSave} disabled={Boolean(timeError) || isSaving} loading={isSaving}>
 								Aktualisieren
 							</Button>
 						</>

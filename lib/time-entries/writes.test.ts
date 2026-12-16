@@ -627,6 +627,16 @@ describe("createTimeEntryWrites", () => {
 			expect(syncNow).toHaveBeenCalledTimes(1);
 		});
 
+		it("rejects an explicit window whose end is not after its start with 400", async () => {
+			const { writes, finalizeCalls } = makeHarness({
+				rows: [makeRow({ id: "t1", user_id: "user-1", timer_state: "running" })],
+			});
+			const { actor } = makeActor({ id: "user-1" });
+
+			await expectHttpError(writes.finalize(actor, { entryId: "t1", startTime: "2026-06-15T14:00:00.000Z", endTime: "2026-06-15T13:00:00.000Z" }), 400, "Die Endzeit muss nach der Startzeit liegen.");
+			expect(finalizeCalls).toHaveLength(0);
+		});
+
 		it("returns 404 for an unknown entry and 403 for another user's entry", async () => {
 			const { writes } = makeHarness({
 				rows: [makeRow({ id: "foreign-1", user_id: "owner-1", timer_state: "running" })],

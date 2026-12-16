@@ -9,6 +9,7 @@ import { ErrorState, Icon, LoadingState } from "@/components";
 import { useTimeEntryActions } from "@/components/shared/hooks/useTimeEntryActions";
 import { useTimeEntryCommands } from "@/components/shared/hooks/useTimeEntryCommands";
 import { EntryEditLockIcon } from "@/components/shared/time-entries/EditLockMenuItem";
+import { rescheduleError } from "@/components/shared/time-entries/timeEntryCommands";
 import { ManualTimeEntryModal } from "@/components/timer/ManualTimeEntryModal";
 import { endOfDay, endOfISOWeek, formatDuration, formatTime, formatTimeString, startOfDay, startOfISOWeek } from "@/lib/utils";
 import { useEditPresenceStore } from "@/stores/editPresenceStore";
@@ -101,7 +102,11 @@ export function TimeEntriesCalendar() {
 			const newEndIso = scheduleStringToIso(newEnd);
 
 			if (Number.isNaN(new Date(newStartIso).getTime()) || Number.isNaN(new Date(newEndIso).getTime())) return;
-			if (new Date(newEndIso).getTime() <= new Date(newStartIso).getTime()) return;
+			if (rescheduleError(new Date(newStartIso), new Date(newEndIso))) {
+				// The command toasts the reason and sends nothing; skip the optimistic move.
+				await commands.reschedule(entry, new Date(newStartIso), new Date(newEndIso));
+				return;
+			}
 
 			const newDuration = rangeDurationSeconds(newStartIso, newEndIso);
 
