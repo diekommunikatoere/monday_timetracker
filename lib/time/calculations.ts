@@ -3,6 +3,8 @@
 // seconds, and calendar dates. All times are in the user's local timezone —
 // there is no server-side timezone conversion in this app.
 
+import dayjs from "dayjs";
+
 /**
  * Returns the current local wall-clock time as an `"HH:MM"` string.
  *
@@ -170,6 +172,27 @@ export const startOfDay = (date: Date): Date => {
 };
 
 /**
+ * Parses a `"YYYY-MM-DD"` day string (the value format of Mantine's date
+ * pickers) as **local** midnight of that day.
+ *
+ * Use this instead of `new Date("YYYY-MM-DD")`, which parses date-only ISO
+ * strings as UTC midnight and so lands on the previous day west of UTC.
+ *
+ * @param day - A calendar day in `"YYYY-MM-DD"` format.
+ * @returns A new `Date` at `00:00:00.000` local time on that day.
+ */
+export const parseLocalDay = (day: string): Date => dayjs(day).toDate();
+
+/**
+ * Formats a `Date` as its local calendar day in `"YYYY-MM-DD"` format, the
+ * value format of Mantine's date pickers. Inverse of {@link parseLocalDay}.
+ *
+ * @param date - Any `Date`; only its local calendar day is used.
+ * @returns The local day, e.g. `"2026-12-14"`.
+ */
+export const formatLocalDay = (date: Date): string => dayjs(date).format("YYYY-MM-DD");
+
+/**
  * The last instant of the given local day — the inclusive upper bound of a
  * date-range filter. See {@link startOfDay}.
  *
@@ -189,7 +212,7 @@ export const endOfDay = (date: Date): Date => {
  * `get_users_time_by_role` in `supabase/migrations/041_users_time_by_role.sql`).
  *
  * ISO weeks start on Monday, matching German convention and the
- * `withWeekNumbers` numbering already shown by `DatePicker`.
+ * week numbering of the Auswertung `WeekPicker`.
  *
  * @param date - Any `Date`; only its local calendar day is used.
  * @returns A new `Date` at `00:00:00.000` local time on that week's Monday.

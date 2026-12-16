@@ -2,13 +2,12 @@
 "use client";
 
 import { ActionIcon, Popover, Switch, Text } from "@mantine/core";
-import { DatePicker as MantineCalendar, type DatePickerProps } from "@mantine/dates";
+import { WeekPicker } from "@mantine/dates";
 import { useDebouncedValue } from "@mantine/hooks";
-import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 
 import { Input, Icon } from "@/components";
-import { getISOWeek, startOfISOWeek } from "@/lib/time/calculations";
+import { formatLocalDay, getISOWeek, parseLocalDay, startOfISOWeek } from "@/lib/time/calculations";
 import { useAuswertungStore } from "@/stores/auswertungStore";
 
 import classes from "@/components/styles/dashboard/analytics/AuswertungToolbar.module.css";
@@ -27,8 +26,8 @@ function formatWeekLabel(weekStart: Date): string {
 
 /**
  * Toolbar for the Auswertung view — search + ISO-week navigation (◀ / ▶
- * stepper, a date picker to jump to the week containing any date, and a
- * "Diese Woche" reset). Structurally a trimmed-down `AbrechnungToolbar.tsx`:
+ * stepper, a week picker to jump to any whole week, and a "Diese Woche"
+ * reset). Structurally a trimmed-down `AbrechnungToolbar.tsx`:
  * there's only one client-side filter (search), and the week nav replaces
  * Abrechnung's collapsible filter row since it's always relevant, not
  * optional.
@@ -45,7 +44,7 @@ export default function AuswertungToolbar() {
 	// only updates ~200ms after typing stops — same pattern as `AbrechnungToolbar`.
 	const [searchInput, setSearchInput] = useState(filters.search);
 	const [debouncedSearch] = useDebouncedValue(searchInput, 200);
-	const [datePickerOpened, setDatePickerOpened] = useState(false);
+	const [weekPickerOpened, setWeekPickerOpened] = useState(false);
 
 	useEffect(() => {
 		setFilter({ search: debouncedSearch });
@@ -53,21 +52,6 @@ export default function AuswertungToolbar() {
 	}, [debouncedSearch]);
 
 	const isCurrentWeek = !!weekStart && weekStart.getTime() === startOfISOWeek(new Date()).getTime();
-
-	const getDayProps: DatePickerProps<"range">["getDayProps"] = (date) => {
-		const d = dayjs(date);
-		const isToday = d.isSame(dayjs(), "day");
-
-		if (isToday) {
-			return {
-				style: {
-					borderColor: "var(--theme--border)",
-				},
-			};
-		}
-
-		return {};
-	};
 
 	return (
 		<div className={classes.container}>
@@ -86,26 +70,26 @@ export default function AuswertungToolbar() {
 					<ActionIcon size="lg" variant="secondary" onClick={() => stepWeek(1)} aria-label="Nächste Woche">
 						<Icon name="chevron_right" />
 					</ActionIcon>
-					<Popover opened={datePickerOpened} onChange={setDatePickerOpened} position="bottom" withArrow shadow="md">
+					<Popover opened={weekPickerOpened} onChange={setWeekPickerOpened} position="bottom" withArrow shadow="md">
 						<Popover.Target>
-							<ActionIcon size="lg" variant="secondary" onClick={() => setDatePickerOpened((opened) => !opened)} aria-label="Datum wählen">
+							<ActionIcon size="lg" variant="secondary" onClick={() => setWeekPickerOpened((opened) => !opened)} aria-label="Woche wählen">
 								<Icon name="date_range" size={21} />
 							</ActionIcon>
 						</Popover.Target>
 						<Popover.Dropdown>
-							<MantineCalendar
-								value={null}
+							<WeekPicker
+								value={weekStart ? formatLocalDay(weekStart) : null}
+								defaultDate={weekStart ? formatLocalDay(weekStart) : undefined}
 								onChange={(value) => {
-									if (value) goToWeekOf(new Date(value));
-									setDatePickerOpened(false);
+									if (value) goToWeekOf(parseLocalDay(value));
+									setWeekPickerOpened(false);
 								}}
+								firstDayOfWeek={1}
 								highlightToday
-								withWeekNumbers
-								getDayProps={getDayProps}
 							/>
 						</Popover.Dropdown>
 					</Popover>
-					<ActionIcon size="lg" onClick={goToCurrentWeek} disabled={isCurrentWeek}>
+					<ActionIcon size="lg" onClick={goToCurrentWeek} disabled={isCurrentWeek} aria-label="Diese Woche">
 						<Icon name="today" size={21} />
 					</ActionIcon>
 				</div>

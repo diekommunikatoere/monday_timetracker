@@ -7,6 +7,7 @@ import { useDebouncedValue } from "@mantine/hooks";
 import { useEffect, useState } from "react";
 
 import { Input, Icon } from "@/components";
+import { formatLocalDay, parseLocalDay } from "@/lib/time/calculations";
 import { useAbrechnungStore } from "@/stores/abrechnungStore";
 
 import { hasActiveAbrechnungFilters, type AbrechnungBoardOption, type AbrechnungOption } from "./abrechnungRows";
@@ -62,12 +63,12 @@ export default function AbrechnungToolbar({ boardOptions, statusOptions, linkedS
 
 	// The date range triggers a server refetch (see the store), so it gets its own,
 	// longer debounce to avoid firing a request per calendar click while picking a range.
-	const [dateRangeInput, setDateRangeInput] = useState<DatesRangeValue>([filters.startDate, filters.endDate]);
+	const [dateRangeInput, setDateRangeInput] = useState<DatesRangeValue<string>>([filters.startDate && formatLocalDay(filters.startDate), filters.endDate && formatLocalDay(filters.endDate)]);
 	const [debouncedDateRange] = useDebouncedValue(dateRangeInput, 400);
 
 	useEffect(() => {
 		const [start, end] = debouncedDateRange;
-		setFilter({ startDate: start ? new Date(start) : null, endDate: end ? new Date(end) : null });
+		setFilter({ startDate: start ? parseLocalDay(start) : null, endDate: end ? parseLocalDay(end) : null });
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [debouncedDateRange]);
 

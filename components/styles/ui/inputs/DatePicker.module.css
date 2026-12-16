@@ -1,4 +1,4 @@
-/* DatePickerInput parts, registered in components/ui/theme/theme.ts. */
+/* DatePickerInput and WeekPicker parts, registered in components/ui/theme/theme.ts. */
 
 /* Mantine draws a border around today's date when `highlightToday` is set. */
 .day[data-today] {

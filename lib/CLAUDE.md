@@ -32,7 +32,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `permissions/keys.ts` | Isomorphic registry of permission keys (`PERMISSIONS`) and their German UI definitions |
 | `permissions/timeEntry.ts` | Ownership + `manage_others` permission flags (`getTimeEntryPermissions`), editable-field whitelists |
 | `permissions/routes.ts` | Route-level access gating (`canAccessRoute`) — admin-only for `/admin`; admin or `analytics.auswertung` for `/dashboards/analytics/auswertung` |
-| `time/calculations.ts` | Local-timezone time math helpers (all values in **seconds**) |
+| `time/calculations.ts` | Local-timezone time math helpers (all values in **seconds**), plus `parseLocalDay`/`formatLocalDay` for Mantine's `YYYY-MM-DD` picker values |
 | `time/formatting.ts` | Display formatters — see `formatTime` trap below |
 | `settings.ts` | Generic `app_settings` key/value store (`getSetting` with 10 s cache + last-good fallback, `setSetting`) |
 | `sentinel/` | Deferred, deduplicated column syncs for monday webhook events — Sentinel (rules) → Pipe (Redis) → Valve (timer/lock) → Outlet (drain). Barrel exports `sentinel`, `valve`, `getSentinelStatus`; see the Sentinel section in the root CLAUDE.md |
@@ -64,6 +64,8 @@ Each item sync logs **one** `item_sync_log` row (all columns in `columns`). `tri
 `timeEntryWrites.remove` only sets `deleted_at` and queues the column sync (the rollup RPCs exclude `deleted_at` rows, so the columns drop the time right away). The row stays for 7 days so undo and a future trash view can bring it back; `/api/cron/cleanup-soft-deletes` then calls `timeEntryWrites.purgeExpired()`, which hard-deletes via `purgeDeletedBefore` with no further sync. There is no Redis involvement (the old `hard_delete:*` queue is gone). Running/paused timers cannot be soft-deleted: `timer_start`'s single-active-timer guard ignores `deleted_at`, so a deleted active timer would block new timers for the whole retention.
 
 ## Known traps
+
+**Parse picker days with `parseLocalDay`, never `new Date("YYYY-MM-DD")`.** Mantine date pickers return `YYYY-MM-DD` strings; `new Date` parses those as UTC midnight, which is the previous day west of UTC. `parseLocalDay` returns local midnight; `formatLocalDay` is its inverse.
 
 **`formatTime` takes milliseconds, not seconds.** Despite the parameter name `seconds`, the implementation divides by 1 000. Passing actual seconds will produce values 1 000× too small. See `lib/time/formatting.ts`. Don't confuse it with `formatTime(seconds, format)` in `lib/columnSync.ts` — same name, but it takes **seconds** (formats monday column values).
 

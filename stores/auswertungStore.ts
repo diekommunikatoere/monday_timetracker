@@ -15,7 +15,7 @@ export interface AuswertungFilters {
 	includeInactive: boolean;
 }
 
-const EMPTY_AUSWERTUNG_FILTERS: AuswertungFilters = { search: "", includeInactive: false };
+export const EMPTY_AUSWERTUNG_FILTERS: AuswertungFilters = { search: "", includeInactive: false };
 
 /**
  * Data for the Auswertung (per-user weekly utilization) view —

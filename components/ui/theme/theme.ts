@@ -5,7 +5,7 @@ import { createTheme } from "@mantine/core";
 /* Mantine component imports */
 import { Button, ActionIcon, SegmentedControl, Pagination, Input, Select, MultiSelect, TreeSelect, Switch, Modal, Card, Menu, Table } from "@mantine/core";
 import { type InputClearButtonProps } from "@mantine/core";
-import { DatePickerInput } from "@mantine/dates";
+import { DatePickerInput, WeekPicker } from "@mantine/dates";
 import { createElement } from "react";
 
 import { Icon } from "../icons/Icon";
@@ -112,6 +112,10 @@ export const theme = createTheme({
 			// The calendar dropdown is a Popover, not a DatePickerInput styles part. Note: a caller
 			// passing its own `popoverProps` replaces this default rather than merging with it.
 			defaultProps: { popoverProps: { classNames: { dropdown: datePickerClasses.dropdown } } },
+		}),
+		// Inline week calendar (Auswertung toolbar popover): same day look as DatePickerInput.
+		WeekPicker: WeekPicker.extend({
+			classNames: { day: datePickerClasses.day },
 		}),
 		Modal: Modal.extend({
 			classNames: { root: modalClasses.root, header: modalClasses.header, title: modalClasses.title, body: modalClasses.body },
