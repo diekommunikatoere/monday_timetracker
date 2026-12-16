@@ -76,7 +76,7 @@ export const NoDuration: Story = {
 	},
 	play: async ({ canvas }) => {
 		await expect(canvas.getByText("Bitte gib eine Dauer an")).toBeVisible();
-		await expect(canvas.getByLabelText(/^Dauer/)).toHaveAttribute("aria-invalid", "true");
+		await expect(canvas.getByLabelText(/^Dauer/, { selector: "input" })).toHaveAttribute("aria-invalid", "true");
 		await expect(canvas.getByLabelText("Endzeit")).not.toHaveAttribute("aria-invalid", "true");
 	},
 };

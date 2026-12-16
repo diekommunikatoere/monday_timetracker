@@ -126,7 +126,8 @@ export const InteractiveTrigger: Story = {
 	play: async ({ canvas, userEvent }) => {
 		await userEvent.click(canvas.getByRole("button", { name: "Zeiteintrag bearbeiten" }));
 		const dialog = await screen.findByRole("dialog", { name: "Zeiteintrag bearbeiten" });
-		await expect(dialog).toBeVisible();
+		// The open transition starts at opacity 0; wait for it to finish.
+		await waitFor(() => expect(dialog).toBeVisible());
 
 		await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
 		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

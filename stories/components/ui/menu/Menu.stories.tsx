@@ -1,6 +1,6 @@
 import { ActionIcon, Menu } from "@mantine/core";
 import { useState } from "react";
-import { expect, fn } from "storybook/test";
+import { expect, fn, waitFor } from "storybook/test";
 
 import { Icon } from "@/components/ui/icons/Icon";
 
@@ -110,8 +110,18 @@ export const WithSubmenu: Story = {
 	render: (args) => <ThemeSubmenu {...args} />,
 	play: async ({ canvas, userEvent }) => {
 		await userEvent.click(canvas.getByRole("button", { name: "Menü" }));
-		await userEvent.click(await canvas.findByRole("menuitem", { name: "Darstellung" }));
-		await userEvent.click(await canvas.findByRole("menuitemradio", { name: "Dunkel" }));
+		// Drive the submenu by keyboard: the synthetic pointer events of `userEvent` carry no
+		// coordinates, so moving from "Darstellung" into the submenu leaves its hover safe area
+		// and closes it before the click lands.
+		const submenuItem = await canvas.findByRole("menuitem", { name: "Darstellung" });
+		submenuItem.focus();
+		await userEvent.keyboard("{ArrowRight}");
+		const hell = await canvas.findByRole("menuitemradio", { name: "Hell" });
+		await waitFor(() => expect(hell).toHaveFocus());
+		await userEvent.keyboard("{ArrowDown}");
+		await waitFor(() => expect(canvas.getByRole("menuitemradio", { name: "Dunkel" })).toHaveFocus());
+		await userEvent.keyboard("{Enter}");
 		await expect(canvas.getByRole("menuitemradio", { name: "Dunkel" })).toHaveAttribute("aria-checked", "true");
+		await expect(canvas.getByRole("menuitemradio", { name: "Hell" })).toHaveAttribute("aria-checked", "false");
 	},
 };
