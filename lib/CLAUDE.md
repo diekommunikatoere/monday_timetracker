@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | Sub-module | Responsibility |
 |---|---|
 | `api-client/` | Client-only browser HTTP client (`api`), wired to the monday session token from `useMondayStore`; pure tested request factory and `ApiError` live in `client.ts` |
-| `database.ts` | Time-entry reads (`getAllUserTimeEntries`, `getItemTimeEntries`, `getTimeEntryById`), cleanup/hard-delete helpers, board/item dimension upserts |
+| `database.ts` | Time-entry reads (`getAllUserTimeEntries`, `getItemTimeEntries`), `purgeTrashedMondayItems`, board/item dimension upserts |
 | `time-entries/` | Time-entry write boundary: pure rules factory (`writes.ts` / `createTimeEntryWrites`), ports (`ports.ts`), Supabase repository (`supabase-repository.ts`), column-sync adapter (`column-sync-port.ts`), and wired barrel (`index.ts` exporting `timeEntryWrites` and `actorOf`) |
 | `database/users.ts` | monday-to-Supabase user identity bridge (`findOrCreateUserByMondayId`) |
 | `redis.ts` | `cacheHelper` wrapper (get/set/del/clearPattern/keys) + raw `redis` client for monday API caches and `sync_queue:*` |
