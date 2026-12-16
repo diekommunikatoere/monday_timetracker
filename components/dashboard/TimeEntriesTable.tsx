@@ -21,7 +21,7 @@ export default function TimeEntriesTable() {
 	const { pageEntries, pageCount, filterOptions } = useFilteredTimeEntries();
 	const isHydrated = useHydration();
 	const [selectedIds, setSelectedIds] = useState<string[]>([]);
-	const { edit, assign, remove, removeMany, dialogs } = useTimeEntryActions();
+	const { edit, assign, duplicate, remove, removeMany, dialogs } = useTimeEntryActions();
 	const userId = useUserStore((state) => state.supabaseUser?.id);
 
 	// Rows shown on a page/page-size/filter change are no longer the ones
@@ -57,6 +57,7 @@ export default function TimeEntriesTable() {
 		onEdit: edit,
 		onDelete: remove,
 		onSaveDraft: assign,
+		onDuplicate: duplicate,
 		onSelectRow: handleRowSelect,
 		onSelectAll: handleSelectAll,
 		selectedIds,

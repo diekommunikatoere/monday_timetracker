@@ -51,7 +51,7 @@ export function ItemTimeEntriesView({ timeEntries, itemId, boardId }: ItemTimeEn
 	const { loading, error, totalDuration, durationByRole, durationByUser, setItemContext, fetchItemTimeEntries } = useItemTimeEntriesStore();
 
 	const currentUserId = useUserStore((s) => s.supabaseUser?.id);
-	const { edit, remove, dialogs } = useTimeEntryActions();
+	const { edit, duplicate, remove, dialogs } = useTimeEntryActions();
 
 	const [open, setOpen] = useState<string[] | null>(null);
 	const [includeInactiveUsers, setIncludeInactiveUsers] = useState(false);
@@ -85,6 +85,7 @@ export function ItemTimeEntriesView({ timeEntries, itemId, boardId }: ItemTimeEn
 	const columns = getSidebarColumns({
 		onEdit: edit,
 		onDelete: remove,
+		onDuplicate: duplicate,
 		currentUserId,
 	});
 

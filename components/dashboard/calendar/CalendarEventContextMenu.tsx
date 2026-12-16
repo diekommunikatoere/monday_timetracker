@@ -18,6 +18,7 @@ import { TimeEntry } from "@/types/time-entry";
  * @property onClose  - Closes the menu (outside click, Escape, or after an action).
  * @property onEdit   - "Bearbeiten" handler; shown for `finalized`/`parked` entries the user can edit.
  * @property onSaveDraft - "Zuweisen" handler; shown for `parked` entries the user can edit.
+ * @property onDuplicate - "Duplizieren" handler; shown for `finalized`/`parked` entries.
  * @property onDelete - "Löschen" handler; shown when the user can delete the entry.
  */
 interface CalendarEventContextMenuProps {
@@ -26,6 +27,7 @@ interface CalendarEventContextMenuProps {
 	onClose: () => void;
 	onEdit: (entry: TimeEntry) => void;
 	onSaveDraft: (entry: TimeEntry) => void;
+	onDuplicate: (entry: TimeEntry) => void;
 	onDelete: (entry: TimeEntry) => void;
 }
 
@@ -35,12 +37,13 @@ interface CalendarEventContextMenuProps {
  *
  * Item set and gating mirror {@link TimeEntryRowMenu} exactly: ownership via
  * {@link useTimeEntryPermissions}, "Zuweisen" only for `parked` entries,
- * "Bearbeiten" for `finalized`/`parked`, "Löschen" whenever the user can delete.
+ * "Bearbeiten" and "Duplizieren" for `finalized`/`parked`, "Löschen" whenever the
+ * user can delete.
  *
  * @param props - {@link CalendarEventContextMenuProps}.
  * @returns A controlled Mantine `Menu`, or `null` while closed.
  */
-export function CalendarEventContextMenu({ entry, position, onClose, onEdit, onSaveDraft, onDelete }: CalendarEventContextMenuProps) {
+export function CalendarEventContextMenu({ entry, position, onClose, onEdit, onSaveDraft, onDuplicate, onDelete }: CalendarEventContextMenuProps) {
 	const currentUserId = useUserStore((s) => s.supabaseUser?.id);
 	const { canEdit, canDelete } = useTimeEntryPermissions({
 		entry: entry ?? ({} as TimeEntry),
@@ -85,6 +88,17 @@ export function CalendarEventContextMenu({ entry, position, onClose, onEdit, onS
 							onClose();
 						}}
 					/>
+				) : null}
+				{isEditable && currentUserId ? (
+					<Menu.Item
+						leftSection={<Icon name="content_copy" size={18} />}
+						onClick={() => {
+							onDuplicate(entry);
+							onClose();
+						}}
+					>
+						Duplizieren
+					</Menu.Item>
 				) : null}
 				{canDelete ? (
 					<Menu.Item

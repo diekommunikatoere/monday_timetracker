@@ -14,6 +14,7 @@ import { TimeEntryRowMenu } from "../TimeEntryRowMenu";
  * @property onEdit      - Optional; forwarded to the embedded {@link TimeEntryRowMenu} as the edit action.
  * @property onDelete    - Optional; forwarded to the embedded {@link TimeEntryRowMenu} as the delete action.
  * @property onSaveDraft - Optional; forwarded to the embedded {@link TimeEntryRowMenu} as the save-draft (finalize) action.
+ * @property onDuplicate - Optional; forwarded to the embedded {@link TimeEntryRowMenu} as the duplicate action.
  * @property style       - Optional inline style for the wrapping `Flex`.
  */
 interface TaskCellProps {
@@ -21,6 +22,7 @@ interface TaskCellProps {
 	onEdit?: (entry: TimeEntry) => void;
 	onDelete?: (entry: TimeEntry) => void;
 	onSaveDraft?: (entry: TimeEntry) => void;
+	onDuplicate?: (entry: TimeEntry) => void;
 	style?: React.CSSProperties;
 }
 
@@ -36,7 +38,7 @@ interface TaskCellProps {
  * @param props - {@link TaskCellProps}.
  * @returns A `Flex` row with task text and a row-actions menu.
  */
-export function TaskCell({ entry, onEdit, onDelete, onSaveDraft, style }: TaskCellProps) {
+export function TaskCell({ entry, onEdit, onDelete, onSaveDraft, onDuplicate, style }: TaskCellProps) {
 	return (
 		<Flex align="center" justify="space-between" gap="xs" style={style}>
 			<Flex justify={"start"} align={"center"} columnGap="xs" rowGap="2px" wrap="wrap">
@@ -53,7 +55,7 @@ export function TaskCell({ entry, onEdit, onDelete, onSaveDraft, style }: TaskCe
 					{entry.parent_item_name || ""}
 				</Text>
 			</Flex>
-			<TimeEntryRowMenu entry={entry} onEdit={onEdit} onDelete={onDelete} onSaveDraft={onSaveDraft} />
+			<TimeEntryRowMenu entry={entry} onEdit={onEdit} onDelete={onDelete} onSaveDraft={onSaveDraft} onDuplicate={onDuplicate} />
 		</Flex>
 	);
 }

@@ -22,6 +22,7 @@ import { EditLockMenuItem } from "./EditLockMenuItem";
  * @property onEdit      - Optional edit handler; shown for finalized or parked entries when the user has `canEdit`. Live timers are not editable here.
  * @property onDelete    - Optional delete handler; only shown when the user has `canDelete`.
  * @property onSaveDraft - Optional finalize handler; only shown (as "Speichern") for parked entries when the user has `canEdit`.
+ * @property onDuplicate - Optional duplicate handler; shown (as "Duplizieren") for finalized and parked entries of any owner, since the copy belongs to the current user.
  * @property style       - Optional inline style applied to the trigger `ActionIcon`.
  */
 export interface TimeEntryRowMenuProps<T> {
@@ -29,6 +30,7 @@ export interface TimeEntryRowMenuProps<T> {
 	onEdit?: (entry: T) => void;
 	onDelete?: (entry: T) => void;
 	onSaveDraft?: (entry: T) => void;
+	onDuplicate?: (entry: T) => void;
 	style?: React.CSSProperties;
 }
 
@@ -43,13 +45,15 @@ export interface TimeEntryRowMenuProps<T> {
  * item is shown for `finalized` and `parked` entries only — **not** `paused`
  * (or `running`), since those are still live/segment-governed and a plain
  * field edit isn't safe for them (see {@link TimeEntryRowMenuProps.onEdit}).
+ * "Duplizieren" follows the same state rule but needs no permission on the
+ * entry, so the menu also renders for other users' rows when `onDuplicate` is set.
  * Styled by the theme's `Menu` entry; "Löschen" uses `mod="destructive"`.
  *
  * @typeParam T - Row shape with at least `{ id, user_id, timer_state?, style? }`.
  * @param props - {@link TimeEntryRowMenuProps}.
- * @returns A Mantine `Menu` with the applicable items, or `null` if the user can neither edit nor delete.
+ * @returns A Mantine `Menu` with the applicable items, or `null` if no item applies.
  */
-export function TimeEntryRowMenu<T extends { id: string; user_id: string; timer_state?: string; style?: React.CSSProperties }>({ entry, onEdit, onDelete, onSaveDraft, style }: TimeEntryRowMenuProps<T>) {
+export function TimeEntryRowMenu<T extends { id: string; user_id: string; timer_state?: string; style?: React.CSSProperties }>({ entry, onEdit, onDelete, onSaveDraft, onDuplicate, style }: TimeEntryRowMenuProps<T>) {
 	const currentUserId = useUserStore((s) => s.supabaseUser?.id);
 	const { canEdit, canDelete } = useTimeEntryPermissions({
 		entry: entry as unknown as TimeEntry,
@@ -62,10 +66,11 @@ export function TimeEntryRowMenu<T extends { id: string; user_id: string; timer_
 	// duration/end_time are NULL until park/finalize recomputes them — so a direct edit
 	// would seed garbage and be silently discarded on the next timer transition.
 	const isEditable = entry.timer_state === undefined || isFinalized(entry) || draft;
+	const canDuplicate = Boolean(onDuplicate && currentUserId) && isEditable;
 
 	const [opened, setOpened] = useState(false);
 
-	if (!canEdit && !canDelete) {
+	if (!canEdit && !canDelete && !canDuplicate) {
 		return null;
 	}
 
@@ -102,6 +107,17 @@ export function TimeEntryRowMenu<T extends { id: string; user_id: string; timer_
 							onEdit(entry);
 						}}
 					/>
+				) : null}
+				{canDuplicate ? (
+					<Menu.Item
+						leftSection={<Icon name="content_copy" size={18} />}
+						onClick={() => {
+							setOpened(false);
+							onDuplicate(entry);
+						}}
+					>
+						Duplizieren
+					</Menu.Item>
 				) : null}
 				{onDelete && canDelete ? (
 					<Menu.Item

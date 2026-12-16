@@ -24,6 +24,14 @@ const config: StorybookConfig = {
 
 		return {
 			...viteConfig,
+			// `lib/supabase/client.ts` calls `createClient` at import time, which throws without a URL.
+			// Placeholders let components that import it (e.g. via the edit-presence store) render;
+			// creating the client sends no request, and stories never open a realtime channel.
+			define: {
+				...viteConfig.define,
+				"process.env.NEXT_PUBLIC_SUPABASE_URL": JSON.stringify(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321"),
+				"process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY": JSON.stringify(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ?? "storybook-placeholder-key"),
+			},
 			resolve: {
 				...viteConfig.resolve,
 				alias: [

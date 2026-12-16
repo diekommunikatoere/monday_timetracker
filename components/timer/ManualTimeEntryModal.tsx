@@ -9,6 +9,7 @@ import { useRoles } from "@/components/shared/hooks/useRoles";
 import { useTimeEntryCommands } from "@/components/shared/hooks/useTimeEntryCommands";
 import { useTimeEntryForm } from "@/components/shared/hooks/useTimeEntryForm";
 import TaskItemSelector, { TaskSelection } from "@/components/shared/TaskItemSelector";
+import { type ManualEntryPrefill } from "@/components/shared/time-entries/duplicateEntry";
 import { hasAssignment, validateTimeWindow } from "@/components/shared/time-entries/timeEntryCommands";
 import { TimeEntryFormFields } from "@/components/shared/time-entries/TimeEntryFormFields";
 import { calculateDurationBetweenTimes, getCurrentTimeString, secondsToDuration } from "@/lib/utils";
@@ -21,15 +22,16 @@ import { useUserStore } from "@/stores/userStore";
  *                     `false` triggers the close transition.
  * @property onClose - Called when the user dismisses the modal (cancel button,
  *                     backdrop, or after a successful save).
- * @property initialRange - Optional pre-fill from a calendar slot click/drag-select
- *                     (see `TimeEntriesCalendar`). When set, the form opens seeded
- *                     with this date/time range instead of the "now, zero duration"
- *                     default; end-locked so subsequent duration edits move the start.
+ * @property prefill - Optional seed instead of the "now, zero duration" default: a
+ *                     calendar slot click/drag-select passes date, start and end (see
+ *                     `TimeEntriesCalendar`); "Duplizieren" also passes duration, comment,
+ *                     task, role and draft switch (see `duplicatePrefill`). The form stays
+ *                     end-locked, so later duration edits move the start.
  */
 interface ManualTimeEntryModalProps {
 	show: boolean;
 	onClose: () => void;
-	initialRange?: { date: Date; startTime: string; endTime: string };
+	prefill?: ManualEntryPrefill;
 }
 
 /**
@@ -46,10 +48,11 @@ interface ManualTimeEntryModalProps {
  *
  * @param props.show    - Whether the modal is open.
  * @param props.onClose - Close handler invoked on dismiss / successful save.
+ * @param props.prefill - Optional seed for the form, assignment and draft switch.
  * @returns A `Modal` containing the manual entry form and save/cancel actions.
  */
 
-export function ManualTimeEntryModal({ show, onClose, initialRange }: ManualTimeEntryModalProps) {
+export function ManualTimeEntryModal({ show, onClose, prefill }: ManualTimeEntryModalProps) {
 	const [selectedTask, setSelectedTask] = useState<TaskSelection | null>(null);
 	const [isSaving, setIsSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -64,23 +67,23 @@ export function ManualTimeEntryModal({ show, onClose, initialRange }: ManualTime
 	const dirty = show && (values.duration !== "00:00" || values.comment !== "" || Boolean(selectedTask?.itemId) || Boolean(selectedRoleId));
 	useEntryEditSession(null, show, dirty);
 
-	// Reset form when modal opens: end-locked, seeded from a calendar slot selection
-	// when provided, otherwise the "now" / zero-duration default.
+	// Reset form when modal opens: end-locked, seeded from `prefill` when provided,
+	// otherwise the "now" / zero-duration default.
 	useEffect(() => {
 		if (show) {
-			if (initialRange) {
-				const durationSeconds = calculateDurationBetweenTimes(initialRange.startTime, initialRange.endTime);
-				handlers.reset({ date: initialRange.date, duration: secondsToDuration(durationSeconds), startTime: initialRange.startTime, endTime: initialRange.endTime, comment: "" }, "end", false);
+			if (prefill) {
+				const duration = prefill.duration ?? secondsToDuration(calculateDurationBetweenTimes(prefill.startTime, prefill.endTime));
+				handlers.reset({ date: prefill.date, duration, startTime: prefill.startTime, endTime: prefill.endTime, comment: prefill.comment ?? "" }, "end", false);
 			} else {
 				const now = getCurrentTimeString();
 				handlers.reset({ date: new Date(), duration: "00:00", startTime: now, endTime: now, comment: "" }, "end", false);
 			}
-			setSelectedTask(null);
-			setAsDraft(false);
-			setSelectedRoleId("");
+			setSelectedTask(prefill?.taskSelection ?? null);
+			setAsDraft(prefill?.asDraft ?? false);
+			setSelectedRoleId(prefill?.roleId ?? "");
 			setError(null);
 		}
-	}, [show, initialRange]); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [show, prefill]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const commands = useTimeEntryCommands();
 
@@ -143,7 +146,7 @@ export function ManualTimeEntryModal({ show, onClose, initialRange }: ManualTime
 					}}
 					taskSelector={{
 						show: true,
-						node: <TaskItemSelector required={!asDraft} onSelectionChange={setSelectedTask} />,
+						node: <TaskItemSelector required={!asDraft} onSelectionChange={setSelectedTask} initialValues={prefill?.taskSelection ?? undefined} />,
 					}}
 					roleSelector={{
 						show: true,

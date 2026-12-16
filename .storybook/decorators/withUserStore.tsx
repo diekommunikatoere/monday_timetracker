@@ -12,6 +12,8 @@ export interface UserStoreStoryParameters {
 	appTheme?: AppTheme;
 	theme?: MondayTheme;
 	authenticated?: boolean;
+	/** Seeds `supabaseUser` with this profile id, for components that check entry ownership. */
+	supabaseUserId?: string;
 }
 
 export const withUserStore: Decorator = (Story, context) => {
@@ -23,13 +25,13 @@ export const withUserStore: Decorator = (Story, context) => {
 	useEffect(() => {
 		useUserStore.setState({
 			mondayUser: null,
-			supabaseUser: null,
+			supabaseUser: overrides.supabaseUserId ? { id: overrides.supabaseUserId, email: "anna.schmidt@example.com", name: "Anna Schmidt" } : null,
 			permissions: [],
 			authenticated: overrides.authenticated ?? false,
 			theme: resolvedMondayTheme,
 			appTheme: resolvedAppTheme,
 		});
-	}, [overrides.authenticated, resolvedAppTheme, resolvedMondayTheme]);
+	}, [overrides.authenticated, overrides.supabaseUserId, resolvedAppTheme, resolvedMondayTheme]);
 
 	return <Story />;
 };

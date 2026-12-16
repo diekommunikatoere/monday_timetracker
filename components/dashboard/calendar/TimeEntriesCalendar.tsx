@@ -65,7 +65,7 @@ const GERMAN_LABELS: ScheduleLabelsOverride = {
 export function TimeEntriesCalendar() {
 	const { allEntries, loading, error, setTimeEntries } = useTimeEntriesStore();
 	const locksByEntryId = useEditPresenceStore((state) => state.locksByEntryId);
-	const { edit, assign, remove, dialogs } = useTimeEntryActions();
+	const { edit, assign, duplicate, remove, dialogs } = useTimeEntryActions();
 	const commands = useTimeEntryCommands();
 
 	const [date, setDate] = useState<Date>(new Date());
@@ -291,10 +291,10 @@ export function TimeEntriesCalendar() {
 				/>
 			</div>
 
-			<CalendarEventContextMenu entry={contextMenu?.entry ?? null} position={contextMenu ? { x: contextMenu.x, y: contextMenu.y } : null} onClose={() => setContextMenu(null)} onEdit={edit} onSaveDraft={assign} onDelete={remove} />
+			<CalendarEventContextMenu entry={contextMenu?.entry ?? null} position={contextMenu ? { x: contextMenu.x, y: contextMenu.y } : null} onClose={() => setContextMenu(null)} onEdit={edit} onSaveDraft={assign} onDuplicate={duplicate} onDelete={remove} />
 
 			{dialogs}
-			<ManualTimeEntryModal show={showManualEntryModal} onClose={() => setShowManualEntryModal(false)} initialRange={manualEntryInitialRange ?? undefined} />
+			<ManualTimeEntryModal show={showManualEntryModal} onClose={() => setShowManualEntryModal(false)} prefill={manualEntryInitialRange ?? undefined} />
 		</>
 	);
 }

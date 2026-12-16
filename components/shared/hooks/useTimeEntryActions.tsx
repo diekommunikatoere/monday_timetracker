@@ -5,12 +5,14 @@ import { useCallback, useState } from "react";
 import EditDraftEntryModal from "@/components/dashboard/EditDraftEntryModal";
 import EditTimeEntryModal from "@/components/dashboard/EditTimeEntryModal";
 import SaveTimerModal from "@/components/dashboard/SaveTimerModal";
+import { ManualTimeEntryModal } from "@/components/timer/ManualTimeEntryModal";
 import { isDraft } from "@/lib/time-entry-state";
 import { startDayOf } from "@/lib/time/calculations";
 import { ceilToMinute, formatTimeString, secondsToDuration, subtractSecondsFromTimeString } from "@/lib/utils";
 import { useUserStore } from "@/stores/userStore";
 
 import DeleteConfirmationDialog from "../time-entries/DeleteConfirmationDialog";
+import { duplicatePrefill, type ManualEntryPrefill } from "../time-entries/duplicateEntry";
 import { useTimeEntryCommands } from "./useTimeEntryCommands";
 
 import type { TimeEntry } from "@/types/time-entry";
@@ -48,10 +50,12 @@ export function useTimeEntryActions() {
 	const [editing, edit] = useState<TimeEntry | null>(null);
 	const [assigning, setAssigning] = useState<{ id: string; updatedAt: string; initialData: ReturnType<typeof draftInitialData> } | null>(null);
 	const [deleting, setDeleting] = useState<DeleteRequest | null>(null);
+	const [duplicating, setDuplicating] = useState<ManualEntryPrefill | null>(null);
 
 	const assign = useCallback((entry: TimeEntry) => {
 		setAssigning((current) => (current?.id === entry.id && current.updatedAt === entry.updated_at ? current : { id: entry.id, updatedAt: entry.updated_at, initialData: draftInitialData(entry) }));
 	}, []);
+	const duplicate = useCallback((entry: TimeEntry) => setDuplicating(duplicatePrefill(entry, new Date())), []);
 	const remove = useCallback((entry: TimeEntry) => setDeleting({ entry }), []);
 	const removeMany = useCallback((ids: string[], onDone?: () => void) => {
 		if (ids.length > 0) setDeleting({ ids, onDone });
@@ -73,9 +77,10 @@ export function useTimeEntryActions() {
 		<>
 			{editing && (isDraft(editing) ? <EditDraftEntryModal show onClose={closeEdit} entry={editing} /> : <EditTimeEntryModal show onClose={closeEdit} entry={editing} />)}
 			{assigning && <SaveTimerModal show onClose={() => setAssigning(null)} initialData={assigning.initialData} />}
+			{duplicating && <ManualTimeEntryModal show onClose={() => setDuplicating(null)} prefill={duplicating} />}
 			{deleting && <DeleteConfirmationDialog show onConfirm={confirmDelete} onCancel={() => setDeleting(null)} count={"ids" in deleting ? deleting.ids.length : 1} ownerName={owner} />}
 		</>
 	);
 
-	return { edit, assign, remove, removeMany, dialogs };
+	return { edit, assign, duplicate, remove, removeMany, dialogs };
 }

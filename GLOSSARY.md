@@ -17,6 +17,7 @@ Domain terms for the time-entry lifecycle, permissions, sync, and core modules i
 - **Column sync**: Write-back of aggregated time, per-role breakdown, and remaining budget to configured monday board columns (`lib/columnSync.ts`). Runs **immediate** (inline/fire-and-forget on user time-entry mutations) or **queued** (deferred via Redis `sync_queue:*` or Sentinel Pipes for webhook-driven bursts).
 - **Soft delete**: Reversible deletion that sets `deleted_at` and `deleted_by` on `time_entry` and returns an **undo token**. The row is kept for **7 days** (retention), then hard-deleted. Running or paused timers cannot be soft-deleted (409), and a soft-deleted entry cannot be edited, finalized, or deleted again (404).
 - **Undo token**: A short-lived base64 payload (`{ entryId, userId, exp }`) returned by soft delete that lets the actor restore the entry. The client shows the undo notification for **10 s**; the server accepts the token for **10 min** (undo window).
+- **Duplicate**: "Duplizieren" in the row menu or calendar context menu opens the manual-entry modal prefilled from a finalized or draft entry (`duplicatePrefill`): same start and end times, duration, assignment, comment, and draft switch, dated today. Saving creates a new entry owned by the current user, whoever owned the original, so any visible entry can be duplicated.
 - **Hard delete**: Permanent `DELETE` of a `time_entry` row (run by the cleanup cron once the 7-day retention has passed, or immediately when discarding a timer via `timer_reset`).
 
 ## Core modules
