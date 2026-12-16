@@ -9,8 +9,8 @@ import { PERMISSIONS } from "@/lib/permissions";
  * GET /api/analytics/auswertung?from=<ISO>&to=<ISO>
  *
  * Returns every user's tracked time for the given week, split into billable /
- * non-billable / role-less buckets plus a per-role breakdown. Read-only report;
- * see `lib/auswertung.ts` for the rollup logic.
+ * non-billable / draft buckets plus a per-role breakdown. Read-only report;
+ * see `lib/auswertung/loader.ts` for the rollup logic.
  *
  * `from`/`to` are **required** ISO instants (unlike Abrechnung's optional range) —
  * they must be absolute instants computed client-side (there is no server-side

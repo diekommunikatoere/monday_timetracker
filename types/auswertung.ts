@@ -1,24 +1,27 @@
 // types/auswertung.ts — Auswertung (per-user weekly utilization) domain types.
 //
 // Flattened, display-ready shapes shared between the server orchestrator
-// (`lib/auswertung.ts`, which computes them) and the client (`stores/auswertungStore.ts`,
+// (`lib/auswertung/loader.ts`, which computes them) and the client (`stores/auswertungStore.ts`,
 // `app/dashboards/analytics/auswertung/page.tsx`, which render them) — mirrors the
 // `types/abrechnung.ts` pattern of keeping app-facing shapes out of `lib/` so client
 // code never has to import a server-only module (`lib/supabase/server.ts`) just for types.
 
 /**
- * How one role-breakdown row is classified for the two summary columns.
+ * How one role-breakdown row is classified for the summary columns.
  *
- * - `billable`    — the role's global `role.hourly_rate` is greater than 0.
- * - `nonBillable` — the role exists but its rate is `0` (or `null`).
- * - `unassigned`  — the time entry has no `role_id` at all ("Ohne Rolle").
+ * - `draft`       — the time comes from `parked` entries ("Entwürfe"), whatever
+ *                   their role. Drafts may have no role yet; those are named
+ *                   "Ohne Rolle" inside the drafts group.
+ * - `billable`    — finalized time whose role's global `role.hourly_rate` is greater than 0.
+ * - `nonBillable` — finalized time whose role rate is `0` (or `null`), and legacy
+ *                   finalized time without any role.
  *
  * Classified from the **global** rate, not the per-board effective rate
  * (`board_role_override`) — see `supabase/migrations/041_users_time_by_role.sql`'s
  * header for why this view treats billability as a property of the role, not
  * of which board an hour happened to land on.
  */
-export type AuswertungRateClass = "billable" | "nonBillable" | "unassigned";
+export type AuswertungRateClass = "billable" | "nonBillable" | "draft";
 
 /** Per-role time breakdown for one user's week, enriched with the role's display color. */
 export interface AuswertungRoleBreakdown {
@@ -33,11 +36,10 @@ export interface AuswertungRoleBreakdown {
 
 /**
  * One user (row) in the Auswertung view, with their tracked time for the
- * selected week split into billable / non-billable / role-less buckets.
+ * selected week split into billable / non-billable / draft buckets.
  *
- * `billableSeconds + nonBillableSeconds + unassignedSeconds === totalSeconds`
- * always holds — unlike Abrechnung's `byRole`, role-less time is not silently
- * dropped here (see `lib/auswertung.ts`).
+ * `billableSeconds + nonBillableSeconds + draftSeconds === totalSeconds`
+ * always holds — "Gesamt" includes drafts (see `lib/auswertung/loader.ts`).
  */
 export interface AuswertungUserRow {
 	userId: string;
@@ -46,7 +48,7 @@ export interface AuswertungUserRow {
 	isActive: boolean;
 	billableSeconds: number;
 	nonBillableSeconds: number;
-	unassignedSeconds: number;
+	draftSeconds: number;
 	totalSeconds: number;
 	/** Sorted descending by `totalSeconds`. */
 	byRole: AuswertungRoleBreakdown[];

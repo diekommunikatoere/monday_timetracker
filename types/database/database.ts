@@ -1000,6 +1000,7 @@ export type Database = {
         Returns: {
           entry_count: number
           hourly_rate: number
+          is_draft: boolean
           role_color_hex: string
           role_id: string
           role_name: string

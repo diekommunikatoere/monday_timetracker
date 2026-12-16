@@ -23,7 +23,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `monday/webhooks.ts` | Webhook registration and reconciliation per board |
 | `columnSync.ts` | **Orchestrator** — computes totals (via Postgres RPCs), writes them to monday in one `change_multiple_column_values` call per item, and logs one `item_sync_log` row per item sync. This is the entry point for callers. |
 | `abrechnung.ts` | **Read-only** Abrechnung (budget rollup) orchestrator — loads budget boards, rolls up linked job items' time/cost/remaining-budget via the same RPC family as `columnSync.ts`. Never writes to monday. |
-| `auswertung.ts` | **Read-only** Auswertung (per-user weekly utilization) orchestrator — cross-board per-user billable/non-billable split via `get_users_time_by_role`. Supabase-only, no monday calls at all. |
+| `auswertung/` | **Read-only** Auswertung (per-user weekly utilization) — cross-board per-user billable / non-billable / draft split via `get_users_time_by_role`. Pure rollup factory `createAuswertungLoader` in `loader.ts` (tested with fake ports); `index.ts` wires it to Supabase as `getAuswertungData`. No monday calls at all. |
 | `supabase/server.ts` | `supabaseAdmin` (service-role, RLS-bypassing) — all server DB access |
 | `supabase/client.ts` | `supabase` (anon key) — client-side real-time subscriptions only |
 | `supabase/pagination.ts` | Paginates past Supabase's 1 000-row cap |
