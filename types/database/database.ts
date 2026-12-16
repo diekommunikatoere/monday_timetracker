@@ -44,19 +44,20 @@ export type Database = {
           key: string
           updated_at: string
           updated_by: string | null
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
           updated_by?: string | null
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           key?: string
           updated_at?: string
           updated_by?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -74,17 +75,18 @@ export type Database = {
           created_at: string
           display_enabled: boolean
           id: string
-          settings: Json
+          settings: NonNullable<Json>
           sort_order: number
           sync_enabled: boolean | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           board_id: string
           created_at?: string
           display_enabled?: boolean
           id?: string
-          settings?: Json
+          settings?: NonNullable<Json>
           sort_order?: number
           sync_enabled?: boolean | null
           updated_at?: string
@@ -94,7 +96,7 @@ export type Database = {
           created_at?: string
           display_enabled?: boolean
           id?: string
-          settings?: Json
+          settings?: NonNullable<Json>
           sort_order?: number
           sync_enabled?: boolean | null
           updated_at?: string
@@ -119,6 +121,7 @@ export type Database = {
           role_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           board_id: string
           created_at?: string
@@ -169,6 +172,7 @@ export type Database = {
           time_format: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           board_id: string
           column_id: string
@@ -211,7 +215,7 @@ export type Database = {
         Row: {
           actor_id: string | null
           board_id: string
-          columns: Json
+          columns: NonNullable<Json>
           created_at: string
           error_message: string | null
           id: string
@@ -220,10 +224,11 @@ export type Database = {
           time_entry_id: string | null
           trigger_source: string
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           board_id: string
-          columns?: Json
+          columns?: NonNullable<Json>
           created_at?: string
           error_message?: string | null
           id?: string
@@ -235,7 +240,7 @@ export type Database = {
         Update: {
           actor_id?: string | null
           board_id?: string
-          columns?: Json
+          columns?: NonNullable<Json>
           created_at?: string
           error_message?: string | null
           id?: string
@@ -263,6 +268,7 @@ export type Database = {
           updated_at: string
           workspace_id: string | null
         }
+        ComputedFields: never
         Insert: {
           board_kind?: string | null
           id: string
@@ -290,6 +296,7 @@ export type Database = {
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           board_id: string
           id?: string
@@ -326,6 +333,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           board_id: string
           color?: string | null
@@ -365,6 +373,7 @@ export type Database = {
           parent_item_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           board_id: string
           deleted_at?: string | null
@@ -418,6 +427,7 @@ export type Database = {
           is_active: boolean
           url: string
         }
+        ComputedFields: never
         Insert: {
           board_id: string
           created_at?: string
@@ -453,6 +463,7 @@ export type Database = {
           team_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -497,6 +508,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           color_hex?: string | null
           created_at?: string
@@ -533,6 +545,7 @@ export type Database = {
           triggered_by: string | null
           value_synced: string
         }
+        ComputedFields: never
         Insert: {
           board_id: string
           column_id: string
@@ -596,6 +609,7 @@ export type Database = {
           updated_by: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           board_id?: string | null
           comment?: string | null
@@ -698,16 +712,17 @@ export type Database = {
           action: string
           actor_id: string | null
           changed_at: string
-          changes: Json
+          changes: NonNullable<Json>
           entry_id: string
           id: number
           owner_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
           changed_at?: string
-          changes: Json
+          changes: NonNullable<Json>
           entry_id: string
           id?: never
           owner_id?: string | null
@@ -716,7 +731,7 @@ export type Database = {
           action?: string
           actor_id?: string | null
           changed_at?: string
-          changes?: Json
+          changes?: NonNullable<Json>
           entry_id?: string
           id?: never
           owner_id?: string | null
@@ -739,6 +754,7 @@ export type Database = {
           id: string
           start_time: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_time?: string | null
@@ -778,6 +794,7 @@ export type Database = {
           theme: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -821,6 +838,7 @@ export type Database = {
           parent_item_name: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "monday_item_parent_item_id_fkey"
@@ -840,7 +858,10 @@ export type Database = {
       }
     }
     Functions: {
-      add_default_roles: { Args: never; Returns: undefined }
+      add_default_roles: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       calculate_remaining_budget: {
         Args: {
           p_board_id: string
@@ -1215,7 +1236,7 @@ export type Database = {
           created_at: string
           display_enabled: boolean
           id: string
-          settings: Json
+          settings: NonNullable<Json>
           sort_order: number
           sync_enabled: boolean | null
           updated_at: string
