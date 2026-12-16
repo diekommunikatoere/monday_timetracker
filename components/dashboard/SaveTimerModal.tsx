@@ -7,7 +7,8 @@ import { useState, useEffect, useMemo } from "react";
 import { Icon } from "@/components";
 import { useTimeEntryCommands } from "@/components/shared/hooks/useTimeEntryCommands";
 import TaskItemSelector, { TaskSelection } from "@/components/shared/TaskItemSelector";
-import { hasAssignment, validateTimeWindow } from "@/components/shared/time-entries/timeEntryCommands";
+import { useSaveShortcut } from "@/components/shared/time-entries/SaveShortcut";
+import { hasAssignment, saveBlockedReason, validateTimeWindow } from "@/components/shared/time-entries/timeEntryCommands";
 import { startDayOf } from "@/lib/time/calculations";
 import { ceilToMinute, durationToSeconds, secondsToDuration, getCurrentTimeString, subtractSecondsFromTimeString } from "@/lib/utils";
 import { useTimerStore } from "@/stores/timerStore";
@@ -196,89 +197,99 @@ export default function SaveTimerModal({ show, onClose, initialData }: SaveTimer
 		}
 	};
 
+	const { shortcutProps, confirmDialog, confirming } = useSaveShortcut({
+		onSave: handleSave,
+		blockedReason: saveBlockedReason({ form: values, task: selectedTask, roleId: selectedRoleId }, asDraft),
+		onBlocked: setError,
+		disabled: isReadOnly || isSaving,
+	});
+
 	return (
-		<Modal opened={show} onClose={onClose} size={"lg"} title="Zeiteintrag speichern">
-			<Flex direction="column" gap="md">
-				{takenOverBy && (
-					<Alert color="red" icon={<Icon name="lock" size={18} />}>
-						{takenOverBy} hat die Bearbeitung übernommen. Deine nicht gespeicherten Änderungen wurden nicht gespeichert.
-					</Alert>
-				)}
-				{!takenOverBy && connectionLost && (
-					<Alert color="yellow" icon={<Icon name="wifi_off" size={18} />}>
-						Verbindung unterbrochen. Andere sehen gerade nicht, dass du diesen Eintrag bearbeitest.
-					</Alert>
-				)}
-				{error && <Text c="dki-error">{error}</Text>}
+		<>
+			<Modal opened={show} onClose={onClose} closeOnEscape={!confirming} size={"lg"} title="Zeiteintrag speichern" {...shortcutProps}>
+				<Flex direction="column" gap="md">
+					{takenOverBy && (
+						<Alert color="red" icon={<Icon name="lock" size={18} />}>
+							{takenOverBy} hat die Bearbeitung übernommen. Deine nicht gespeicherten Änderungen wurden nicht gespeichert.
+						</Alert>
+					)}
+					{!takenOverBy && connectionLost && (
+						<Alert color="yellow" icon={<Icon name="wifi_off" size={18} />}>
+							Verbindung unterbrochen. Andere sehen gerade nicht, dass du diesen Eintrag bearbeitest.
+						</Alert>
+					)}
+					{error && <Text c="dki-error">{error}</Text>}
 
-				<TimeEntryFormFields
-					timeError={timeError}
-					readOnly={isReadOnly}
-					date={values.date}
-					onDateChange={handlers.setDate}
-					duration={values.duration}
-					onDurationChange={handlers.handleDurationChange}
-					startTime={values.startTime}
-					onStartTimeChange={handlers.handleStartTimeChange}
-					endTime={values.endTime}
-					onEndTimeChange={handlers.handleEndTimeChange}
-					comment={comment}
-					onCommentChange={setComment}
-					startLocked={anchor === "start"}
-					endLocked={anchor === "end"}
-					durationLocked={durationLocked}
-					onStartLockToggle={handlers.toggleStartLock}
-					onEndLockToggle={handlers.toggleEndLock}
-					onDurationLockToggle={handlers.toggleDurationLock}
-					onStartTimeNowClick={handlers.handleStartTimeNow}
-					onEndTimeNowClick={handlers.handleEndTimeNow}
-					quickAdjustments={{
-						add: [
-							{ label: "+15m", minutes: 15 },
-							{ label: "+30m", minutes: 30 },
-							{ label: "+1h", minutes: 60 },
-							{ label: "+2h", minutes: 120 },
-						],
-						subtract: [
-							{ label: "-15m", minutes: -15 },
-							{ label: "-1h", minutes: -60 },
-						],
-						onAdjust: handlers.adjustDuration,
-					}}
-					taskSelector={{
-						show: true,
-						node: <TaskItemSelector disabled={isReadOnly} required={!asDraft} onSelectionChange={setTaskChange} initialValues={selectedTask} />,
-					}}
-					roleSelector={{
-						show: true,
-						roles,
-						selectedRoleId,
-						onRoleChange: setSelectedRoleId,
-						loading: loadingRoles,
-						required: !asDraft,
-					}}
-				/>
+					<TimeEntryFormFields
+						timeError={timeError}
+						readOnly={isReadOnly}
+						date={values.date}
+						onDateChange={handlers.setDate}
+						duration={values.duration}
+						onDurationChange={handlers.handleDurationChange}
+						startTime={values.startTime}
+						onStartTimeChange={handlers.handleStartTimeChange}
+						endTime={values.endTime}
+						onEndTimeChange={handlers.handleEndTimeChange}
+						comment={comment}
+						onCommentChange={setComment}
+						startLocked={anchor === "start"}
+						endLocked={anchor === "end"}
+						durationLocked={durationLocked}
+						onStartLockToggle={handlers.toggleStartLock}
+						onEndLockToggle={handlers.toggleEndLock}
+						onDurationLockToggle={handlers.toggleDurationLock}
+						onStartTimeNowClick={handlers.handleStartTimeNow}
+						onEndTimeNowClick={handlers.handleEndTimeNow}
+						quickAdjustments={{
+							add: [
+								{ label: "+15m", minutes: 15 },
+								{ label: "+30m", minutes: 30 },
+								{ label: "+1h", minutes: 60 },
+								{ label: "+2h", minutes: 120 },
+							],
+							subtract: [
+								{ label: "-15m", minutes: -15 },
+								{ label: "-1h", minutes: -60 },
+							],
+							onAdjust: handlers.adjustDuration,
+						}}
+						taskSelector={{
+							show: true,
+							node: <TaskItemSelector disabled={isReadOnly} required={!asDraft} onSelectionChange={setTaskChange} initialValues={selectedTask} />,
+						}}
+						roleSelector={{
+							show: true,
+							roles,
+							selectedRoleId,
+							onRoleChange: setSelectedRoleId,
+							loading: loadingRoles,
+							required: !asDraft,
+						}}
+					/>
 
-				{isReadOnly ? (
-					<Group justify="flex-end" mt="md">
-						<Button variant="outline" onClick={onClose}>
-							Schließen
-						</Button>
-					</Group>
-				) : (
-					<Flex justify="space-between" align="center" gap="sm" wrap="wrap" mt="md">
-						<Switch label="Als Entwurf speichern" checked={asDraft} onChange={(event) => setAsDraft(event.currentTarget.checked)} />
-						<Group justify="flex-end">
+					{isReadOnly ? (
+						<Group justify="flex-end" mt="md">
 							<Button variant="outline" onClick={onClose}>
-								Abbrechen
-							</Button>
-							<Button onClick={handleSave} disabled={(!asDraft && !hasAssignment(selectedTask, selectedRoleId)) || Boolean(timeError) || isSaving} loading={isSaving}>
-								{isSaving ? "Speichern..." : "Speichern"}
+								Schließen
 							</Button>
 						</Group>
-					</Flex>
-				)}
-			</Flex>
-		</Modal>
+					) : (
+						<Flex justify="space-between" align="center" gap="sm" wrap="wrap" mt="md">
+							<Switch label="Als Entwurf speichern" checked={asDraft} onChange={(event) => setAsDraft(event.currentTarget.checked)} />
+							<Group justify="flex-end">
+								<Button variant="outline" onClick={onClose}>
+									Abbrechen
+								</Button>
+								<Button onClick={handleSave} disabled={(!asDraft && !hasAssignment(selectedTask, selectedRoleId)) || Boolean(timeError) || isSaving} loading={isSaving}>
+									{isSaving ? "Speichern..." : "Speichern"}
+								</Button>
+							</Group>
+						</Flex>
+					)}
+				</Flex>
+			</Modal>
+			{confirmDialog}
+		</>
 	);
 }

@@ -10,7 +10,8 @@ import { useTimeEntryCommands } from "@/components/shared/hooks/useTimeEntryComm
 import { useTimeEntryForm } from "@/components/shared/hooks/useTimeEntryForm";
 import TaskItemSelector, { TaskSelection } from "@/components/shared/TaskItemSelector";
 import { type ManualEntryPrefill } from "@/components/shared/time-entries/duplicateEntry";
-import { hasAssignment, validateTimeWindow } from "@/components/shared/time-entries/timeEntryCommands";
+import { useSaveShortcut } from "@/components/shared/time-entries/SaveShortcut";
+import { hasAssignment, saveBlockedReason, validateTimeWindow } from "@/components/shared/time-entries/timeEntryCommands";
 import { TimeEntryFormFields } from "@/components/shared/time-entries/TimeEntryFormFields";
 import { calculateDurationBetweenTimes, getCurrentTimeString, secondsToDuration } from "@/lib/utils";
 import { useUserStore } from "@/stores/userStore";
@@ -106,71 +107,81 @@ export function ManualTimeEntryModal({ show, onClose, prefill }: ManualTimeEntry
 		}
 	};
 
+	const { shortcutProps, confirmDialog, confirming } = useSaveShortcut({
+		onSave: handleSave,
+		blockedReason: saveBlockedReason({ form: values, task: selectedTask, roleId: selectedRoleId }, asDraft),
+		onBlocked: setError,
+		disabled: isSaving,
+	});
+
 	return (
-		<Modal opened={show} onClose={onClose} size={"lg"} title="Zeit eintragen">
-			<Flex direction="column" gap="md">
-				{error && <Text c="red">{error}</Text>}
+		<>
+			<Modal opened={show} onClose={onClose} closeOnEscape={!confirming} size={"lg"} title="Zeit eintragen" {...shortcutProps}>
+				<Flex direction="column" gap="md">
+					{error && <Text c="red">{error}</Text>}
 
-				<TimeEntryFormFields
-					timeError={timeError}
-					date={values.date}
-					onDateChange={handlers.setDate}
-					duration={values.duration}
-					onDurationChange={handlers.handleDurationChange}
-					startTime={values.startTime}
-					onStartTimeChange={handlers.handleStartTimeChange}
-					endTime={values.endTime}
-					onEndTimeChange={handlers.handleEndTimeChange}
-					comment={values.comment}
-					onCommentChange={handlers.setComment}
-					startLocked={anchor === "start"}
-					endLocked={anchor === "end"}
-					durationLocked={durationLocked}
-					onStartLockToggle={handlers.toggleStartLock}
-					onEndLockToggle={handlers.toggleEndLock}
-					onDurationLockToggle={handlers.toggleDurationLock}
-					onStartTimeNowClick={handlers.handleStartTimeNow}
-					onEndTimeNowClick={handlers.handleEndTimeNow}
-					quickAdjustments={{
-						add: [
-							{ label: "+15m", minutes: 15 },
-							{ label: "+30m", minutes: 30 },
-							{ label: "+1h", minutes: 60 },
-							{ label: "+2h", minutes: 120 },
-						],
-						subtract: [
-							{ label: "-15m", minutes: -15 },
-							{ label: "-1h", minutes: -60 },
-						],
-						onAdjust: handlers.adjustDuration,
-					}}
-					taskSelector={{
-						show: true,
-						node: <TaskItemSelector required={!asDraft} onSelectionChange={setSelectedTask} initialValues={prefill?.taskSelection ?? undefined} />,
-					}}
-					roleSelector={{
-						show: true,
-						roles,
-						selectedRoleId,
-						onRoleChange: setSelectedRoleId,
-						loading: loadingRoles,
-						required: !asDraft,
-					}}
-				/>
+					<TimeEntryFormFields
+						timeError={timeError}
+						date={values.date}
+						onDateChange={handlers.setDate}
+						duration={values.duration}
+						onDurationChange={handlers.handleDurationChange}
+						startTime={values.startTime}
+						onStartTimeChange={handlers.handleStartTimeChange}
+						endTime={values.endTime}
+						onEndTimeChange={handlers.handleEndTimeChange}
+						comment={values.comment}
+						onCommentChange={handlers.setComment}
+						startLocked={anchor === "start"}
+						endLocked={anchor === "end"}
+						durationLocked={durationLocked}
+						onStartLockToggle={handlers.toggleStartLock}
+						onEndLockToggle={handlers.toggleEndLock}
+						onDurationLockToggle={handlers.toggleDurationLock}
+						onStartTimeNowClick={handlers.handleStartTimeNow}
+						onEndTimeNowClick={handlers.handleEndTimeNow}
+						quickAdjustments={{
+							add: [
+								{ label: "+15m", minutes: 15 },
+								{ label: "+30m", minutes: 30 },
+								{ label: "+1h", minutes: 60 },
+								{ label: "+2h", minutes: 120 },
+							],
+							subtract: [
+								{ label: "-15m", minutes: -15 },
+								{ label: "-1h", minutes: -60 },
+							],
+							onAdjust: handlers.adjustDuration,
+						}}
+						taskSelector={{
+							show: true,
+							node: <TaskItemSelector required={!asDraft} onSelectionChange={setSelectedTask} initialValues={prefill?.taskSelection ?? undefined} />,
+						}}
+						roleSelector={{
+							show: true,
+							roles,
+							selectedRoleId,
+							onRoleChange: setSelectedRoleId,
+							loading: loadingRoles,
+							required: !asDraft,
+						}}
+					/>
 
-				<Flex justify="space-between" align="center" gap="sm" wrap="wrap" mt="md">
-					<Switch label="Als Entwurf speichern" checked={asDraft} onChange={(event) => setAsDraft(event.currentTarget.checked)} />
-					<Group justify="flex-end">
-						<Button variant="outline" onClick={onClose}>
-							Abbrechen
-						</Button>
-						<Button onClick={handleSave} disabled={(!asDraft && !hasAssignment(selectedTask, selectedRoleId)) || Boolean(timeError) || isSaving} loading={isSaving}>
-							Speichern
-						</Button>
-					</Group>
+					<Flex justify="space-between" align="center" gap="sm" wrap="wrap" mt="md">
+						<Switch label="Als Entwurf speichern" checked={asDraft} onChange={(event) => setAsDraft(event.currentTarget.checked)} />
+						<Group justify="flex-end">
+							<Button variant="outline" onClick={onClose}>
+								Abbrechen
+							</Button>
+							<Button onClick={handleSave} disabled={(!asDraft && !hasAssignment(selectedTask, selectedRoleId)) || Boolean(timeError) || isSaving} loading={isSaving}>
+								Speichern
+							</Button>
+						</Group>
+					</Flex>
 				</Flex>
-			</Flex>
-		</Modal>
+			</Modal>
+			{confirmDialog}
+		</>
 	);
 }
 

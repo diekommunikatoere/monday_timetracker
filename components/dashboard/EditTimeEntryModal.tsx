@@ -7,7 +7,8 @@ import { useState, useEffect, useMemo } from "react";
 import { Icon } from "@/components";
 import { useTimeEntryCommands } from "@/components/shared/hooks/useTimeEntryCommands";
 import TaskItemSelector, { TaskSelection } from "@/components/shared/TaskItemSelector";
-import { entryFormValues, hasAssignment, validateTimeWindow } from "@/components/shared/time-entries/timeEntryCommands";
+import { useSaveShortcut } from "@/components/shared/time-entries/SaveShortcut";
+import { entryFormValues, hasAssignment, saveBlockedReason, validateTimeWindow } from "@/components/shared/time-entries/timeEntryCommands";
 import { PERMISSIONS } from "@/lib/permissions/keys";
 import { useUserStore } from "@/stores/userStore";
 import { TimeEntry } from "@/types/time-entry";
@@ -136,131 +137,141 @@ export default function EditTimeEntryModal({ show, onClose, entry }: EditTimeEnt
 		}
 	};
 
+	const { shortcutProps, confirmDialog, confirming } = useSaveShortcut({
+		onSave: handleSave,
+		blockedReason: saveBlockedReason({ form: values, task: selectedTask, roleId: selectedRoleId }, false, entryFormValues(entry)),
+		onBlocked: setError,
+		disabled: isReadOnly || isSaving,
+	});
+
 	return (
-		<Modal opened={show} onClose={onClose} size={"lg"} title="Zeiteintrag bearbeiten">
-			<Flex direction="column" gap="md">
-				{takenOverBy && (
-					<Alert color="red" icon={<Icon name="lock" size={18} />}>
-						{takenOverBy} hat die Bearbeitung übernommen. Deine nicht gespeicherten Änderungen wurden nicht gespeichert.
-					</Alert>
-				)}
-				{!takenOverBy && connectionLost && (
-					<Alert color="yellow" icon={<Icon name="wifi_off" size={18} />}>
-						Verbindung unterbrochen. Andere sehen gerade nicht, dass du diesen Eintrag bearbeitest.
-					</Alert>
-				)}
-				{error && <Text c="red">{error}</Text>}
-
-				<TimeEntryFormFields
-					timeError={timeError}
-					readOnly={isReadOnly}
-					date={values.date}
-					onDateChange={handlers.setDate}
-					duration={values.duration}
-					onDurationChange={handlers.handleDurationChange}
-					startTime={values.startTime}
-					onStartTimeChange={handlers.handleStartTimeChange}
-					endTime={values.endTime}
-					onEndTimeChange={handlers.handleEndTimeChange}
-					comment={values.comment}
-					onCommentChange={handlers.setComment}
-					startLocked={anchor === "start"}
-					endLocked={anchor === "end"}
-					durationLocked={durationLocked}
-					onStartLockToggle={handlers.toggleStartLock}
-					onEndLockToggle={handlers.toggleEndLock}
-					onDurationLockToggle={handlers.toggleDurationLock}
-					onStartTimeNowClick={handlers.handleStartTimeNow}
-					onEndTimeNowClick={handlers.handleEndTimeNow}
-					quickAdjustments={{
-						add: [
-							{ label: "+15m", minutes: 15 },
-							{ label: "+30m", minutes: 30 },
-							{ label: "+1h", minutes: 60 },
-							{ label: "+2h", minutes: 120 },
-						],
-						subtract: [
-							{ label: "-15m", minutes: -15 },
-							{ label: "-1h", minutes: -60 },
-						],
-						onAdjust: handlers.adjustDuration,
-					}}
-					userSelector={{
-						show: canManageOthers,
-						node: (
-							<Flex direction="column" gap={4}>
-								<UserSelect
-									users={users}
-									value={selectedUserId}
-									onChange={setSelectedUserId}
-									loading={loadingUsers}
-									disabled={isReadOnly}
-									fallbackUser={{
-										id: entry.user_id,
-										name: entry.user_name ?? null,
-										photoUrl: entry.user_photo_urls?.thumb_small ?? null,
-									}}
-								/>
-								{ownerChanged ? (
-									<Text size="xs" c="dimmed">
-										Neu zugewiesen: {nameOf(entry.user_id)} → {nameOf(selectedUserId)}
-									</Text>
-								) : (
-									entry.user_id !== userProfile?.id && (
-										<Text size="xs" c="dimmed">
-											Eintrag von {nameOf(entry.user_id)}
-										</Text>
-									)
-								)}
-							</Flex>
-						),
-					}}
-					taskSelector={{
-						show: true,
-						node: (
-							<TaskItemSelector
-								disabled={isReadOnly}
-								onSelectionChange={setSelectedTask}
-								initialValues={
-									selectedTask
-										? {
-												boardId: selectedTask.boardId,
-												boardName: selectedTask.boardName,
-												itemId: selectedTask.itemId,
-												itemName: selectedTask.itemName,
-											}
-										: undefined
-								}
-							/>
-						),
-					}}
-					roleSelector={{
-						show: true,
-						roles,
-						selectedRoleId,
-						onRoleChange: setSelectedRoleId,
-						loading: loadingRoles,
-						required: true,
-					}}
-				/>
-
-				<Group justify="flex-end" mt="md">
-					{isReadOnly ? (
-						<Button variant="outline" onClick={onClose}>
-							Schließen
-						</Button>
-					) : (
-						<>
-							<Button variant="outline" onClick={onClose}>
-								Abbrechen
-							</Button>
-							<Button onClick={handleSave} disabled={!hasAssignment(selectedTask, selectedRoleId) || Boolean(timeError) || isSaving} loading={isSaving}>
-								Aktualisieren
-							</Button>
-						</>
+		<>
+			<Modal opened={show} onClose={onClose} closeOnEscape={!confirming} size={"lg"} title="Zeiteintrag bearbeiten" {...shortcutProps}>
+				<Flex direction="column" gap="md">
+					{takenOverBy && (
+						<Alert color="red" icon={<Icon name="lock" size={18} />}>
+							{takenOverBy} hat die Bearbeitung übernommen. Deine nicht gespeicherten Änderungen wurden nicht gespeichert.
+						</Alert>
 					)}
-				</Group>
-			</Flex>
-		</Modal>
+					{!takenOverBy && connectionLost && (
+						<Alert color="yellow" icon={<Icon name="wifi_off" size={18} />}>
+							Verbindung unterbrochen. Andere sehen gerade nicht, dass du diesen Eintrag bearbeitest.
+						</Alert>
+					)}
+					{error && <Text c="red">{error}</Text>}
+
+					<TimeEntryFormFields
+						timeError={timeError}
+						readOnly={isReadOnly}
+						date={values.date}
+						onDateChange={handlers.setDate}
+						duration={values.duration}
+						onDurationChange={handlers.handleDurationChange}
+						startTime={values.startTime}
+						onStartTimeChange={handlers.handleStartTimeChange}
+						endTime={values.endTime}
+						onEndTimeChange={handlers.handleEndTimeChange}
+						comment={values.comment}
+						onCommentChange={handlers.setComment}
+						startLocked={anchor === "start"}
+						endLocked={anchor === "end"}
+						durationLocked={durationLocked}
+						onStartLockToggle={handlers.toggleStartLock}
+						onEndLockToggle={handlers.toggleEndLock}
+						onDurationLockToggle={handlers.toggleDurationLock}
+						onStartTimeNowClick={handlers.handleStartTimeNow}
+						onEndTimeNowClick={handlers.handleEndTimeNow}
+						quickAdjustments={{
+							add: [
+								{ label: "+15m", minutes: 15 },
+								{ label: "+30m", minutes: 30 },
+								{ label: "+1h", minutes: 60 },
+								{ label: "+2h", minutes: 120 },
+							],
+							subtract: [
+								{ label: "-15m", minutes: -15 },
+								{ label: "-1h", minutes: -60 },
+							],
+							onAdjust: handlers.adjustDuration,
+						}}
+						userSelector={{
+							show: canManageOthers,
+							node: (
+								<Flex direction="column" gap={4}>
+									<UserSelect
+										users={users}
+										value={selectedUserId}
+										onChange={setSelectedUserId}
+										loading={loadingUsers}
+										disabled={isReadOnly}
+										fallbackUser={{
+											id: entry.user_id,
+											name: entry.user_name ?? null,
+											photoUrl: entry.user_photo_urls?.thumb_small ?? null,
+										}}
+									/>
+									{ownerChanged ? (
+										<Text size="xs" c="dimmed">
+											Neu zugewiesen: {nameOf(entry.user_id)} → {nameOf(selectedUserId)}
+										</Text>
+									) : (
+										entry.user_id !== userProfile?.id && (
+											<Text size="xs" c="dimmed">
+												Eintrag von {nameOf(entry.user_id)}
+											</Text>
+										)
+									)}
+								</Flex>
+							),
+						}}
+						taskSelector={{
+							show: true,
+							node: (
+								<TaskItemSelector
+									disabled={isReadOnly}
+									onSelectionChange={setSelectedTask}
+									initialValues={
+										selectedTask
+											? {
+													boardId: selectedTask.boardId,
+													boardName: selectedTask.boardName,
+													itemId: selectedTask.itemId,
+													itemName: selectedTask.itemName,
+												}
+											: undefined
+									}
+								/>
+							),
+						}}
+						roleSelector={{
+							show: true,
+							roles,
+							selectedRoleId,
+							onRoleChange: setSelectedRoleId,
+							loading: loadingRoles,
+							required: true,
+						}}
+					/>
+
+					<Group justify="flex-end" mt="md">
+						{isReadOnly ? (
+							<Button variant="outline" onClick={onClose}>
+								Schließen
+							</Button>
+						) : (
+							<>
+								<Button variant="outline" onClick={onClose}>
+									Abbrechen
+								</Button>
+								<Button onClick={handleSave} disabled={!hasAssignment(selectedTask, selectedRoleId) || Boolean(timeError) || isSaving} loading={isSaving}>
+									Aktualisieren
+								</Button>
+							</>
+						)}
+					</Group>
+				</Flex>
+			</Modal>
+			{confirmDialog}
+		</>
 	);
 }

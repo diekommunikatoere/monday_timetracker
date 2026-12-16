@@ -11,7 +11,8 @@ import { TimeEntry } from "@/types/time-entry";
 import { useEntryEditSession } from "../shared/hooks/useEntryEditSession";
 import { useRoles } from "../shared/hooks/useRoles";
 import { useTimeEntryForm } from "../shared/hooks/useTimeEntryForm";
-import { entryFormValues, validateTimeWindow } from "../shared/time-entries/timeEntryCommands";
+import { useSaveShortcut } from "../shared/time-entries/SaveShortcut";
+import { entryFormValues, saveBlockedReason, validateTimeWindow } from "../shared/time-entries/timeEntryCommands";
 import { TimeEntryFormFields } from "../shared/time-entries/TimeEntryFormFields";
 
 import "@mantine/dates/styles.css";
@@ -105,81 +106,91 @@ export default function EditDraftEntryModal({ show, onClose, entry }: EditDraftE
 		}
 	};
 
+	const { shortcutProps, confirmDialog, confirming } = useSaveShortcut({
+		onSave: handleSave,
+		blockedReason: saveBlockedReason({ form: values, roleId: selectedRoleId }, true, entryFormValues(entry)),
+		onBlocked: setError,
+		disabled: isReadOnly || isSaving,
+	});
+
 	return (
-		<Modal opened={show} onClose={onClose} size={"lg"} title="Entwurf bearbeiten">
-			<Flex direction="column" gap="md">
-				{takenOverBy && (
-					<Alert color="red" icon={<Icon name="lock" size={18} />}>
-						{takenOverBy} hat die Bearbeitung übernommen. Deine nicht gespeicherten Änderungen wurden nicht gespeichert.
-					</Alert>
-				)}
-				{!takenOverBy && connectionLost && (
-					<Alert color="yellow" icon={<Icon name="wifi_off" size={18} />}>
-						Verbindung unterbrochen. Andere sehen gerade nicht, dass du diesen Eintrag bearbeitest.
-					</Alert>
-				)}
-				{error && <Text c="red">{error}</Text>}
-
-				<TimeEntryFormFields
-					timeError={timeError}
-					readOnly={isReadOnly}
-					date={values.date}
-					onDateChange={handlers.setDate}
-					duration={values.duration}
-					onDurationChange={handlers.handleDurationChange}
-					startTime={values.startTime}
-					onStartTimeChange={handlers.handleStartTimeChange}
-					endTime={values.endTime}
-					onEndTimeChange={handlers.handleEndTimeChange}
-					comment={values.comment}
-					onCommentChange={handlers.setComment}
-					startLocked={anchor === "start"}
-					endLocked={anchor === "end"}
-					durationLocked={durationLocked}
-					onStartLockToggle={handlers.toggleStartLock}
-					onEndLockToggle={handlers.toggleEndLock}
-					onDurationLockToggle={handlers.toggleDurationLock}
-					onStartTimeNowClick={handlers.handleStartTimeNow}
-					onEndTimeNowClick={handlers.handleEndTimeNow}
-					quickAdjustments={{
-						add: [
-							{ label: "+15m", minutes: 15 },
-							{ label: "+30m", minutes: 30 },
-							{ label: "+1h", minutes: 60 },
-							{ label: "+2h", minutes: 120 },
-						],
-						subtract: [
-							{ label: "-15m", minutes: -15 },
-							{ label: "-1h", minutes: -60 },
-						],
-						onAdjust: handlers.adjustDuration,
-					}}
-					roleSelector={{
-						show: true,
-						roles,
-						selectedRoleId,
-						onRoleChange: setSelectedRoleId,
-						loading: loadingRoles,
-					}}
-				/>
-
-				<Group justify="flex-end" mt="md">
-					{isReadOnly ? (
-						<Button variant="outline" onClick={onClose}>
-							Schließen
-						</Button>
-					) : (
-						<>
-							<Button variant="outline" onClick={onClose}>
-								Abbrechen
-							</Button>
-							<Button onClick={handleSave} disabled={Boolean(timeError) || isSaving} loading={isSaving}>
-								Aktualisieren
-							</Button>
-						</>
+		<>
+			<Modal opened={show} onClose={onClose} closeOnEscape={!confirming} size={"lg"} title="Entwurf bearbeiten" {...shortcutProps}>
+				<Flex direction="column" gap="md">
+					{takenOverBy && (
+						<Alert color="red" icon={<Icon name="lock" size={18} />}>
+							{takenOverBy} hat die Bearbeitung übernommen. Deine nicht gespeicherten Änderungen wurden nicht gespeichert.
+						</Alert>
 					)}
-				</Group>
-			</Flex>
-		</Modal>
+					{!takenOverBy && connectionLost && (
+						<Alert color="yellow" icon={<Icon name="wifi_off" size={18} />}>
+							Verbindung unterbrochen. Andere sehen gerade nicht, dass du diesen Eintrag bearbeitest.
+						</Alert>
+					)}
+					{error && <Text c="red">{error}</Text>}
+
+					<TimeEntryFormFields
+						timeError={timeError}
+						readOnly={isReadOnly}
+						date={values.date}
+						onDateChange={handlers.setDate}
+						duration={values.duration}
+						onDurationChange={handlers.handleDurationChange}
+						startTime={values.startTime}
+						onStartTimeChange={handlers.handleStartTimeChange}
+						endTime={values.endTime}
+						onEndTimeChange={handlers.handleEndTimeChange}
+						comment={values.comment}
+						onCommentChange={handlers.setComment}
+						startLocked={anchor === "start"}
+						endLocked={anchor === "end"}
+						durationLocked={durationLocked}
+						onStartLockToggle={handlers.toggleStartLock}
+						onEndLockToggle={handlers.toggleEndLock}
+						onDurationLockToggle={handlers.toggleDurationLock}
+						onStartTimeNowClick={handlers.handleStartTimeNow}
+						onEndTimeNowClick={handlers.handleEndTimeNow}
+						quickAdjustments={{
+							add: [
+								{ label: "+15m", minutes: 15 },
+								{ label: "+30m", minutes: 30 },
+								{ label: "+1h", minutes: 60 },
+								{ label: "+2h", minutes: 120 },
+							],
+							subtract: [
+								{ label: "-15m", minutes: -15 },
+								{ label: "-1h", minutes: -60 },
+							],
+							onAdjust: handlers.adjustDuration,
+						}}
+						roleSelector={{
+							show: true,
+							roles,
+							selectedRoleId,
+							onRoleChange: setSelectedRoleId,
+							loading: loadingRoles,
+						}}
+					/>
+
+					<Group justify="flex-end" mt="md">
+						{isReadOnly ? (
+							<Button variant="outline" onClick={onClose}>
+								Schließen
+							</Button>
+						) : (
+							<>
+								<Button variant="outline" onClick={onClose}>
+									Abbrechen
+								</Button>
+								<Button onClick={handleSave} disabled={Boolean(timeError) || isSaving} loading={isSaving}>
+									Aktualisieren
+								</Button>
+							</>
+						)}
+					</Group>
+				</Flex>
+			</Modal>
+			{confirmDialog}
+		</>
 	);
 }

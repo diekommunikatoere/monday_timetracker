@@ -77,7 +77,13 @@ export function rescheduleError(start: Date, end: Date): string | undefined {
 	if (start.toDateString() !== end.toDateString()) return MIDNIGHT_ERROR;
 }
 
-function validate({ form, task, roleId }: FormInput, asDraft: boolean, original?: TimeEntryFormValues): string | undefined {
+/**
+ * Why a form cannot be saved: the time-window rule, then the task/role assignment unless it is a
+ * draft. The commands run it before every save; the modals use it to block the save shortcut.
+ *
+ * @returns The German message, or `undefined` when the form can be saved.
+ */
+export function saveBlockedReason({ form, task, roleId }: FormInput, asDraft: boolean, original?: TimeEntryFormValues): string | undefined {
 	const windowError = validateTimeWindow(form, original);
 	if (windowError) return windowError.message;
 	if (!asDraft && !hasAssignment(task, roleId)) return "Bitte wähle eine Aufgabe und Rolle aus";
@@ -128,7 +134,7 @@ export function createTimeEntryCommands({ api, notify, refreshLists }: { api: Ap
 		async createManual(input: SaveInput & { ownerId: string }): Promise<CommandResult> {
 			if (!api.hasSession()) return failure(NO_SESSION);
 			const { form, task, roleId, ownerId, asDraft } = input;
-			const error = validate(input, asDraft);
+			const error = saveBlockedReason(input, asDraft);
 			if (error) return failure(error);
 			try {
 				await api.post("/api/time-entries/manual", {
@@ -150,7 +156,7 @@ export function createTimeEntryCommands({ api, notify, refreshLists }: { api: Ap
 		async saveTimer(input: SaveInput & { entryId: string }): Promise<CommandResult> {
 			if (!api.hasSession()) return failure(NO_SESSION);
 			const { form, task, roleId, entryId, asDraft } = input;
-			const error = validate(input, asDraft);
+			const error = saveBlockedReason(input, asDraft);
 			if (error) return failure(error);
 			try {
 				await api.post("/api/timer/finalize", {
@@ -172,7 +178,7 @@ export function createTimeEntryCommands({ api, notify, refreshLists }: { api: Ap
 			if (!api.hasSession()) return failure(NO_SESSION);
 			const { form, task, roleId, ownerId } = input;
 			const finalized = isFinalized(entry);
-			const error = validate(input, !finalized, entryFormValues(entry));
+			const error = saveBlockedReason(input, !finalized, entryFormValues(entry));
 			if (error) return failure(error);
 			try {
 				const { startTime, endTime, duration } = formTimes(form);

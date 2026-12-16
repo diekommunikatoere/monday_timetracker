@@ -14,7 +14,8 @@ import { useEntryEditSession } from "../shared/hooks/useEntryEditSession";
 import { useHasPermission } from "../shared/hooks/useHasPermission";
 import { useRoles } from "../shared/hooks/useRoles";
 import { useTimeEntryForm } from "../shared/hooks/useTimeEntryForm";
-import { validateTimeWindow } from "../shared/time-entries/timeEntryCommands";
+import { useSaveShortcut } from "../shared/time-entries/SaveShortcut";
+import { saveBlockedReason, validateTimeWindow } from "../shared/time-entries/timeEntryCommands";
 import { TimeEntryFormFields } from "../shared/time-entries/TimeEntryFormFields";
 import { UserSelect } from "../shared/UserSelect";
 
@@ -109,6 +110,8 @@ export function ItemManualEntryModal({ show, onClose, itemId, boardId, itemName,
 
 	const commands = useTimeEntryCommands();
 
+	const task = { itemId, boardId, itemName, boardName, parentItemId, parentItemName };
+
 	const handleSave = async () => {
 		if (!targetUserId) {
 			setError("Bitte wähle einen Benutzer aus");
@@ -117,7 +120,7 @@ export function ItemManualEntryModal({ show, onClose, itemId, boardId, itemName,
 		setIsSaving(true);
 		setError(null);
 		try {
-			const result = await commands.createManual({ form: values, task: { itemId, boardId, itemName, boardName, parentItemId, parentItemName }, roleId: selectedRoleId, ownerId: targetUserId, asDraft: false });
+			const result = await commands.createManual({ form: values, task, roleId: selectedRoleId, ownerId: targetUserId, asDraft: false });
 			if (result.ok === true) {
 				onClose();
 			} else {
@@ -128,84 +131,94 @@ export function ItemManualEntryModal({ show, onClose, itemId, boardId, itemName,
 		}
 	};
 
+	const { shortcutProps, confirmDialog, confirming } = useSaveShortcut({
+		onSave: handleSave,
+		blockedReason: saveBlockedReason({ form: values, task, roleId: selectedRoleId }, false),
+		onBlocked: setError,
+		disabled: isSaving,
+	});
+
 	return (
-		<Modal opened={show} onClose={onClose} size={"lg"} title="Zeit eintragen">
-			<Flex direction="column" gap="md">
-				{error && <Text c="red">{error}</Text>}
+		<>
+			<Modal opened={show} onClose={onClose} closeOnEscape={!confirming} size={"lg"} title="Zeit eintragen" {...shortcutProps}>
+				<Flex direction="column" gap="md">
+					{error && <Text c="red">{error}</Text>}
 
-				<Flex direction="column" gap="xs" p="xs" style={{ backgroundColor: "var(--theme--card)", border: "1px solid var(--theme--border)", borderRadius: "4px" }}>
-					<Text size="xs" c="var(--theme--muted-foreground)" fw={700} tt="uppercase">
-						Aufgabe
-					</Text>
-					<Text size="sm" fw={600}>
-						{parentItemName || boardName} › {itemName}
-					</Text>
+					<Flex direction="column" gap="xs" p="xs" style={{ backgroundColor: "var(--theme--card)", border: "1px solid var(--theme--border)", borderRadius: "4px" }}>
+						<Text size="xs" c="var(--theme--muted-foreground)" fw={700} tt="uppercase">
+							Aufgabe
+						</Text>
+						<Text size="sm" fw={600}>
+							{parentItemName || boardName} › {itemName}
+						</Text>
+					</Flex>
+
+					<TimeEntryFormFields
+						timeError={timeError}
+						userSelector={{
+							show: canManageOthers,
+							node: (
+								<Flex direction="column" gap={4}>
+									<UserSelect users={users} value={targetUserId} onChange={setSelectedUserId} loading={loadingUsers} />
+									{targetUserId && targetUserId !== userProfile?.id && (
+										<Text size="xs" c="dimmed">
+											Eintrag wird für {targetUserName} erstellt
+										</Text>
+									)}
+								</Flex>
+							),
+						}}
+						date={values.date}
+						onDateChange={handlers.setDate}
+						duration={values.duration}
+						onDurationChange={handlers.handleDurationChange}
+						startTime={values.startTime}
+						onStartTimeChange={handlers.handleStartTimeChange}
+						endTime={values.endTime}
+						onEndTimeChange={handlers.handleEndTimeChange}
+						comment={values.comment}
+						onCommentChange={handlers.setComment}
+						startLocked={anchor === "start"}
+						endLocked={anchor === "end"}
+						durationLocked={durationLocked}
+						onStartLockToggle={handlers.toggleStartLock}
+						onEndLockToggle={handlers.toggleEndLock}
+						onDurationLockToggle={handlers.toggleDurationLock}
+						onStartTimeNowClick={handlers.handleStartTimeNow}
+						onEndTimeNowClick={handlers.handleEndTimeNow}
+						roleSelector={{
+							show: true,
+							roles: roles,
+							selectedRoleId: selectedRoleId,
+							onRoleChange: setSelectedRoleId,
+							loading: loadingRoles,
+						}}
+						quickAdjustments={{
+							add: [
+								{ label: "+15m", minutes: 15 },
+								{ label: "+30m", minutes: 30 },
+								{ label: "+1h", minutes: 60 },
+								{ label: "+2h", minutes: 120 },
+							],
+							subtract: [
+								{ label: "-15m", minutes: -15 },
+								{ label: "-1h", minutes: -60 },
+							],
+							onAdjust: handlers.adjustDuration,
+						}}
+					/>
+
+					<Group justify="flex-end" mt="md">
+						<Button variant="outline" onClick={onClose}>
+							Abbrechen
+						</Button>
+						<Button onClick={handleSave} disabled={Boolean(timeError)} loading={isSaving}>
+							Speichern
+						</Button>
+					</Group>
 				</Flex>
-
-				<TimeEntryFormFields
-					timeError={timeError}
-					userSelector={{
-						show: canManageOthers,
-						node: (
-							<Flex direction="column" gap={4}>
-								<UserSelect users={users} value={targetUserId} onChange={setSelectedUserId} loading={loadingUsers} />
-								{targetUserId && targetUserId !== userProfile?.id && (
-									<Text size="xs" c="dimmed">
-										Eintrag wird für {targetUserName} erstellt
-									</Text>
-								)}
-							</Flex>
-						),
-					}}
-					date={values.date}
-					onDateChange={handlers.setDate}
-					duration={values.duration}
-					onDurationChange={handlers.handleDurationChange}
-					startTime={values.startTime}
-					onStartTimeChange={handlers.handleStartTimeChange}
-					endTime={values.endTime}
-					onEndTimeChange={handlers.handleEndTimeChange}
-					comment={values.comment}
-					onCommentChange={handlers.setComment}
-					startLocked={anchor === "start"}
-					endLocked={anchor === "end"}
-					durationLocked={durationLocked}
-					onStartLockToggle={handlers.toggleStartLock}
-					onEndLockToggle={handlers.toggleEndLock}
-					onDurationLockToggle={handlers.toggleDurationLock}
-					onStartTimeNowClick={handlers.handleStartTimeNow}
-					onEndTimeNowClick={handlers.handleEndTimeNow}
-					roleSelector={{
-						show: true,
-						roles: roles,
-						selectedRoleId: selectedRoleId,
-						onRoleChange: setSelectedRoleId,
-						loading: loadingRoles,
-					}}
-					quickAdjustments={{
-						add: [
-							{ label: "+15m", minutes: 15 },
-							{ label: "+30m", minutes: 30 },
-							{ label: "+1h", minutes: 60 },
-							{ label: "+2h", minutes: 120 },
-						],
-						subtract: [
-							{ label: "-15m", minutes: -15 },
-							{ label: "-1h", minutes: -60 },
-						],
-						onAdjust: handlers.adjustDuration,
-					}}
-				/>
-
-				<Group justify="flex-end" mt="md">
-					<Button variant="outline" onClick={onClose}>
-						Abbrechen
-					</Button>
-					<Button onClick={handleSave} disabled={Boolean(timeError)} loading={isSaving}>
-						Speichern
-					</Button>
-				</Group>
-			</Flex>
-		</Modal>
+			</Modal>
+			{confirmDialog}
+		</>
 	);
 }
