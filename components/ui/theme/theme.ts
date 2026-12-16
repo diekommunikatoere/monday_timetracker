@@ -3,7 +3,7 @@
 
 import { createTheme } from "@mantine/core";
 /* Mantine component imports */
-import { Button, ActionIcon, SegmentedControl, Pagination, Input, Select, TreeSelect, Switch, Modal, Card, Menu, Table } from "@mantine/core";
+import { Button, ActionIcon, SegmentedControl, Pagination, Input, Select, MultiSelect, TreeSelect, Switch, Modal, Card, Menu, Table } from "@mantine/core";
 import { type InputClearButtonProps } from "@mantine/core";
 import { DatePickerInput } from "@mantine/dates";
 import { createElement } from "react";
@@ -99,6 +99,9 @@ export const theme = createTheme({
 			} as Partial<InputClearButtonProps>,
 		}),
 		Select: Select.extend({
+			classNames: { option: selectClasses.option, dropdown: selectClasses.dropdown },
+		}),
+		MultiSelect: MultiSelect.extend({
 			classNames: { option: selectClasses.option, dropdown: selectClasses.dropdown },
 		}),
 		TreeSelect: TreeSelect.extend({

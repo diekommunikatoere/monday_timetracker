@@ -12,20 +12,22 @@ import type { AbrechnungBoard, ArchivedBudgetPeriod } from "@/types/abrechnung";
  * Only applies to the **active** view — the Archiv section is intentionally never
  * filtered (see root `CLAUDE.md`'s Abrechnung notes / the feature plan).
  *
- * `search`/`utilizationMin`/`utilizationMax` are pure client-side filters, applied by
- * `useFilteredAbrechnung` against the already-fetched `activeBoards`. `startDate`/`endDate`
+ * `search`/`boardId`/`status`/`linkedStatus`/`utilizationMin`/`utilizationMax` are pure
+ * client-side filters, applied by `deriveAbrechnungRows` (`components/dashboard/analytics/abrechnungRows.ts`)
+ * against the already-fetched `activeBoards`. `startDate`/`endDate`
  * are different: they narrow the *server-side* rollup (`Zeit`/`Agenturleistung`/`Verbleibend`/
- * `Auslastung`, not `Budget`), so changing either refetches `activeBoards` — see `setFilter`.
+ * `Auslastung`, not `Budget`), so changing either refetches `activeBoards` — see `setFilter`. A set
+ * range also hides linked projects and budget items without time in it (client-side).
  */
 export interface AbrechnungFilters {
 	/** Free-text query, tokenized-fuzzy matched against budget item + linked project/board names. */
 	search: string;
 	/** Restrict to a single budget board by `boardId`. Client-side; never triggers a refetch. */
 	boardId: string | null;
-	/** Restrict to a single budget-item status by its text. Client-side; never triggers a refetch. */
-	status: string | null;
-	/** Restrict to budget items with ≥1 linked project matching this status by its text — a separate vocabulary from `status` (job-board labels, not budget-board labels). Client-side; never triggers a refetch. */
-	linkedStatus: string | null;
+	/** Restrict to budget items whose status text is any of these. Empty = no filter. Client-side; never triggers a refetch. */
+	status: string[];
+	/** Restrict to budget items with ≥1 linked project whose status text is any of these — a separate vocabulary from `status` (job-board labels, not budget-board labels). Empty = no filter. Client-side; never triggers a refetch. */
+	linkedStatus: string[];
 	/** Inclusive rollup range start (local day, converted to an ISO instant on fetch). Triggers a refetch. */
 	startDate: Date | null;
 	/** Inclusive rollup range end (local day, through end-of-day). Triggers a refetch. */
@@ -36,11 +38,11 @@ export interface AbrechnungFilters {
 	utilizationMax: number | null;
 }
 
-const EMPTY_ABRECHNUNG_FILTERS: AbrechnungFilters = {
+export const EMPTY_ABRECHNUNG_FILTERS: AbrechnungFilters = {
 	search: "",
 	boardId: null,
-	status: null,
-	linkedStatus: null,
+	status: [],
+	linkedStatus: [],
 	startDate: null,
 	endDate: null,
 	utilizationMin: null,

@@ -1,7 +1,7 @@
 // components/dashboard/analytics/AbrechnungToolbar.tsx
 "use client";
 
-import { ActionIcon, Button, Tooltip, Collapse, NumberInput, Select, Loader } from "@mantine/core";
+import { ActionIcon, Button, Tooltip, Collapse, MultiSelect, NumberInput, Select, Loader } from "@mantine/core";
 import { type DatesRangeValue, DatePickerInput } from "@mantine/dates";
 import { useDebouncedValue } from "@mantine/hooks";
 import { useEffect, useState } from "react";
@@ -9,9 +9,9 @@ import { useEffect, useState } from "react";
 import { Input, Icon } from "@/components";
 import { useAbrechnungStore } from "@/stores/abrechnungStore";
 
-import classes from "@/components/styles/dashboard/analytics/AbrechnungToolbar.module.css";
+import { hasActiveAbrechnungFilters, type AbrechnungBoardOption, type AbrechnungOption } from "./abrechnungRows";
 
-import type { AbrechnungBoardOption } from "./hooks/useFilteredAbrechnung";
+import classes from "@/components/styles/dashboard/analytics/AbrechnungToolbar.module.css";
 
 /**
  * Props for {@link AbrechnungToolbar}.
@@ -21,21 +21,22 @@ import type { AbrechnungBoardOption } from "./hooks/useFilteredAbrechnung";
  *   rather than recomputed here so the filter pass only runs once per render, in the parent —
  *   same reasoning as `TimeEntriesToolbar`'s `filterOptions` prop.
  * @property statusOptions - Budget-item statuses present in `activeBoards` (from
- *   `useFilteredAbrechnung`), so the "Budget-Status" dropdown lists no dead values. Passed in
+ *   `useFilteredAbrechnung`), so the "Budget-Status" multi-select lists no dead values. Passed in
  *   rather than recomputed here so the filter pass only runs once per render, in the parent —
  *   same reasoning as `TimeEntriesToolbar`'s `filterOptions` prop.
  * @property linkedStatusOptions - Linked-item (job-board) statuses present in `activeBoards`,
- *   for the separate "Projekt-Status" dropdown — a different vocabulary from `statusOptions`.
+ *   for the separate "Projekt-Status" multi-select — a different vocabulary from `statusOptions`.
  */
 interface AbrechnungToolbarProps {
 	boardOptions: AbrechnungBoardOption[];
-	statusOptions: { id: string; name: string }[];
-	linkedStatusOptions: { id: string; name: string }[];
+	statusOptions: AbrechnungOption[];
+	linkedStatusOptions: AbrechnungOption[];
 }
 
 /**
- * Toolbar for the Abrechnung active view — search + Budget-Board + Zeitraum + Auslastung
- * filters. Structurally a copy of `components/dashboard/TimeEntriesToolbar.tsx`, adapted to
+ * Toolbar for the Abrechnung active view — search + Budget-Board + Budget-Status +
+ * Projekt-Status (both multi-select, any-of) + Zeitraum + Auslastung filters. Structurally a
+ * copy of `components/dashboard/TimeEntriesToolbar.tsx`, adapted to
  * `useAbrechnungStore`'s `filters`: see that store's `AbrechnungFilters` doc for which
  * fields refetch (the date range, server-side) vs. filter client-side (search, board,
  * utilization).
@@ -70,10 +71,7 @@ export default function AbrechnungToolbar({ boardOptions, statusOptions, linkedS
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [debouncedDateRange]);
 
-	// Includes filters.status/linkedStatus — previously omitted here (a pre-existing bug),
-	// so "Filter zurücksetzen" never appeared when only a status filter was set even though
-	// the table filtered correctly.
-	const hasActiveFilters = !!(filters.search || filters.boardId || filters.status || filters.linkedStatus || filters.startDate || filters.endDate || filters.utilizationMin !== null || filters.utilizationMax !== null);
+	const hasActiveFilters = hasActiveAbrechnungFilters(filters);
 
 	const handleReset = () => {
 		setSearchInput("");
@@ -132,8 +130,24 @@ export default function AbrechnungToolbar({ boardOptions, statusOptions, linkedS
 				<Collapse expanded={showFilters} className={classes.filtersCollapse} transitionDuration={200} keepMounted>
 					<div className={classes.filtersRow}>
 						<Select placeholder="Budget-Board" data={boardOptions.map((b) => ({ value: b.id, label: b.name }))} value={filters.boardId} onChange={(value) => setFilter({ boardId: value })} clearable />
-						<Select placeholder="Budget-Status" data={statusOptions.map((s) => ({ value: s.id, label: s.name }))} value={filters.status} onChange={(value) => setFilter({ status: value })} clearable />
-						<Select placeholder="Projekt-Status" data={linkedStatusOptions.map((s) => ({ value: s.id, label: s.name }))} value={filters.linkedStatus} onChange={(value) => setFilter({ linkedStatus: value })} clearable />
+						<MultiSelect
+							aria-label="Budget-Status"
+							placeholder={filters.status.length === 0 ? "Budget-Status" : undefined}
+							data={statusOptions.map((s) => ({ value: s.id, label: s.name }))}
+							value={filters.status}
+							onChange={(value) => setFilter({ status: value })}
+							clearable
+							clearButtonProps={{ "aria-label": "Budget-Status zurücksetzen" }}
+						/>
+						<MultiSelect
+							aria-label="Projekt-Status"
+							placeholder={filters.linkedStatus.length === 0 ? "Projekt-Status" : undefined}
+							data={linkedStatusOptions.map((s) => ({ value: s.id, label: s.name }))}
+							value={filters.linkedStatus}
+							onChange={(value) => setFilter({ linkedStatus: value })}
+							clearable
+							clearButtonProps={{ "aria-label": "Projekt-Status zurücksetzen" }}
+						/>
 						<DatePickerInput type="range" allowSingleDateInRange placeholder="Zeitraum wählen" value={dateRangeInput} onChange={setDateRangeInput} valueFormat="DD.MM.YYYY" clearable leftSection={<Icon name="date_range" size={18} />} leftSectionPointerEvents="none" highlightToday withWeekNumbers />
 						<NumberInput placeholder="Auslastung in % von" suffix=" %" min={0} allowNegative={false} clampBehavior="none" value={filters.utilizationMin ?? ""} onChange={(value) => setFilter({ utilizationMin: value === "" ? null : Number(value) })} />
 						<NumberInput placeholder="Auslastung in % bis" suffix=" %" min={0} allowNegative={false} clampBehavior="none" value={filters.utilizationMax ?? ""} onChange={(value) => setFilter({ utilizationMax: value === "" ? null : Number(value) })} />
