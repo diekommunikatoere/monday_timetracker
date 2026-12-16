@@ -1,4 +1,4 @@
-import { expect, screen } from "storybook/test";
+import { expect, screen, waitFor } from "storybook/test";
 
 import AbrechnungToolbar from "@/components/dashboard/analytics/AbrechnungToolbar";
 import { EMPTY_ABRECHNUNG_FILTERS, useAbrechnungStore, type AbrechnungFilters } from "@/stores/abrechnungStore";
@@ -44,7 +44,7 @@ export const Default: Story = {
 		await expect(canvas.queryByRole("button", { name: "Filter zurücksetzen" })).not.toBeInTheDocument();
 
 		await userEvent.click(canvas.getByRole("button", { name: "Filter einblenden" }));
-		await userEvent.click(canvas.getByRole("textbox", { name: "Budget-Status" }));
+		await userEvent.click(await canvas.findByRole("combobox", { name: "Budget-Status" }));
 		// The dropdown renders in a portal, outside the story canvas.
 		await userEvent.click(await screen.findByRole("option", { name: "Offen" }));
 		await userEvent.click(await screen.findByRole("option", { name: "Abgerechnet" }));
@@ -58,7 +58,8 @@ export const WithStatusFilters: Story = {
 	beforeEach: seedFilters({ status: ["Offen", "Pausiert"], linkedStatus: ["In Arbeit"] }),
 	play: async ({ canvas, userEvent }) => {
 		await userEvent.click(canvas.getByRole("button", { name: "Filter einblenden" }));
-		await expect(canvas.getByText("Pausiert")).toBeVisible();
+		// The filter row expands with a transition.
+		await waitFor(() => expect(canvas.getByText("Pausiert")).toBeVisible());
 		await expect(canvas.getByText("In Arbeit")).toBeVisible();
 
 		await userEvent.click(canvas.getByRole("button", { name: "Filter zurücksetzen" }));

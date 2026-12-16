@@ -136,6 +136,7 @@ export default function AbrechnungToolbar({ boardOptions, statusOptions, linkedS
 							data={statusOptions.map((s) => ({ value: s.id, label: s.name }))}
 							value={filters.status}
 							onChange={(value) => setFilter({ status: value })}
+							searchable
 							clearable
 							clearButtonProps={{ "aria-label": "Budget-Status zurücksetzen" }}
 						/>
@@ -145,6 +146,7 @@ export default function AbrechnungToolbar({ boardOptions, statusOptions, linkedS
 							data={linkedStatusOptions.map((s) => ({ value: s.id, label: s.name }))}
 							value={filters.linkedStatus}
 							onChange={(value) => setFilter({ linkedStatus: value })}
+							searchable
 							clearable
 							clearButtonProps={{ "aria-label": "Projekt-Status zurücksetzen" }}
 						/>

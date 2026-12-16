@@ -16,7 +16,7 @@ function InteractiveMultiSelectDemo() {
 
 	return (
 		<div style={{ maxWidth: "340px" }}>
-			<MultiSelect label="Budget-Status" placeholder={value.length === 0 ? "Status auswählen" : undefined} data={STATUS_OPTIONS} value={value} onChange={setValue} clearable clearButtonProps={{ "aria-label": "Auswahl löschen" }} />
+			<MultiSelect label="Budget-Status" placeholder={value.length === 0 ? "Status auswählen" : undefined} data={STATUS_OPTIONS} value={value} onChange={setValue} searchable clearable clearButtonProps={{ "aria-label": "Auswahl löschen" }} />
 		</div>
 	);
 }
@@ -28,6 +28,7 @@ const meta: Meta<typeof MultiSelect> = {
 		label: "Budget-Status",
 		placeholder: "Status auswählen",
 		data: STATUS_OPTIONS,
+		searchable: true,
 		clearable: true,
 		clearButtonProps: { "aria-label": "Auswahl löschen" },
 	},
@@ -36,11 +37,15 @@ const meta: Meta<typeof MultiSelect> = {
 export default meta;
 type Story = StoryObj<typeof MultiSelect>;
 
-/** Themed like `Select`: the same option and dropdown classes from `Select.module.css`. */
+/**
+ * Themed like `Select`: the same option and dropdown classes from `Select.module.css`.
+ * Use `searchable` when the placeholder goes away with a value: a non-searchable MultiSelect
+ * with values and no placeholder hides its input, and with it the input's label.
+ */
 export const Interactive: Story = {
 	render: () => <InteractiveMultiSelectDemo />,
 	play: async ({ canvas, userEvent }) => {
-		await userEvent.click(canvas.getByRole("textbox", { name: "Budget-Status" }));
+		await userEvent.click(canvas.getByRole("combobox", { name: "Budget-Status" }));
 		// The dropdown renders in a portal, outside the story canvas.
 		await userEvent.click(await screen.findByRole("option", { name: "Abgerechnet" }));
 		await expect(canvas.getByText("Offen")).toBeVisible();
@@ -53,10 +58,10 @@ export const ErrorAndDisabled: Story = {
 		<div style={{ display: "flex", flexDirection: "column", gap: "16px", maxWidth: "340px" }}>
 			<MultiSelect label="Standard" placeholder="Status auswählen" data={STATUS_OPTIONS} />
 			<MultiSelect label="Fehler" placeholder="Status auswählen" data={STATUS_OPTIONS} error="Bitte wähle mindestens einen Status aus." />
-			<MultiSelect label="Deaktiviert" data={STATUS_OPTIONS} value={["Offen", "Pausiert"]} disabled />
+			<MultiSelect label="Deaktiviert" data={STATUS_OPTIONS} value={["Offen", "Pausiert"]} searchable disabled />
 		</div>
 	),
 	play: async ({ canvas }) => {
-		await expect(canvas.getByRole("textbox", { name: "Deaktiviert" })).toBeDisabled();
+		await expect(canvas.getByRole("combobox", { name: "Deaktiviert" })).toBeDisabled();
 	},
 };
