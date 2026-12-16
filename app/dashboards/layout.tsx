@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { ErrorState, LoadingState } from "@/components";
 import { useLiveTimeEntries } from "@/components/dashboard/hooks/useLiveTimeEntries";
 import TimerDashboardHeader from "@/components/dashboard/TimerDashboardHeader";
-import { isDashboardPath, resolveStartPath } from "@/lib/dashboard-paths";
+import { isDashboardPath, isStartEntryPath, resolveStartPath } from "@/lib/dashboard-paths";
 import { useMondayStore } from "@/stores/mondayStore";
 import { useTimeEntriesStore } from "@/stores/timeEntriesStore";
 import { useUserStore } from "@/stores/userStore";
@@ -36,8 +36,9 @@ function useUserStoreHydrated() {
  * and records each dashboard view the user opens afterwards.
  *
  * The restore waits for the store's rehydration and the monday init (permissions
- * are needed to check access), and only redirects from `/dashboards`, so a direct
- * link to another view wins. Until it has run, the caller shows a loading state so
+ * are needed to check access), and only redirects from a start entry (`/dashboards`
+ * or the legacy widget URL `/dashboards/timerView`), so a direct link to another
+ * view wins. Until it has run, the caller shows a loading state so
  * the table never flashes before the redirect.
  *
  * @returns `true` while the restore is pending or its redirect is in flight.
@@ -45,27 +46,29 @@ function useUserStoreHydrated() {
 function useRestoreLastView(pathname: string, ready: boolean) {
 	const router = useRouter();
 	const [restoreChecked, setRestoreChecked] = useState(startViewRestored);
-	const [redirecting, setRedirecting] = useState(false);
+	// The start entry a restore redirect left from; set until the pathname changes.
+	const [redirectFrom, setRedirectFrom] = useState<string | null>(null);
+	const redirecting = redirectFrom !== null;
 
 	useEffect(() => {
 		if (startViewRestored || !ready) return;
 		startViewRestored = true;
 		setRestoreChecked(true);
 		// A failed init has no permissions to check; stay put and let the layout show the error.
-		if (pathname !== "/dashboards" || useMondayStore.getState().error) return;
+		if (!isStartEntryPath(pathname) || useMondayStore.getState().error) return;
 
 		const { lastDashboardPath, permissions, supabaseUser } = useUserStore.getState();
 		const target = resolveStartPath(lastDashboardPath, { permissions, isAdmin: supabaseUser?.is_admin });
 		if (target !== pathname) {
-			setRedirecting(true);
+			setRedirectFrom(pathname);
 			router.replace(target);
 		}
 	}, [ready, pathname, router]);
 
-	// The redirect is done once we have left `/dashboards`.
+	// The redirect is done once we have left the start entry.
 	useEffect(() => {
-		if (pathname !== "/dashboards") setRedirecting(false);
-	}, [pathname]);
+		if (redirectFrom !== null && pathname !== redirectFrom) setRedirectFrom(null);
+	}, [redirectFrom, pathname]);
 
 	// Record only after the restore read the saved value: persist writes on every
 	// set, so recording earlier would overwrite it with `/dashboards`.
@@ -74,7 +77,7 @@ function useRestoreLastView(pathname: string, ready: boolean) {
 		useUserStore.getState().setLastDashboardPath(pathname);
 	}, [restoreChecked, redirecting, pathname]);
 
-	return redirecting || (!restoreChecked && pathname === "/dashboards");
+	return redirecting || (!restoreChecked && isStartEntryPath(pathname));
 }
 
 export default function DashboardsLayout(props: LayoutProps<"/dashboards">) {

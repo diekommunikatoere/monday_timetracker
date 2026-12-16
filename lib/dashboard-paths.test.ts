@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveStartPath } from "./dashboard-paths";
+import { isStartEntryPath, resolveStartPath } from "./dashboard-paths";
 
 describe("resolveStartPath", () => {
 	it("restores a saved Abrechnung path", () => {
@@ -23,5 +23,16 @@ describe("resolveStartPath", () => {
 		expect(resolveStartPath("/admin", { isAdmin: true, permissions: [] })).toBe("/dashboards");
 		expect(resolveStartPath(42, { isAdmin: false, permissions: [] })).toBe("/dashboards");
 		expect(resolveStartPath(undefined, { isAdmin: false, permissions: [] })).toBe("/dashboards");
+	});
+});
+
+describe("isStartEntryPath", () => {
+	it("treats /dashboards and the legacy widget URL as the app start", () => {
+		expect(isStartEntryPath("/dashboards")).toBe(true);
+		expect(isStartEntryPath("/dashboards/timerView")).toBe(true);
+	});
+
+	it("does not treat a directly opened view as the app start", () => {
+		expect(isStartEntryPath("/dashboards/analytics/abrechnung")).toBe(false);
 	});
 });
