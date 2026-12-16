@@ -61,6 +61,9 @@ const lightRoles = {
 	"--theme--ring": ramp("primary", 500),
 	"--theme--overlay": "rgb(from var(--color--tertiary-100) r g b / 0.7)",
 	"--theme--link": ramp("primary", 700),
+	// Error text and error accents (input border, required asterisk) on background, card and popover.
+	// `destructive` is a fill for white text; as text it is too weak on the dark surfaces.
+	"--theme--destructive-text": ramp("error", 700),
 };
 
 /** Semantic color roles for the dark scheme. Same keys as {@link lightRoles}. */
@@ -106,6 +109,7 @@ const darkRoles: typeof lightRoles = {
 	"--theme--ring": ramp("primary", 500),
 	"--theme--overlay": "rgb(from var(--color--tertiary-900) r g b / 0.7)",
 	"--theme--link": ramp("primary", 300),
+	"--theme--destructive-text": ramp("error", 300),
 };
 
 /**
@@ -120,7 +124,7 @@ const mantineBridge = {
 	"--mantine-color-bright": "var(--theme--foreground)",
 	"--mantine-color-dimmed": "var(--theme--muted-foreground)",
 	"--mantine-color-placeholder": "var(--theme--muted-foreground)",
-	"--mantine-color-error": "var(--theme--destructive)",
+	"--mantine-color-error": "var(--theme--destructive-text)",
 	"--mantine-color-anchor": "var(--theme--link)",
 	"--mantine-color-default": "var(--theme--background)",
 	"--mantine-color-default-hover": "var(--theme--accent)",
@@ -148,7 +152,7 @@ const mantineBridge = {
  * - **`--theme--*` (semantic roles)** — shadcn-style roles (`background`,
  *   `foreground`, `card`, `popover`, `primary`, `secondary`, `muted`,
  *   `accent`, `destructive`, `success`, `warning`, `*-subtle`, `selected`,
- *   `border`, `input`, `ring`, `overlay`, `link`; surfaces are paired with
+ *   `border`, `input`, `ring`, `overlay`, `link`, `destructive-text`; surfaces are paired with
  *   `-foreground`). Emitted per scheme through `light` and `dark`, so the
  *   same component CSS is correct in both themes. Hover and active states
  *   are derived in component CSS with `color-mix()`, not stored as tokens.

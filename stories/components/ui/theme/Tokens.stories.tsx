@@ -38,7 +38,7 @@ const ROLE_PAIRS: Array<{ title: string; roles: Array<{ surface: string; foregro
 	},
 	{
 		title: "Rahmen, Fokus & Overlay",
-		roles: [{ surface: "--theme--border" }, { surface: "--theme--input" }, { surface: "--theme--ring" }, { surface: "--theme--overlay" }, { surface: "--theme--link" }],
+		roles: [{ surface: "--theme--border" }, { surface: "--theme--input" }, { surface: "--theme--ring" }, { surface: "--theme--overlay" }, { surface: "--theme--link" }, { surface: "--theme--destructive-text" }],
 	},
 ];
 
