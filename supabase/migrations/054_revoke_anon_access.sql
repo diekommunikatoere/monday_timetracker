@@ -8,7 +8,9 @@
 -- Lock safety: monday_column and the role / monday_board policies first, then
 -- grants and default privileges, the monday_item / time_entry policy drops last.
 
-SET lock_timeout = '2s';
+-- Supabase CLI 3.x does not wrap a migration in a transaction: keep 054 atomic.
+BEGIN;
+SET LOCAL lock_timeout = '2s';
 
 -- Dead cache table (0 rows ever; its route was deleted in 052). Abort if it has data.
 LOCK TABLE public.monday_column IN ACCESS EXCLUSIVE MODE;
@@ -42,3 +44,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE EXECUTE ON FUNCTIONS FROM PUBL
 
 DROP POLICY IF EXISTS "Monday items are viewable by all" ON public.monday_item;
 DROP POLICY IF EXISTS "Users can view own time entries" ON public.time_entry;
+
+COMMIT;

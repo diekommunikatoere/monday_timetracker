@@ -34,7 +34,8 @@ defacl AS (
 SELECT concat_ws(E'\n',
     '-- Rollback for 054, generated ' || now()::text || ' from the live catalog. NOT in migrations/.',
     '-- Revert the app only AFTER this has been applied.',
-    'SET lock_timeout = ''2s'';',
+    'BEGIN;',
+    'SET LOCAL lock_timeout = ''2s'';',
     '',
     '-- 1. Recreate the empty monday_column (as of 053).',
     'CREATE TABLE IF NOT EXISTS public.monday_column (',
@@ -65,5 +66,6 @@ SELECT concat_ws(E'\n',
     '-- 4. Default privileges (postgres, schema public) and the global PUBLIC execute default.',
     (SELECT string_agg(format('ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT %s ON %s TO %s;', privs,
                               CASE defaclobjtype WHEN 'r' THEN 'TABLES' WHEN 'S' THEN 'SEQUENCES' WHEN 'f' THEN 'FUNCTIONS' END, grantee), E'\n' ORDER BY defaclobjtype, grantee) FROM defacl),
-    'ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT EXECUTE ON FUNCTIONS TO PUBLIC;'
+    'ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT EXECUTE ON FUNCTIONS TO PUBLIC;',
+    'COMMIT;'
 ) AS script;
