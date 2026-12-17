@@ -14,6 +14,8 @@
 
 import { supabaseAdmin } from "@/lib/supabase/server";
 
+import { diffProfileUpdates } from "./profile-updates";
+
 import type { Database } from "@/types/database";
 
 /** Raw `user_profiles` table row from the generated DB types. */
@@ -27,16 +29,17 @@ type UserProfileInsert = Database["public"]["Tables"]["user_profiles"]["Insert"]
  * **This is the primary entry point** used when the app boots
  * (`/api/auth/monday-user`). It handles two cases:
  *
- * - **Existing user** — updates mutable fields (`email`, `name`, `team_ids`,
- *   `photo_urls`, `is_admin`) with the latest monday data, then returns the
- *   updated row. If the update itself fails, returns the stale existing row so
+ * - **Existing user** — updates the mutable fields (`email`, `name`, `team_ids`,
+ *   `photo_urls`, `is_admin`) that differ from the latest monday data and returns
+ *   the updated row; when nothing differs there is no write and the existing row
+ *   is returned. If the update itself fails, returns the stale existing row so
  *   authentication is never blocked by a transient DB error.
  * - **New user** — inserts a row with a freshly-generated `crypto.randomUUID()`
  *   as the Supabase `id` (the internal PK used as FK everywhere else).
  *
  * @param mondayUserId    - The monday user ID from the signed JWT (`session.userId`).
  * @param mondayAccountId - The monday account ID from the signed JWT (`session.accountId`).
- * @param email           - Optional. Updated on every call when present.
+ * @param email           - Optional. Updated when present and different.
  * @param name            - Optional. Display name from the monday `/me` endpoint.
  * @param teamIds         - Optional. monday team memberships.
  * @param photoUrls       - Optional. monday avatar URLs at multiple sizes.
@@ -47,19 +50,19 @@ export async function findOrCreateUserByMondayId(mondayUserId: string, mondayAcc
 	// First, try to find existing user by Monday ID
 	const { data: existingUser, error: findError } = await supabaseAdmin.from("user_profiles").select("*").eq("monday_user_id", mondayUserId).single();
 
-	// If user exists, update them with latest info (including teams) and return
+	// If user exists, refresh changed fields (including teams) and return
 	if (existingUser && !findError) {
-		const updates: any = {
-			updated_at: new Date().toISOString(),
-		};
+		const changes = diffProfileUpdates(existingUser, { email, name, teamIds, photoUrls, isAdmin });
 
-		if (email) updates.email = email;
-		if (name) updates.name = name;
-		if (teamIds) updates.team_ids = teamIds;
-		if (photoUrls) updates.photo_urls = photoUrls;
-		if (isAdmin !== undefined) updates.is_admin = isAdmin;
+		// Already current: skip the write (this runs on every app boot).
+		if (Object.keys(changes).length === 0) return existingUser;
 
-		const { data: updatedUser, error: updateError } = await supabaseAdmin.from("user_profiles").update(updates).eq("id", existingUser.id).select().single();
+		const { data: updatedUser, error: updateError } = await supabaseAdmin
+			.from("user_profiles")
+			.update({ ...changes, updated_at: new Date().toISOString() })
+			.eq("id", existingUser.id)
+			.select()
+			.single();
 
 		if (updateError) {
 			console.error("Error updating existing user:", updateError);

@@ -125,7 +125,7 @@ export interface BoardConfig {
  *
  * Fetched by {@link getColumnMappings}. Each instance describes one monday column
  * that should receive a computed value on sync. Only rows with `sync_enabled = true`
- * are returned; the `id` field is used to update `last_synced_at` after a successful write.
+ * are returned.
  *
  * @property id               - Internal UUID of the `column_sync_config` row.
  * @property columnId         - The monday column ID to write to.
@@ -593,21 +593,6 @@ async function writeItemSyncLog(entry: ItemSyncLogInsert): Promise<void> {
 	}
 }
 
-/**
- * Stamp `last_synced_at = now()` on the `column_sync_config` rows that were written successfully.
- *
- * @param configIds - The `column_sync_config.id` UUIDs to update; no-op when empty.
- */
-async function updateLastSyncedAt(configIds: string[]): Promise<void> {
-	if (configIds.length === 0) return;
-
-	try {
-		await supabaseAdmin.from("column_sync_config").update({ last_synced_at: new Date().toISOString() }).in("id", configIds);
-	} catch (error) {
-		console.error("Error updating last_synced_at:", error);
-	}
-}
-
 // =====================================
 // Monday.com API Functions
 // =====================================
@@ -967,8 +952,6 @@ export async function syncItemColumns(itemId: string, boardId: string, triggered
 		};
 	});
 	const overallSuccess = results.every((r) => r.success);
-
-	await updateLastSyncedAt(columnMappings.filter((_, i) => results[i].success).map((m) => m.id));
 
 	await writeItemSyncLog({
 		board_id: boardId,

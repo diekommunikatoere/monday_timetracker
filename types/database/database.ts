@@ -894,6 +894,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      get_board_tasks: { Args: { p_board_id: string }; Returns: Json }
       get_effective_hourly_rate: {
         Args: { p_board_id: string; p_role_id: string }
         Returns: number
@@ -1205,6 +1206,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      upsert_monday_items: { Args: { p_items: Json }; Returns: number }
     }
     Enums: {
       timer_state: "running" | "paused" | "parked" | "finalized"
