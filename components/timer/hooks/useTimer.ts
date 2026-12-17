@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 
 import { api } from "@/lib/api-client";
 import { useHydration } from "@/lib/store-utils";
-import { supabase } from "@/lib/supabase/client";
+import { subscribeResilient } from "@/lib/supabase/resilient-channel";
 import { useModalStore } from "@/stores/modalStore";
 import { useMondayStore } from "@/stores/mondayStore";
 import { useTimeEntriesStore } from "@/stores/timeEntriesStore";
@@ -169,29 +169,31 @@ export function useTimer(): UseTimerReturn {
 
 		let debounceTimeout: NodeJS.Timeout | null = null;
 
-		const channel = supabase
-			.channel("timer-entry-updates")
-			.on(
-				"postgres_changes",
-				{
-					event: "*",
-					schema: "public",
-					table: "time_entry",
-					filter: `user_id=eq.${userProfile.id}`,
-				},
-				() => {
-					// Any change to the user's entries → re-fetch the authoritative active timer.
-					if (debounceTimeout) clearTimeout(debounceTimeout);
-					debounceTimeout = setTimeout(() => {
-						loadActiveTimer().catch((err) => console.error("Realtime timer reload failed:", err));
-					}, 250);
-				},
-			)
-			.subscribe();
+		const channel = subscribeResilient({
+			topic: "timer-entry-updates",
+			bind: (ch) => {
+				ch.on(
+					"postgres_changes",
+					{
+						event: "*",
+						schema: "public",
+						table: "time_entry",
+						filter: `user_id=eq.${userProfile.id}`,
+					},
+					() => {
+						// Any change to the user's entries → re-fetch the authoritative active timer.
+						if (debounceTimeout) clearTimeout(debounceTimeout);
+						debounceTimeout = setTimeout(() => {
+							loadActiveTimer().catch((err) => console.error("Realtime timer reload failed:", err));
+						}, 250);
+					},
+				);
+			},
+		});
 
 		return () => {
 			if (debounceTimeout) clearTimeout(debounceTimeout);
-			supabase.removeChannel(channel);
+			channel.dispose();
 		};
 	}, [hydrated, userProfile, loadActiveTimer]);
 

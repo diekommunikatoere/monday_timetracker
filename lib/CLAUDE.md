@@ -25,7 +25,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `abrechnung.ts` | **Read-only** Abrechnung (budget rollup) orchestrator — loads budget boards, rolls up linked job items' time/cost/remaining-budget via the same RPC family as `columnSync.ts`. Never writes to monday. |
 | `auswertung/` | **Read-only** Auswertung (per-user weekly utilization) — cross-board per-user billable / non-billable / draft split via `get_users_time_by_role`. Pure rollup factory `createAuswertungLoader` in `loader.ts` (tested with fake ports); `index.ts` wires it to Supabase as `getAuswertungData`. No monday calls at all. |
 | `supabase/server.ts` | `supabaseAdmin` (service-role, RLS-bypassing) — all server DB access |
-| `supabase/client.ts` | `supabase` (anon key) — client-side real-time subscriptions only |
+| `supabase/client.ts` | `supabase` — browser Realtime only; `accessToken` comes from `realtimeAuth` (minted JWT, anon fallback) |
+| `supabase/realtime-token.ts` | Pure ES256 signer for the per-user Realtime JWT (`signRealtimeToken`, `parseSigningJwk`) |
+| `supabase/realtime-token.server.ts` | `mintRealtimeToken` — reads `SUPABASE_JWT_SIGNING_KEY` lazily; `server-only` |
+| `supabase/realtime-auth.ts` | Client token provider: pure `createRealtimeTokenProvider` (cache, single-flight, refresh, 401 → session refresh) + wired `realtimeAuth` (lazy `import()` only, no static store/client imports) |
+| `supabase/realtime-channel.ts` | Pure `createResilientChannel` factory (recreate on CLOSED/error/visible/anon-join, backoff, unique topics) |
+| `supabase/resilient-channel.ts` | Wired `subscribeResilient` — the only way to open a browser Realtime channel |
 | `supabase/pagination.ts` | Paginates past Supabase's 1 000-row cap |
 | `database/permissions.ts` | `permission_grant` CRUD + `getEffectivePermissions` / `hasPermission` (admins implicitly hold all; team grants match `user_profiles.team_ids`) + `listAccountUsers` |
 | `permissions/index.ts` | Barrel over `keys` / `timeEntry` / `routes` — import from here |
@@ -48,7 +53,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Two Supabase clients — never mix them
 - `supabaseAdmin` (`lib/supabase/server.ts`) — service-role key, bypasses RLS. **Never import into client-side code** (`use client` components, stores).
-- `supabase` (`lib/supabase/client.ts`) — anon key, respects RLS. Used only for real-time subscriptions on the client.
+- `supabase` (`lib/supabase/client.ts`) — publishable key + minted `authenticated` JWT for Realtime, respects RLS. Used only for Realtime on the client, through `subscribeResilient`.
 
 ### Monday IDs ≠ Supabase UUIDs
 `verifyMondayJwt` returns `userId` / `accountId` that are **monday IDs** (integers as strings). Internal DB operations use `user_profiles.id` (a UUID). Always resolve via `getUserProfileByMondayId` or `findOrCreateUserByMondayId` from `database/users.ts` before touching time entries.

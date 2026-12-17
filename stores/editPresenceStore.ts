@@ -1,8 +1,9 @@
+// stores/editPresenceStore.ts
 import { create } from "zustand";
 
-import { supabase } from "@/lib/supabase/client";
+import { subscribeResilient } from "@/lib/supabase/resilient-channel";
 
-// stores/editPresenceStore.ts
+import type { ResilientChannel } from "@/lib/supabase/realtime-channel";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
 /** Idle threshold (5 minutes) after which another user may take over an edit claim. */
@@ -96,7 +97,10 @@ interface EditPresenceState {
 	getEntryLock: (entryId: string | null | undefined) => EntryEditLockInfo;
 }
 
-let activeChannel: RealtimeChannel | null = null;
+/** The self-healing presence channel; `current()` is the live channel (it changes on recreate). */
+let presence: ResilientChannel<RealtimeChannel> | null = null;
+/** Generation of the channel whose events are honoured; events of a replaced channel are ignored. */
+let activeGeneration = -1;
 let tickIntervalId: ReturnType<typeof setInterval> | null = null;
 let cleanupOnlineListeners: (() => void) | null = null;
 let rawWinnersByEntryId: Record<string, RawPresenceClaim> = {};
@@ -111,9 +115,14 @@ function buildTrackPayload(state: Pick<EditPresenceState, "localClaim" | "profil
 	};
 }
 
+function currentChannel(): RealtimeChannel | null {
+	return presence?.current() ?? null;
+}
+
 function trackCurrentPresence(state: Pick<EditPresenceState, "localClaim" | "profileId" | "userName" | "channelStatus" | "browserOnline">) {
-	if (!activeChannel || state.channelStatus !== "SUBSCRIBED" || !state.browserOnline || !state.profileId) return;
-	void activeChannel.track(buildTrackPayload(state)).catch((err) => {
+	const channel = currentChannel();
+	if (!channel || state.channelStatus !== "SUBSCRIBED" || !state.browserOnline || !state.profileId) return;
+	void channel.track(buildTrackPayload(state)).catch((err) => {
 		console.warn("[EditPresence] track failed:", err);
 	});
 }
@@ -197,7 +206,8 @@ export const useEditPresenceStore = create<EditPresenceState>()((set, get) => {
 	const recomputeFromPresence = () => {
 		const state = get();
 		const now = Date.now();
-		const winners = activeChannel ? extractWinners(activeChannel) : {};
+		const channel = currentChannel();
+		const winners = channel ? extractWinners(channel) : {};
 		rawWinnersByEntryId = winners;
 
 		let nextLocalClaim = state.localClaim;
@@ -254,7 +264,7 @@ export const useEditPresenceStore = create<EditPresenceState>()((set, get) => {
 			if (!accountId || !profileId) return;
 
 			const current = get();
-			if (activeChannel && current.accountId === accountId && current.profileId === profileId) {
+			if (presence && current.accountId === accountId && current.profileId === profileId) {
 				if (current.userName !== userName) {
 					set({ userName });
 					trackCurrentPresence(get());
@@ -288,23 +298,30 @@ export const useEditPresenceStore = create<EditPresenceState>()((set, get) => {
 				};
 			}
 
-			const channel = supabase.channel(`entry-edits:${accountId}`, {
-				config: {
-					presence: {
-						key: PRESENCE_KEY,
+			// Fixed topic (one presence channel per account and iframe). The helper
+			// rejoins after CLOSED / errors and after a Realtime token change, instead of
+			// staying DISCONNECTED.
+			presence = subscribeResilient({
+				topic: `entry-edits:${accountId}`,
+				uniqueTopic: false,
+				channelParams: {
+					config: {
+						presence: {
+							key: PRESENCE_KEY,
+						},
 					},
 				},
-			});
-
-			activeChannel = channel;
-
-			channel
-				.on("presence", { event: "sync" }, () => {
-					if (activeChannel !== channel) return;
-					recomputeFromPresence();
-				})
-				.subscribe((status) => {
-					if (activeChannel !== channel) return;
+				bind: (channel, generation) => {
+					channel.on("presence", { event: "sync" }, () => {
+						if (generation !== activeGeneration) return;
+						recomputeFromPresence();
+					});
+				},
+				onChannel: (_channel, generation) => {
+					activeGeneration = generation;
+				},
+				onStatus: (status, generation) => {
+					if (generation !== activeGeneration) return;
 
 					if (status === "SUBSCRIBED") {
 						set({ channelStatus: "SUBSCRIBED", hasConnectedOnce: true });
@@ -313,7 +330,8 @@ export const useEditPresenceStore = create<EditPresenceState>()((set, get) => {
 					} else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
 						set({ channelStatus: "DISCONNECTED" });
 					}
-				});
+				},
+			});
 
 			tickIntervalId = setInterval(recomputeTickOnly, TICK_INTERVAL_MS);
 		},
@@ -327,10 +345,11 @@ export const useEditPresenceStore = create<EditPresenceState>()((set, get) => {
 				cleanupOnlineListeners();
 				cleanupOnlineListeners = null;
 			}
-			if (activeChannel) {
-				void supabase.removeChannel(activeChannel);
-				activeChannel = null;
+			if (presence) {
+				presence.dispose();
+				presence = null;
 			}
+			activeGeneration = -1;
 			rawWinnersByEntryId = {};
 			set({
 				accountId: null,
