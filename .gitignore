@@ -60,3 +60,6 @@ next-env.d.ts
 
 # serena
 .serena/
+
+# Supabase signing keys (private JWKs; never commit)
+supabase/signing_keys*.json

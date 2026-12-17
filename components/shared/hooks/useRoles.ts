@@ -3,7 +3,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { supabase } from "@/lib/supabase/client";
+import { api } from "@/lib/api-client";
+import { useMondayStore } from "@/stores/mondayStore";
 
 /**
  * A selectable billing role, shaped for direct use as `Select`/`ComboboxItem` data.
@@ -42,6 +43,7 @@ export interface UseRolesOptions {
  * Sharing the query key `["roles"]` across call sites also means they now share
  * one cache entry instead of racing to populate it differently.
  *
+ * Loads `GET /api/roles` (server-side, so the browser makes no PostgREST calls).
  * Always filters out `is_active === false` roles, then sorts by
  * `usageCounts` (descending, when provided) with `name.localeCompare` as the
  * tiebreak and default — `localeCompare` correctly orders German umlauts
@@ -52,12 +54,14 @@ export interface UseRolesOptions {
  */
 export function useRoles(options?: UseRolesOptions) {
 	const { usageCounts } = options ?? {};
+	// Modals that use this mount while boot is still running; without a session
+	// token the request would 401 and leave the query in error.
+	const hasSession = useMondayStore((state) => !!state.sessionToken);
 
 	const { data: roles = [], isLoading } = useQuery({
 		queryKey: ["roles"],
 		queryFn: async (): Promise<RoleOption[]> => {
-			const { data, error } = await supabase.from("role").select("*");
-			if (error) throw error;
+			const { roles: data } = await api.get<{ roles: { id: string; name: string; is_active: boolean | null }[] }>("/api/roles");
 			return data
 				.filter((role) => role.is_active)
 				.sort((a, b) => {
@@ -72,6 +76,7 @@ export function useRoles(options?: UseRolesOptions) {
 					value: role.id,
 				}));
 		},
+		enabled: hasSession,
 		// OPTIMIZATION: Roles change very infrequently
 		staleTime: 30 * 60 * 1000, // 30 minutes
 		gcTime: 60 * 60 * 1000, // 1 hour

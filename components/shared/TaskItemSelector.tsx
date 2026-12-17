@@ -8,7 +8,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 
 import { Icon } from "@/components";
 import { ApiError, api } from "@/lib/api-client";
-import { supabase } from "@/lib/supabase/client";
+import { subscribeResilient } from "@/lib/supabase/resilient-channel";
 import { useMondayStore } from "@/stores/mondayStore";
 
 /**
@@ -163,6 +163,8 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 	const [isRefreshing, setIsRefreshing] = useState(false);
 
 	const { sessionToken } = useMondayStore();
+	// A channel's join reads the Realtime token synchronously: wait for the boot prime.
+	const realtimeReady = useMondayStore((state) => state.realtimeReady);
 
 	// Query client for prefetching
 	const queryClient = useQueryClient();
@@ -373,51 +375,40 @@ export default function TaskItemSelector({ onSelectionChange, onResetRef, disabl
 
 	// Real-time subscription to task changes
 	useEffect(() => {
-		if (!selectedBoard?.value) return;
+		if (!selectedBoard?.value || !realtimeReady) return;
+		const boardId = selectedBoard.value;
 
-		const itemChannel = supabase
-			.channel(`tasks-${selectedBoard.value}`)
-			.on(
-				"postgres_changes",
-				{
-					event: "*",
-					schema: "public",
-					table: "monday_item",
-					filter: `board_id=eq.${selectedBoard.value}`,
-				},
-				(payload) => {
-					// Invalidate React Query cache to trigger refetch from fast DB-backed API
-					queryClient.invalidateQueries({
-						queryKey: ["tasks", selectedBoard.value],
-					});
-				},
-			)
-			.subscribe();
+		// Trailing 1 s debounce: a board sync writes many item / group rows at once.
+		let invalidateTimer: ReturnType<typeof setTimeout> | null = null;
+		const scheduleInvalidate = () => {
+			if (invalidateTimer) clearTimeout(invalidateTimer);
+			invalidateTimer = setTimeout(() => {
+				invalidateTimer = null;
+				// Invalidate React Query cache to trigger refetch from fast DB-backed API
+				queryClient.invalidateQueries({ queryKey: ["tasks", boardId] });
+			}, 1000);
+		};
 
-		const groupChannel = supabase
-			.channel(`groups-${selectedBoard.value}`)
-			.on(
-				"postgres_changes",
-				{
-					event: "*",
-					schema: "public",
-					table: "monday_group",
-					filter: `board_id=eq.${selectedBoard.value}`,
-				},
-				(payload) => {
-					// Invalidate React Query cache to trigger refetch
-					queryClient.invalidateQueries({
-						queryKey: ["tasks", selectedBoard.value],
-					});
-				},
-			)
-			.subscribe();
+		const itemChannel = subscribeResilient({
+			topic: `tasks-${boardId}`,
+			bind: (ch) => {
+				ch.on("postgres_changes", { event: "*", schema: "public", table: "monday_item", filter: `board_id=eq.${boardId}` }, scheduleInvalidate);
+			},
+		});
+
+		const groupChannel = subscribeResilient({
+			topic: `groups-${boardId}`,
+			bind: (ch) => {
+				ch.on("postgres_changes", { event: "*", schema: "public", table: "monday_group", filter: `board_id=eq.${boardId}` }, scheduleInvalidate);
+			},
+		});
 
 		return () => {
-			supabase.removeChannel(itemChannel);
-			supabase.removeChannel(groupChannel);
+			if (invalidateTimer) clearTimeout(invalidateTimer);
+			itemChannel.dispose();
+			groupChannel.dispose();
 		};
-	}, [selectedBoard?.value, queryClient]);
+	}, [selectedBoard?.value, realtimeReady, queryClient]);
 
 	// Handle refresh button click
 	const handleRefreshTasks = useCallback(async () => {

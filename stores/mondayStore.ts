@@ -2,6 +2,7 @@ import { create } from "zustand";
 
 import { ApiError, api } from "@/lib/api-client";
 import { getMondaySdk } from "@/lib/monday-browser-sdk";
+import { realtimeAuth } from "@/lib/supabase/realtime-auth";
 
 import { useUserStore, MondayTheme, mapMondayThemeToAppTheme } from "./userStore";
 
@@ -13,8 +14,22 @@ import { useUserStore, MondayTheme, mapMondayThemeToAppTheme } from "./userStore
 interface MondayState {
 	/** Raw context object returned by the monday SDK. */
 	rawContext: any;
-	/** Signed monday session token (JWT) sent as `Authorization: Bearer …` on API calls. */
+	/**
+	 * Signed monday session token (JWT) from boot. Reactive, and set only by boot
+	 * (null → value), so effects that depend on it never re-run on a refresh.
+	 */
 	sessionToken: string | null;
+	/**
+	 * Newer session token from {@link MondayState.refreshSessionToken}, or `null`.
+	 * **Non-reactive by convention**: read it only via `getState()`
+	 * (`latestSessionToken ?? sessionToken`), never through a selector.
+	 */
+	latestSessionToken: string | null;
+	/**
+	 * True once boot has primed (or given up priming) the Realtime token. Realtime
+	 * subscribers wait for it, because a channel's join reads the token synchronously.
+	 */
+	realtimeReady: boolean;
 	isLoading: boolean;
 	/** True once the initial context + user load has completed. */
 	isInitialized: boolean;
@@ -31,6 +46,12 @@ interface MondayState {
 	 * Idempotent once initialized (unless a prior error).
 	 */
 	initializeMondayContext: () => Promise<void>;
+	/**
+	 * Fetch a fresh monday session token (single-flight) into `latestSessionToken`.
+	 * Never touches the reactive `sessionToken`. Called after a 401 from
+	 * `/api/auth/realtime-token`.
+	 */
+	refreshSessionToken: () => Promise<void>;
 	setRawContext: (context: any) => void;
 	setLoading: (loading: boolean) => void;
 	setError: (error: string | null) => void;
@@ -38,9 +59,16 @@ interface MondayState {
 	setupContextListener: () => void;
 }
 
+/** Upper bound on how long boot waits for the Realtime token prime. */
+const REALTIME_PRIME_TIMEOUT_MS = 3000;
+
+let sessionRefreshInflight: Promise<void> | null = null;
+
 export const useMondayStore = create<MondayState>()((set, get) => ({
 	rawContext: null,
 	sessionToken: null,
+	latestSessionToken: null,
+	realtimeReady: false,
 	isLoading: true,
 	isInitialized: false,
 	isListenerSetup: false,
@@ -75,7 +103,7 @@ export const useMondayStore = create<MondayState>()((set, get) => ({
 				useUserStore.setState({ theme: mondayTheme, appTheme: mapMondayThemeToAppTheme(mondayTheme) });
 			}
 
-			set({ rawContext: contextResult, sessionToken, isInitialized: true });
+			set({ rawContext: contextResult, sessionToken, latestSessionToken: null, isInitialized: true });
 
 			// Update user store with Monday user info. `email`/`name`/`photoUrls` are
 			// filled in below once `/api/auth/monday-user` resolves them server-side
@@ -104,11 +132,24 @@ export const useMondayStore = create<MondayState>()((set, get) => ({
 				userProfile,
 				permissions,
 				mondayUser: mondayUserDetails,
+				realtime,
 			} = await api.post<{
 				userProfile: any;
 				permissions: any[];
 				mondayUser: { email?: string | null; name?: string | null; photo_urls?: any };
+				realtime?: { token: string; expiresIn: number };
 			}>("/api/auth/monday-user");
+
+			// Prime the Realtime token before any subscriber mounts (they wait for
+			// `realtimeReady`, and `supabaseUser` is set only after it). Bounded so boot
+			// never stalls on Realtime; on timeout channels join as anon and are
+			// recreated once the token is in place.
+			if (realtime?.token) {
+				let timer: ReturnType<typeof setTimeout> | undefined;
+				await Promise.race([realtimeAuth.prime(realtime.token, realtime.expiresIn).catch((err) => console.warn("Realtime token prime failed:", err)), new Promise<void>((resolve) => (timer = setTimeout(resolve, REALTIME_PRIME_TIMEOUT_MS)))]);
+				clearTimeout(timer);
+			}
+			set({ realtimeReady: true });
 
 			// Update user store with Supabase user + the server-resolved monday user details
 			useUserStore.setState({
@@ -138,10 +179,27 @@ export const useMondayStore = create<MondayState>()((set, get) => ({
 		} catch (err) {
 			console.error("Error initializing Monday user:", err);
 			set({
+				// Realtime then runs as anon (the pre-Phase-4 behavior) instead of never starting.
+				realtimeReady: true,
 				error: err instanceof ApiError ? "Failed to authenticate user" : err instanceof Error ? err.message : "Unknown error",
 				isLoading: false,
 			});
 		}
+	},
+
+	refreshSessionToken: () => {
+		if (sessionRefreshInflight) return sessionRefreshInflight;
+		const run = (async () => {
+			try {
+				const result = await getMondaySdk().get("sessionToken");
+				const token = result?.data;
+				if (typeof token === "string" && token) set({ latestSessionToken: token });
+			} finally {
+				sessionRefreshInflight = null;
+			}
+		})();
+		sessionRefreshInflight = run;
+		return run;
 	},
 
 	setRawContext: (context) => set({ rawContext: context }),

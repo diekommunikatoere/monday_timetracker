@@ -3,7 +3,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { supabase } from "@/lib/supabase/client";
+import { subscribeResilient } from "@/lib/supabase/resilient-channel";
 import { isDraft, isFinalized } from "@/lib/time-entry-state";
 import { useEditPresenceStore } from "@/stores/editPresenceStore";
 import { useTimeEntriesStore } from "@/stores/timeEntriesStore";
@@ -67,24 +67,26 @@ export function useLiveTimeEntries() {
 			}, DEBOUNCE_MS);
 		};
 
-		const channel = supabase
-			.channel(`dashboard-entries-${profileId}`)
-			.on(
-				"postgres_changes",
-				{
-					event: "*",
-					schema: "public",
-					table: "time_entry",
-					filter: `user_id=eq.${profileId}`,
-				},
-				(payload) => {
-					if (!isListed(payload.new) && !isListed(payload.old)) {
-						return;
-					}
-					triggerOrDefer(false);
-				},
-			)
-			.subscribe();
+		const channel = subscribeResilient({
+			topic: `dashboard-entries-${profileId}`,
+			bind: (ch) => {
+				ch.on(
+					"postgres_changes",
+					{
+						event: "*",
+						schema: "public",
+						table: "time_entry",
+						filter: `user_id=eq.${profileId}`,
+					},
+					(payload) => {
+						if (!isListed(payload.new) && !isListed(payload.old)) {
+							return;
+						}
+						triggerOrDefer(false);
+					},
+				);
+			},
+		});
 
 		const handleVisibilityChange = () => {
 			if (document.visibilityState === "visible") {
@@ -97,7 +99,7 @@ export function useLiveTimeEntries() {
 		return () => {
 			clearDebounce();
 			document.removeEventListener("visibilitychange", handleVisibilityChange);
-			void supabase.removeChannel(channel);
+			channel.dispose();
 		};
 	}, [profileId]);
 
