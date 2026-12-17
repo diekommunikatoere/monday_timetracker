@@ -100,35 +100,11 @@ There is no `vercel.json`; cron scheduling is configured on the deployment platf
 
 ## Sentinel (deferred, deduplicated column syncs)
 
-`lib/sentinel/` batches the column syncs triggered by **monday webhooks** (item moved / trashed / restored, subitem re-parented). Time-entry syncs (`syncAfterFinalize`, delete, undo, `queueItemSync`) are untouched and stay live.
-
-| Part | Job |
-|---|---|
-| **Sentinel** (`sentinel.ts`, `rules.ts`) | Decides. `observe(observation)` matches a code registry of rules (trigger → condition → action) and enqueues the resulting sync targets. Never syncs itself, except as the inline fallback. |
-| **Pipe** (`pipe.ts`) | A batch of pending targets in Redis (hash: item id → `PipeEntry`). One **open** Pipe receives work; **sealed** Pipes wait to be drained. |
-| **Valve** (`valve.ts`) | Seals the open Pipe (atomic `RENAME`) on a timer and hands sealed Pipes to the Outlet. Admin-closable (work keeps collecting). |
-| **Outlet** (`outlet.ts`) | Drains a sealed Pipe: resolves each target against the *current* `monday_item` row, calls `syncItemColumns`, requeues failures (max 5 attempts). |
-
-Principles: **queue what's stale, never what changed** (an entry means "recompute this item's columns from the DB", so duplicates collapse); **resolve late** (board/existence are read at drain time); **never worse than today** (Redis down, timeout or kill switch ⇒ inline `syncItemColumns`).
-
-- **Redis**: own ioredis client (`lib/sentinel/redis.ts`, 2 s per-call timeout; `lib/redis.ts` untouched). Keys `sentinel:<RAILWAY_ENVIRONMENT_NAME|local>:` + `pipe:open`, `pipe:sealed:<uuid>`, `valve:lock` (cross-process cycle lock, renewed per batch), `status` (best-effort JSON for the admin tab).
-- **Runtime state** lives on `globalThis.__sentinel` (`state.ts`): `instrumentation.ts` is a separate bundle from route handlers, so module-level state is not shared.
-- **Armed by work, not a loop**: `enqueue` arms a one-shot timer; after a cycle the Valve re-arms only while work remains, so an idle app can sleep (Railway sleeps a service 5–10 min after its last outbound traffic; hence the 120 s interval cap). `register()` in `instrumentation.ts` schedules a boot-recovery cycle 10 s after every start/wake.
-- **Settings**: `app_settings` row `sentinel` (`intervalSeconds` 15–120, default 60; `valveOpen`), read through `lib/settings.ts` (10 s in-process cache, keeps the last good value on DB errors). Admin tab **Sentinel** → `/api/admin/sentinel` (GET status, PATCH settings, POST run-now).
-- **Kill switch** `SENTINEL_DISABLED=1` gates only intake (inline syncs, no enqueue). Boot recovery and drain re-arms still run so queued work is never stranded; a closed Valve still holds work until opened.
-- Sync log: Sentinel-driven syncs record `trigger_source = 'sentinel:<observation type>'` in `item_sync_log`.
-- Rollback: confirm open queue and sealed count are 0 in the admin tab (use "Jetzt ausführen") before reverting the code, otherwise queued syncs are lost.
+`lib/sentinel/` batches the column syncs triggered by **monday webhooks** (item moved / trashed / restored, subitem re-parented) via `sentinel.observe(...)`. Time-entry syncs stay live. Full reference (Pipe/Valve/Outlet, Redis keys, settings, kill switch): [lib/sentinel/CLAUDE.md](lib/sentinel/CLAUDE.md). **Before reverting Sentinel code, drain the queue in the admin Sentinel tab, or queued syncs are lost.**
 
 ## Client state (Zustand, not hooks)
 
 State lives in `stores/*.ts` — Zustand stores that **replaced** an older top-level `hooks/` directory (now deleted; per-feature hooks that survive live co-located under `components/.../hooks/`). Stores don't auto-fetch; trigger fetches from `useEffect`. Shared browser HTTP uses `api` in `lib/api-client/`, which reads `useMondayStore.getState().sessionToken` and attaches the Bearer token. See [components/CLAUDE.md](components/CLAUDE.md#time-entry-writes-and-actions) for time-entry UI writes and [stores/CLAUDE.md](stores/CLAUDE.md) for the per-store reference.
-
-- `mondayStore` — boots the monday SDK: fetches context + session token in parallel, calls `/api/auth/monday-user`, populates `userStore`. Entry point for the whole app.
-- `userStore` — monday user + Supabase profile + theme (theme persisted to localStorage **and** the DB via `/api/user/theme`) + `dashboardViewMode` (table/calendar) + `lastDashboardPath` (both persisted per device; the last view is restored at app start).
-- `timerStore` — active timer state (`entryId`, elapsed time, status, in-progress comment). Pure state container; no API calls live here (that's `components/timer/hooks/useTimer.ts`). There is no separate draft store — in the 2-table model a parked/draft timer is just a `time_entry`, and the comment is auto-saved via `PATCH /api/timer/comment`.
-- `timeEntriesStore` / `itemTimeEntriesStore` — entry lists (global vs per-item).
-- `abrechnungStore` / `auswertungStore` — the two analytics dashboards (budget reconciliation / per-user weekly utilization, see App surfaces below).
-- `modalStore` — UI state.
 
 Persisted stores use `skipHydration: true` + the `useHydration()` helper in [lib/store-utils.ts](lib/store-utils.ts) to avoid SSR hydration mismatches; `components/providers/StoreProvider.tsx` (in the root layout) drives rehydration.
 
