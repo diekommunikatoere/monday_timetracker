@@ -14,8 +14,6 @@
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { TimeEntry as FrontendTimeEntry } from "@/types/time-entry";
 
-import { fetchAllWithKeyset } from "./supabase/pagination";
-
 /** {@link FrontendTimeEntry} alias — the flattened, display-ready shape returned by read RPCs. */
 type TimeEntryWithRole = FrontendTimeEntry;
 
@@ -68,8 +66,9 @@ export async function upsertMondayBoard(id: string, name: string, workspaceId?: 
  *
  * Uses a **two-step approach** to avoid a Supabase PostgREST FK join issue:
  * 1. Fetch all `monday_group` rows for the board, ordered by `position`.
- * 2. Paginate `view_monday_tasks` with keyset pagination (1 000 rows/batch)
- *    then filter in memory by `board_id`, `is_active`, and `group_id`.
+ * 2. Fetch the board's rows from `view_monday_tasks` in a single scan via the
+ *    `get_board_tasks` RPC (a scalar `jsonb` result, so the PostgREST 1 000-row
+ *    cap does not apply), then filter in memory by `is_active` and `group_id`.
  *
  * Result shape is formatted for the frontend task-picker, including nested
  * `group` and `parent_item` objects.
@@ -119,25 +118,16 @@ export async function getTasksFromDB(boardId: string) {
 	const syncedGroupIds = syncedGroups.map((g) => g.id);
 	const groupInfoMap = new Map(syncedGroups.map((g) => [g.id, { title: g.title, position: g.position, color: g.color }]));
 
-	// Step 2: Get all active items (parents and subitems) from synced groups using the view
-	// First, let's see how many items are in the board total vs synced
-	const { count: totalBoardItems } = await supabaseAdmin.from("view_monday_tasks").select("*", { count: "exact", head: true }).eq("board_id", boardId);
-	const { count: activeBoardItems } = await supabaseAdmin.from("view_monday_tasks").select("*", { count: "exact", head: true }).eq("board_id", boardId).eq("is_active", true);
+	// Step 2: Fetch every view row of the board in one scan (RPC returns a jsonb array,
+	// ordered by id). is_active and group_id are filtered in memory below.
+	const { data: rows, error: tasksError } = await supabaseAdmin.rpc("get_board_tasks", { p_board_id: boardId });
 
-	console.log(`[getTasksFromDB] Board ${boardId} total items (from view): ${totalBoardItems}, active items: ${activeBoardItems}`);
-
-	// Step 3: Fetch the items with group filtering using pagination for large boards
-	// Use keyset pagination on the unique 'id' column (non-unique cursors like
-	// 'name' skip rows at batch boundaries) and scope to the board server-side.
-	// Note: We still select is_active and group_id for in-memory filtering.
-	const result = await fetchAllWithKeyset(supabaseAdmin, "view_monday_tasks", "id", "id, name, parent_item_id, parent_item_name, group_id, board_id, is_active", { batchSize: 1000, eq: { board_id: boardId } });
-
-	if (!result.success) {
-		console.error(`Error fetching items from DB for board ${boardId}:`, result.error);
-		throw new Error(result.error || "Failed to fetch tasks");
+	if (tasksError) {
+		console.error(`Error fetching items from DB for board ${boardId}:`, tasksError);
+		throw new Error(tasksError.message || "Failed to fetch tasks");
 	}
 
-	// Apply remaining filters in memory (is_active, group_id); board_id is scoped server-side
+	// Apply remaining filters in memory (is_active, group_id); board_id is scoped by the RPC
 	type ViewMondayTask = {
 		board_id: string | null;
 		group_id: string | null;
@@ -146,17 +136,16 @@ export async function getTasksFromDB(boardId: string) {
 		name: string | null;
 		parent_item_id: string | null;
 		parent_item_name: string | null;
-		updated_at: string | null;
 	};
 
-	const items = result.data.filter((item: ViewMondayTask) => item.is_active === true && syncedGroupIds.includes(item.group_id!)) as ViewMondayTask[];
+	const items = ((rows as ViewMondayTask[] | null) ?? []).filter((item) => item.is_active === true && syncedGroupIds.includes(item.group_id!));
 
 	if (items.length === 0) {
 		console.log(`[getTasksFromDB] No items found matching sync criteria for board ${boardId}`);
 		return [];
 	}
 
-	console.log(`[getTasksFromDB] Fetched ${items.length} items for board ${boardId} from synced groups (${result.batches} batches)`);
+	console.log(`[getTasksFromDB] Fetched ${items.length} items for board ${boardId} from synced groups`);
 
 	// Format for the frontend
 	return items.map((item) => ({
@@ -251,7 +240,10 @@ interface MondayItemData {
  *
  * Unlike the single-item {@link upsertMondayItem}, this function always writes
  * `group_id` (including `null`) because it is used during full syncs where
- * group membership is known for all items.
+ * group membership is known for all items. Writes go through the
+ * `upsert_monday_items` RPC, which skips rows whose name, board, parent and
+ * group are unchanged (no write, trigger or Realtime event) and never touches
+ * `is_active` or `deleted_at`.
  *
  * @param items - Array of {@link MondayItemData} objects to upsert.
  */
@@ -268,19 +260,22 @@ export async function upsertMondayItemsBatch(items: MondayItemData[]) {
 
 	console.log(`[upsertMondayItemsBatch] Processing ${items.length} items in ${batches.length} batches`);
 
+	let changedTotal = 0;
+
 	// Process batches sequentially to avoid overwhelming the connection pool
 	for (let i = 0; i < batches.length; i++) {
 		const batch = batches[i];
-		const upsertData = batch.map((item) => ({
+		const p_items = batch.map((item) => ({
 			id: item.id,
 			name: item.name,
 			board_id: item.boardId,
 			parent_item_id: item.parentItemId || null,
 			group_id: item.groupId || null,
-			updated_at: new Date().toISOString(),
 		}));
 
-		const { error } = await supabaseAdmin.from("monday_item").upsert(upsertData, { onConflict: "id" });
+		// The RPC only rewrites rows whose name / board / parent / group changed and
+		// returns that count, so unchanged items cause no write or Realtime event.
+		const { data: changed, error } = await supabaseAdmin.rpc("upsert_monday_items", { p_items });
 
 		if (error) {
 			console.error(`[upsertMondayItemsBatch] Error in batch ${i + 1}/${batches.length}:`, {
@@ -290,10 +285,13 @@ export async function upsertMondayItemsBatch(items: MondayItemData[]) {
 				code: error.code,
 			});
 			// Continue with other batches even if one fails
+			continue;
 		}
+
+		changedTotal += changed ?? 0;
 	}
 
-	console.log(`[upsertMondayItemsBatch] Completed ${items.length} items`);
+	console.log(`[upsertMondayItemsBatch] Completed ${items.length} items (${changedTotal} changed)`);
 }
 
 /**
