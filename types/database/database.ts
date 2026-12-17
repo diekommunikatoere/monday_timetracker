@@ -287,42 +287,6 @@ export type Database = {
         }
         Relationships: []
       }
-      monday_column: {
-        Row: {
-          board_id: string
-          id: string
-          monday_column_id: string
-          title: string
-          type: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          board_id: string
-          id?: string
-          monday_column_id: string
-          title: string
-          type: string
-          updated_at?: string
-        }
-        Update: {
-          board_id?: string
-          id?: string
-          monday_column_id?: string
-          title?: string
-          type?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "monday_column_board_id_fkey"
-            columns: ["board_id"]
-            isOneToOne: false
-            referencedRelation: "monday_board"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       monday_group: {
         Row: {
           board_id: string

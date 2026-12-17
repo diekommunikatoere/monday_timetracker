@@ -139,6 +139,7 @@ APP_ID, PORT (8301), NODE_ENV
 
 - TypeScript is **non-strict** (`strict: false`, `noImplicitAny: false`) and `any` is common — but `npm run build` still fails the build on type errors (`noEmitOnError`).
 - The legacy SQLite mention in `README.md` is dead — storage is Supabase only.
-- A table that browser Realtime must see needs a `SELECT` policy `TO authenticated` (see migration 053: `time_entry` is account-scoped via `private.is_profile_in_jwt_account`). A channel that joined as anon keeps anon claims even after a JWT arrives; `subscribeResilient` recreates it.
+- Since migration 054, `anon` has no grants in `public` and `authenticated` only has `SELECT` on `time_entry`, `monday_item` and `monday_group`. New tables and functions are not granted to `anon`/`authenticated` by default (only `service_role`). A table that browser Realtime must see needs that `SELECT` grant plus a `SELECT` policy `TO authenticated` (see migration 053: `time_entry` is account-scoped via `private.is_profile_in_jwt_account`). A channel that joined as anon keeps anon claims even after a JWT arrives; `subscribeResilient` recreates it.
+- Supabase CLI 3.x does **not** wrap a migration file in a transaction. A multi-statement migration that must be atomic (or uses `LOCK TABLE`) needs its own `BEGIN; ... COMMIT;`.
 - Never revoke the imported signing key without rotating to a new one first. If it leaks: import a new key as standby, rotate, revoke the old one, update the env var on every deployment.
 - Soft-delete is a real workflow: a deleted entry stays in `time_entry` (with `deleted_at`) for 7 days before the cleanup cron hard-deletes it; the undo token restores it for 10 min. Don't assume a "deleted" entry is gone — filter on `deleted_at IS NULL`.
