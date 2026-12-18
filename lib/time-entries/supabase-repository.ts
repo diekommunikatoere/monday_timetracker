@@ -187,10 +187,4 @@ export const supabaseTimeEntryRepository: TimeEntryRepository = {
 			active: data.is_active !== false,
 		};
 	},
-
-	async purgeDeletedBefore(cutoffIso: string): Promise<number> {
-		const { data, error } = await supabaseAdmin.from("time_entry").delete().not("deleted_at", "is", null).lt("deleted_at", cutoffIso).select("id");
-		if (error) throw error;
-		return data.length;
-	},
 };

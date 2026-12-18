@@ -973,13 +973,6 @@ export type Database = {
           user_id: string
         }[]
       }
-      purge_trashed_monday_items: {
-        Args: { p_days?: number }
-        Returns: {
-          purged_items: number
-          purged_time_entries: number
-        }[]
-      }
       timer_finalize: {
         Args: {
           p_board_id?: string

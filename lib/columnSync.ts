@@ -1083,9 +1083,9 @@ let debounceTimer: NodeJS.Timeout | null = null;
  * entries, the flush happens immediately without waiting for the debounce.
  *
  * **Caveat:** the debounce timer is module-level and therefore per-process. In a
- * serverless environment with short-lived functions, the timer may never fire —
- * rely on {@link flushSyncQueue} being called explicitly (e.g. from the cleanup cron)
- * as the reliable drain path.
+ * serverless environment with short-lived functions, the timer may never fire.
+ * No external caller reliably drains this queue; the Sentinel cron drains its
+ * own pipes, not `sync_queue:*`.
  *
  * @param itemId      - The monday item ID.
  * @param boardId     - The monday board the item belongs to.
@@ -1148,9 +1148,9 @@ async function getQueueSize(): Promise<number> {
  * {@link MAX_CONCURRENT_SYNCS}-item concurrency cap), then deletes the processed
  * keys from Redis. Cancels any pending debounce timer.
  *
- * Called automatically by the {@link queueItemSync} debounce timer, by the
- * `cleanup-soft-deletes` cron as a backstop, and immediately when the queue
- * exceeds {@link MAX_QUEUE_SIZE}.
+ * Called automatically by the {@link queueItemSync} debounce timer and immediately
+ * when the queue exceeds {@link MAX_QUEUE_SIZE}. No external backstop drains this
+ * queue; the Sentinel cron handles separate `sentinel:*` pipes.
  */
 export async function flushSyncQueue(): Promise<void> {
 	// Clear debounce timer

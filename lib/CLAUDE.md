@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | Sub-module | Responsibility |
 |---|---|
 | `api-client/` | Client-only browser HTTP client (`api`), wired to the monday session token from `useMondayStore`; pure tested request factory and `ApiError` live in `client.ts` |
-| `database.ts` | Time-entry reads (`getAllUserTimeEntries`, `getItemTimeEntries`), `purgeTrashedMondayItems`, board/item dimension upserts |
+| `database.ts` | Time-entry reads (`getAllUserTimeEntries`, `getItemTimeEntries`) and board/item dimension upserts |
 | `time-entries/` | Time-entry write boundary: pure rules factory (`writes.ts` / `createTimeEntryWrites`), ports (`ports.ts`), Supabase repository (`supabase-repository.ts`), column-sync adapter (`column-sync-port.ts`), and wired barrel (`index.ts` exporting `timeEntryWrites` and `actorOf`) |
 | `database/users.ts` | monday-to-Supabase user identity bridge (`findOrCreateUserByMondayId`) |
 | `redis.ts` | `cacheHelper` wrapper (get/set/del/clearPattern/keys) + raw `redis` client for monday API caches and `sync_queue:*` |
@@ -66,8 +66,8 @@ Elapsed time and all timer state transitions are handled by RPC functions — `t
 
 Each item sync logs **one** `item_sync_log` row (all columns in `columns`). `triggeredBy` is split by `resolveTrigger`: a UUID becomes `trigger_source = 'user'` + `actor_id`; any other string (`"webhook:monday-move"`) is stored as `trigger_source`. The legacy per-column `sync_log` is no longer written (read-only history).
 
-### Soft deletes are kept 7 days, then purged by the cleanup cron
-`timeEntryWrites.remove` only sets `deleted_at` and queues the column sync (the rollup RPCs exclude `deleted_at` rows, so the columns drop the time right away). The row stays for 7 days so undo and a future trash view can bring it back; `/api/cron/cleanup-soft-deletes` then calls `timeEntryWrites.purgeExpired()`, which hard-deletes via `purgeDeletedBefore` with no further sync. There is no Redis involvement (the old `hard_delete:*` queue is gone). Running/paused timers cannot be soft-deleted: `timer_start`'s single-active-timer guard ignores `deleted_at`, so a deleted active timer would block new timers for the whole retention.
+### Soft deletes are kept 7 days, then purged by pg_cron
+`timeEntryWrites.remove` only sets `deleted_at` and queues the column sync (the rollup RPCs exclude `deleted_at` rows, so the columns drop the time right away). The row stays for 7 days so undo and a future trash view can bring it back; the pg_cron job `purge-expired-soft-deletes` then calls `public.purge_expired_soft_deletes()`, which hard-deletes expired entries and monday items trashed for more than 31 days together with their entries, without another column sync. Both retention periods live only in that SQL function. There is no Redis involvement (the old `hard_delete:*` queue is gone). Running/paused timers cannot be soft-deleted: `timer_start`'s single-active-timer guard ignores `deleted_at`, so a deleted active timer would block new timers for the whole retention.
 
 ## Known traps
 

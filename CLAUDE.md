@@ -93,10 +93,9 @@ All monday API access goes through [lib/monday.ts](lib/monday.ts) (and `lib/mond
 **Cron routes** (auth: optional `Bearer ${CRON_SECRET}`, no user session):
 
 - `/api/cron/sync-boards` — reconciles `monday_board` rows with the monday API and registers/reconciles webhooks (`?reconcile=true` prunes stale ones).
-- `/api/cron/cleanup-soft-deletes` — hard-deletes time entries soft-deleted more than 7 days ago (`timeEntryWrites.purgeExpired`; no column sync, `remove` already queued it) and purges trashed monday items.
 - `/api/cron/sentinel` — runs one Sentinel Valve cycle (respects a closed Valve). **Not scheduled by default** — a recurring ping would keep the Railway app from sleeping; use it for manual recovery.
 
-There is no `vercel.json`; cron scheduling is configured on the deployment platform, not in-repo.
+There is no `vercel.json`. `sync-boards` runs from the Railway cron service `cron-sync-boards` (curl over the private network, `0 0 * * *` UTC). The soft-delete purge is the pg_cron job `purge-expired-soft-deletes` (migration 056, `15 0 * * *` UTC).
 
 ## Sentinel (deferred, deduplicated column syncs)
 
@@ -142,4 +141,4 @@ APP_ID, PORT (8301), NODE_ENV
 - Since migration 054, `anon` has no grants in `public` and `authenticated` only has `SELECT` on `time_entry`, `monday_item` and `monday_group`. New tables and functions are not granted to `anon`/`authenticated` by default (only `service_role`). A table that browser Realtime must see needs that `SELECT` grant plus a `SELECT` policy `TO authenticated` (see migration 053: `time_entry` is account-scoped via `private.is_profile_in_jwt_account`). A channel that joined as anon keeps anon claims even after a JWT arrives; `subscribeResilient` recreates it.
 - Supabase CLI 3.x does **not** wrap a migration file in a transaction. A multi-statement migration that must be atomic (or uses `LOCK TABLE`) needs its own `BEGIN; ... COMMIT;`.
 - Never revoke the imported signing key without rotating to a new one first. If it leaks: import a new key as standby, rotate, revoke the old one, update the env var on every deployment.
-- Soft-delete is a real workflow: a deleted entry stays in `time_entry` (with `deleted_at`) for 7 days before the cleanup cron hard-deletes it; the undo token restores it for 10 min. Don't assume a "deleted" entry is gone — filter on `deleted_at IS NULL`.
+- Soft-delete is a real workflow: a deleted entry stays in `time_entry` (with `deleted_at`) for 7 days before the pg_cron purge hard-deletes it; the undo token restores it for 10 min. Don't assume a "deleted" entry is gone — filter on `deleted_at IS NULL`.

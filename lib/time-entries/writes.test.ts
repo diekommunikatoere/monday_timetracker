@@ -145,16 +145,6 @@ function makeHarness(
 		async targetProfile(id: string) {
 			return profiles.get(id) ?? null;
 		},
-		async purgeDeletedBefore(cutoffIso: string) {
-			let purged = 0;
-			for (const [id, row] of store) {
-				if (row.deleted_at !== null && row.deleted_at < cutoffIso) {
-					store.delete(id);
-					purged++;
-				}
-			}
-			return purged;
-		},
 	};
 
 	const syncNow = vi.fn<(entries: TimeEntryRow[], actorId: string) => void>();
@@ -747,18 +737,6 @@ describe("createTimeEntryWrites", () => {
 
 			const token = Buffer.from(JSON.stringify({ entryId: "missing", userId: "user-1", exp: 1_700_000_005_000 })).toString("base64");
 			await expectHttpError(writes.restore(actor, "missing", token), 404, "Zeiteintrag nicht gefunden");
-		});
-	});
-
-	describe("purgeExpired", () => {
-		it("hard-deletes entries soft-deleted more than 7 days ago and keeps younger and live rows", async () => {
-			const { writes, store } = makeHarness({
-				now: () => Date.parse("2026-06-15T12:00:00.000Z"),
-				rows: [makeRow({ id: "old", deleted_at: "2026-06-08T11:59:59.000Z", deleted_by: "user-1" }), makeRow({ id: "young", deleted_at: "2026-06-08T12:00:01.000Z", deleted_by: "user-1" }), makeRow({ id: "live" })],
-			});
-
-			expect(await writes.purgeExpired()).toBe(1);
-			expect([...store.keys()]).toEqual(["young", "live"]);
 		});
 	});
 

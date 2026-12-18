@@ -6,8 +6,6 @@ import type { Actor, ColumnSyncPort, CreateTimeEntryInput, Dimensions, FinalizeT
 
 /** How long the server accepts an undo token after a delete. Outlives the 10 s client notification. */
 const UNDO_WINDOW_MS = 10 * 60_000;
-/** How long a soft-deleted entry is kept before {@link TimeEntryWrites.purgeExpired} hard-deletes it. */
-const SOFT_DELETE_RETENTION_MS = 7 * 24 * 60 * 60_000;
 const BULK_DELETE_BATCH_SIZE = 20;
 
 export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; sync: ColumnSyncPort; now?: () => number }): TimeEntryWrites {
@@ -333,10 +331,6 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 		return results;
 	}
 
-	async function purgeExpired(): Promise<number> {
-		return repository.purgeDeletedBefore(new Date(now() - SOFT_DELETE_RETENTION_MS).toISOString());
-	}
-
 	return {
 		create,
 		update,
@@ -344,6 +338,5 @@ export function createTimeEntryWrites(deps: { repository: TimeEntryRepository; s
 		remove,
 		restore,
 		removeMany,
-		purgeExpired,
 	};
 }
